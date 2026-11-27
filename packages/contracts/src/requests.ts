@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 import {
+  canonicalLanguage,
   ARGUMENT_STANCES,
   CAPACITIES,
   CLAIM_ROLES,
@@ -32,6 +33,13 @@ const id = z.uuid();
 const text = (min: number, max: number) => z.string().trim().min(min).max(max);
 const optionalText = (max: number) => z.string().trim().max(max).optional();
 const isoDate = z.iso.date();
+
+export const ContentLanguage = z
+  .string()
+  .refine((tag) => canonicalLanguage(tag) !== null, {
+    message: "Expected a BCP 47 language tag.",
+  })
+  .describe("BCP 47 content language, or und when undetermined.");
 
 // The API owns the supported locale list and validates persisted preferences against it.
 export const LocaleTag = z
@@ -142,6 +150,7 @@ export type SetRoleRequest = z.infer<typeof SetRoleRequest>;
 // ---------------------------------------------------------------- ideas & revisions
 
 export const IdeaContentInput = z.object({
+  language: ContentLanguage.optional(),
   title: text(LIMITS.ideaTitle.min, LIMITS.ideaTitle.max),
   summary: text(LIMITS.ideaSummary.min, LIMITS.ideaSummary.max),
   sections: z.partialRecord(z.enum(IDEA_SECTIONS), z.string().max(LIMITS.section.max)).default({}),
@@ -195,6 +204,7 @@ export const ClaimAssessmentInput = z.object({
 
 export const AddClaimRequest = z
   .object({
+    language: ContentLanguage.optional(),
     /** Link an existing claim (claims are shared across ideas) … */
     claimId: id.optional(),
     /** … or state a new one. */
@@ -224,6 +234,7 @@ export type SourceInput = z.infer<typeof SourceInput>;
 
 export const AttachEvidenceRequest = z
   .object({
+    language: ContentLanguage.optional(),
     sourceId: id.optional(),
     source: SourceInput.optional(),
     /** Evidence produced on the platform itself: an initiative's recorded outcome. */
@@ -250,6 +261,7 @@ export type WithdrawRequest = z.infer<typeof WithdrawRequest>;
 
 export const ArgumentTarget = z.object({ kind: z.enum(["idea", "claim", "argument"]), id });
 export const CreateArgumentRequest = z.object({
+  language: ContentLanguage.optional(),
   target: ArgumentTarget,
   stance: z.enum(ARGUMENT_STANCES),
   title: text(LIMITS.argumentTitle.min, LIMITS.argumentTitle.max),
@@ -309,6 +321,7 @@ export type GraphQuery = z.infer<typeof GraphQuery>;
 // ---------------------------------------------------------------- practice
 
 export const CreateInitiativeRequest = z.object({
+  language: ContentLanguage.optional(),
   kind: z.enum(INITIATIVE_KINDS),
   title: text(5, 200),
   description: text(20, 10_000),
@@ -329,6 +342,7 @@ export const UpdateInitiativeStatusRequest = z.object({
 export type UpdateInitiativeStatusRequest = z.infer<typeof UpdateInitiativeStatusRequest>;
 
 export const RecordOutcomeRequest = z.object({
+  language: ContentLanguage.optional(),
   result: z.enum(OUTCOME_RESULTS),
   summary: text(20, 10_000),
   /** What was learned. Required to move an idea to "learned from". */
@@ -340,6 +354,7 @@ export type RecordOutcomeRequest = z.infer<typeof RecordOutcomeRequest>;
 // ---------------------------------------------------------------- discussion & moderation
 
 export const PostCommentRequest = z.object({
+  language: ContentLanguage.optional(),
   kind: z.enum(COMMENT_KINDS).default("comment"),
   body: text(LIMITS.commentBody.min, LIMITS.commentBody.max),
   parentId: id.optional(),
@@ -365,6 +380,13 @@ export const PageQuery = z.object({
 });
 
 export const ListIdeasQuery = PageQuery.extend({
+  language: z
+    .string()
+    .max(2048)
+    .transform((value) => value.split(",").map((tag) => canonicalLanguage(tag.trim())))
+    .pipe(z.array(z.string()))
+    .optional()
+    .describe("Comma-separated BCP 47 tags. Omit to include every language."),
   lens: z.enum(LENS_KEYS).default("newest"),
   topic: z.string().max(80).optional(),
   stage: z.enum(IDEA_STAGES).optional(),

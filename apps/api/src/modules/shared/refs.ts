@@ -32,7 +32,13 @@ export async function ideaRefs(
   const list = unique(ids);
   if (!list.length) return new Map();
   const rows = await db
-    .select({ id: ideas.id, slug: ideas.slug, title: ideas.title, stage: ideas.stage })
+    .select({
+      id: ideas.id,
+      slug: ideas.slug,
+      title: ideas.title,
+      language: ideas.language,
+      stage: ideas.stage,
+    })
     .from(ideas)
     .where(includeHidden ? inArray(ideas.id, list) : and(inArray(ideas.id, list), isNull(ideas.hiddenAt)));
   return new Map(rows.map((r) => [r.id, r]));

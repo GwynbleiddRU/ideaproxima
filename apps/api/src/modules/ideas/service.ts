@@ -1,4 +1,5 @@
-import { and, eq, inArray, isNull, like, max, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, max, sql } from "drizzle-orm";
+import { isUuid, uuidv7 } from "../../lib/ids";
 import type {
   AppointStewardRequest,
   DecideRevisionRequest,
@@ -15,6 +16,7 @@ import {
   assertStageTransition,
   authorize,
   normalizeIdeaContent,
+  readIdeaContent,
   notFound,
   sameIdeaContent,
   slugify,
@@ -59,15 +61,27 @@ async function resolveTopicIds(db: Database, slugs: readonly string[]): Promise<
   return slugs.map((s) => bySlug.get(s)!);
 }
 
-async function uniqueSlug(db: Database, title: string): Promise<string> {
-  const base = slugify(title);
-  const rows = await db
-    .select({ slug: ideas.slug })
-    .from(ideas)
-    .where(or(eq(ideas.slug, base), like(ideas.slug, `${base}-%`)));
+async function insertIdea(ctx: Ctx, content: IdeaContent, proposedBy: string) {
+  const titleSlug = slugify(content.title);
+  // UUID-shaped references are reserved for stable short links.
+  const base = isUuid(titleSlug) ? `idea-${titleSlug}` : titleSlug;
+  const candidates = [base, ...[2, 3, 4, 5].map((n) => `${base}-${n}`)];
+  await lockKey(ctx, "idea-slug", base);
+  const rows = await ctx.db.select({ slug: ideas.slug }).from(ideas).where(inArray(ideas.slug, candidates));
   const taken = new Set(rows.map((r) => r.slug));
-  if (!taken.has(base)) return base;
-  for (let n = 2; ; n++) if (!taken.has(`${base}-${n}`)) return `${base}-${n}`;
+  for (;;) {
+    const id = uuidv7();
+    const suffix = (parseInt(id.slice(-9), 16) % 36 ** 6).toString(36).padStart(6, "0");
+    const slug = candidates.find((candidate) => !taken.has(candidate)) ?? `${base}-${suffix}`;
+    const [idea] = await ctx.db
+      .insert(ideas)
+      .values({ id, slug, proposedBy, title: content.title, summary: content.summary, tags: content.tags })
+      .onConflictDoNothing({ target: ideas.slug })
+      .returning({ id: ideas.id });
+    if (idea) return idea;
+    // A literal suffixed title can race a different base lock. Retry without aborting the transaction.
+    taken.add(slug);
+  }
 }
 
 /**
@@ -85,6 +99,7 @@ async function applyRevision(
     .update(ideas)
     .set({
       currentRevisionId: revisionId,
+      language: content.language,
       title: content.title,
       summary: content.summary,
       tags: content.tags,
@@ -95,8 +110,9 @@ async function applyRevision(
   await db.insert(ideaTopics).values(topicIds.map((topicId, position) => ({ ideaId, topicId, position })));
 }
 
-const toContent = (input: IdeaContentInput): IdeaContent =>
+const toContent = (input: IdeaContentInput, inherited = "und"): IdeaContent =>
   normalizeIdeaContent({
+    language: input.language ?? inherited,
     title: input.title,
     summary: input.summary,
     sections: input.sections ?? {},
@@ -116,23 +132,11 @@ export async function proposeIdea(ctx: Ctx, input: IdeaContentInput): Promise<Id
   const content = toContent(input);
   const ideaId = await inTransaction(ctx, async (tx) => {
     const topicIds = await resolveTopicIds(tx.db, content.topics);
-    // Two ideas with the same title proposed at once must get distinct slugs, not a unique-violation error.
-    await lockKey(tx, "idea-slug", slugify(content.title));
-    const [idea] = await tx.db
-      .insert(ideas)
-      .values({
-        slug: await uniqueSlug(tx.db, content.title),
-        proposedBy: actorId,
-        title: content.title,
-        summary: content.summary,
-        tags: content.tags,
-        stage: "imagined",
-      })
-      .returning();
+    const idea = await insertIdea(tx, content, actorId);
     const [revision] = await tx.db
       .insert(ideaRevisions)
       .values({
-        ideaId: idea!.id,
+        ideaId: idea.id,
         number: 1,
         authorId: actorId,
         changeNote: "Initial proposal.",
@@ -142,10 +146,10 @@ export async function proposeIdea(ctx: Ctx, input: IdeaContentInput): Promise<Id
         decidedAt: sql`now()`,
       })
       .returning();
-    await applyRevision(tx.db, idea!.id, revision!.id, content, topicIds);
-    await tx.db.insert(ideaStewards).values({ ideaId: idea!.id, personId: actorId, role: "originator" });
+    await applyRevision(tx.db, idea.id, revision!.id, content, topicIds);
+    await tx.db.insert(ideaStewards).values({ ideaId: idea.id, personId: actorId, role: "originator" });
     await tx.db.insert(stageTransitions).values({
-      ideaId: idea!.id,
+      ideaId: idea.id,
       fromStage: null,
       toStage: "imagined",
       rationale: "Idea proposed.",
@@ -153,12 +157,12 @@ export async function proposeIdea(ctx: Ctx, input: IdeaContentInput): Promise<Id
     });
     await recordActivity(tx, {
       action: "idea.proposed",
-      ideaIds: [idea!.id],
-      subject: { kind: "idea", id: idea!.id },
+      ideaIds: [idea.id],
+      subject: { kind: "idea", id: idea.id },
       payload: { revisionId: revision!.id, title: content.title },
     });
-    await refreshIdeaMetrics(tx, [idea!.id]);
-    return idea!.id;
+    await refreshIdeaMetrics(tx, [idea.id]);
+    return idea.id;
   });
   return getIdeaDetail(ctx, ideaId);
 }
@@ -178,7 +182,7 @@ export async function submitRevision(
   input: SubmitRevisionRequest,
 ): Promise<RevisionDto> {
   authorize(ctx.actor, "idea.revision.propose");
-  const content = toContent(input.content);
+
   const { ideaId, revisionId } = await inTransaction(ctx, async (tx) => {
     const found = await findIdea(tx, ideaRef);
     const idea = await lockIdea(tx, found.id);
@@ -205,7 +209,8 @@ export async function submitRevision(
         },
       );
     }
-    if (sameIdeaContent(content, current!.content)) {
+    const content = toContent(input.content, base.content.language);
+    if (sameIdeaContent(content, readIdeaContent(current!.content))) {
       throw new DomainError("validation_failed", "revision_unchanged");
     }
     const topicIds = await resolveTopicIds(tx.db, content.topics);
@@ -295,7 +300,7 @@ export async function decideRevision(
         tx.db,
         idea.id,
         revision.id,
-        revision.content,
+        readIdeaContent(revision.content),
         await resolveTopicIds(tx.db, revision.content.topics),
       );
       await refreshIdeaMetrics(tx, [idea.id]);

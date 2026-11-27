@@ -38,6 +38,7 @@ export const claims = pgTable(
   "claims",
   {
     id: pk(),
+    language: text("language").notNull().default("und"),
     statement: text("statement").notNull(),
     createdBy: uuid("created_by")
       .notNull()
@@ -126,6 +127,7 @@ export const evidence = pgTable(
   "evidence",
   {
     id: pk(),
+    language: text("language").notNull().default("und"),
     claimId: uuid("claim_id")
       .notNull()
       .references(() => claims.id),
@@ -167,6 +169,7 @@ export const argumentsTable = pgTable(
   "arguments",
   {
     id: pk(),
+    language: text("language").notNull().default("und"),
     ideaId: uuid("idea_id").references(() => ideas.id),
     claimId: uuid("claim_id").references(() => claims.id),
     parentArgumentId: uuid("parent_argument_id").references((): AnyPgColumn => argumentsTable.id),

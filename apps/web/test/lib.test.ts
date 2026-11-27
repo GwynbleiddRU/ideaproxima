@@ -52,7 +52,14 @@ describe("renderMarkdown", () => {
 });
 
 describe("layoutGraph", () => {
-  const ref = (id: string) => ({ id, slug: id, title: id, stage: "imagined" as const, topics: [] });
+  const ref = (id: string) => ({
+    id,
+    slug: id,
+    title: id,
+    language: "en",
+    stage: "imagined" as const,
+    topics: [],
+  });
   it("puts foundations left of the focus, what builds on it to the right, alternatives beside it", () => {
     const graph: GraphDto = {
       focusId: "focus",
@@ -162,7 +169,7 @@ describe("shortAgo and dayLabel", () => {
 });
 
 describe("foldActivity", () => {
-  const idea = { id: "i1", slug: "water", title: "Water", stage: "imagined" as const };
+  const idea = { id: "i1", slug: "water", title: "Water", language: "en", stage: "imagined" as const };
   let n = 0;
   const entry = (action: string, payload: Record<string, unknown>, onIdea = idea): ActivityDto => ({
     id: `a${++n}`,

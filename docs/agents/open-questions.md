@@ -29,8 +29,9 @@ default is fine; record the decision here and in the relevant document.
 10. **Topic limits and hierarchy depth.** _Default:_ 1–4 topics per idea; hierarchy of any depth, but filters include
     only direct children.
 11. **Idea language and translation.** Product-language negotiation and API catalogues are implemented in
-    [plan 05](production/05-localization.md). Idea content has no language field yet. [Plan 06](production/06-multilingual-content-and-search.md)
-    covers content language and search. The launch locale set and release status are owner decision 2.
+    [plan 05](production/05-localization.md). Ideas and contributions now record their language. Decision 11
+    covers the reader's default language filter in step 18. Machine translation remains open.
+    [Content and search plan](production/06-multilingual-content-and-search.md)
 12. **Licensing of contributions.** Data dumps for researchers (a public good) need an explicit licence (e.g.
     CC BY-SA). _Default:_ unspecified. Decide before public launch, and record acceptance per account.
 13. **AI-assisted contributions.** The concept implies AI help must be labelled and never counted as human
@@ -65,7 +66,7 @@ default is fine; record the decision here and in the relevant document.
     job), which exposed real races, now fixed with advisory locks (ADR-16) and covered by
     `apps/api/test/concurrency.test.ts`. Keep running it when touching transactions.
 23. **Semantic search and graph analytics.** _Default:_ Postgres FTS and recursive CTEs. pgvector fits the same
-    database. A graph sidecar only if deep or global analytics are needed.
+    database. Step 17 builds the extension-free multilingual FTS index using the recorded languages. Plan 11 owns semantic retrieval. A graph sidecar only if deep or global analytics are needed.
 24. **Synchronous metric refresh.** Fine now; move to a queue when write volume per idea grows (architecture
     scaling notes).
 25. **Code licence.** The repository has no LICENSE file yet. Choosing one (and the separate licence for

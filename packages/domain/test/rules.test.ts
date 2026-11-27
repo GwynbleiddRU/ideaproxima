@@ -238,6 +238,7 @@ describe("permissions", () => {
 describe("content", () => {
   const base = {
     title: "  Orbital sunshades  ",
+    language: "en",
     summary: "A swarm of reflective sails at L1 dimming sunlight.",
     sections: {},
     topics: ["Space"],
@@ -248,6 +249,7 @@ describe("content", () => {
     const once = normalizeIdeaContent(base);
     expect(once).toEqual({
       title: "Orbital sunshades",
+      language: "en",
       summary: base.summary,
       sections: {},
       topics: ["space"],
@@ -267,6 +269,21 @@ describe("content", () => {
   it("enforces content limits", () => {
     expect(code(() => normalizeIdeaContent({ ...base, title: "abc" }))).toBe("validation_failed");
     expect(code(() => normalizeIdeaContent({ ...base, topics: [] }))).toBe("validation_failed");
+  });
+
+  it.each([
+    ["Водород для дальних полётов", "водород-для-дальних-полётов"],
+    ["清除血液中的污染物", "清除血液中的污染物"],
+    ["駅前の空き地", "駅前の空き地"],
+    ["물질을 제거", "물질을-제거"],
+    ["साझा बगीचा", "साझा-बगीचा"],
+    ["مِيَاه نَظِيفَة", "مِيَاه-نَظِيفَة"],
+    ["Straßenbahn Ærø Łódź Đà Nẵng", "strassenbahn-aero-lodz-da-nang"],
+    ["🌳🔭❤️", "idea"],
+    ["a".repeat(79) + "कि日", "a".repeat(79) + "कि"],
+  ])("keeps complete graphemes in the title %s", (title, expected) => {
+    expect(slugify(title)).toBe(expected);
+    expect(slugify(expected.normalize("NFD"))).toBe(expected);
   });
 
   it("slugifies, validates handles and normalises DOIs", () => {

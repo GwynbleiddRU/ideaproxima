@@ -103,7 +103,8 @@ async function seedDemo(db: Database) {
     await identity.updateProfile(as[p.handle], { bio: p.bio, capacities: [...p.capacities] });
   }
 
-  const propose = (who: Handle, content: IdeaContentInput) => ideasService.proposeIdea(as[who], content);
+  const propose = (who: Handle, content: IdeaContentInput) =>
+    ideasService.proposeIdea(as[who], { ...content, language: "en" });
   const rate = (who: Handle, idea: IdeaDetail, ratings: Record<string, number>, rationale = "") =>
     signals.submitEvaluation(as[who], {
       target: { kind: "idea", id: idea.id },

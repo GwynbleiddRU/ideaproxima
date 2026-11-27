@@ -1,14 +1,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { IdeaRef, TopicDto, TopicTranslationDto, TopicTranslationRequest } from "@ideaproxima/contracts";
 import { localizeVocabulary, type Locale } from "@ideaproxima/i18n";
-import {
-  DomainError,
-  authorize,
-  notFound,
-  productVocabulary,
-  slugify,
-  type IdeaStage,
-} from "@ideaproxima/domain";
+import { DomainError, authorize, notFound, productVocabulary, topicSlug } from "@ideaproxima/domain";
 import { queryRows } from "../../db/client";
 import { topics, topicTranslations } from "../../db/schema";
 import { lockKey } from "../shared/locks";
@@ -56,12 +49,12 @@ export async function listTopics(ctx: Ctx, locale: Locale): Promise<TopicDto[]> 
           join ideas i on i.id = it.idea_id and i.hidden_at is null
           group by t.id`,
     ),
-    queryRows<{ topic_id: string; id: string; slug: string; title: string; stage: IdeaStage }>(
+    queryRows<{ topic_id: string } & IdeaRef>(
       ctx.db,
-      sql`select t.id as topic_id, x.id, x.slug, x.title, x.stage
+      sql`select t.id as topic_id, x.id, x.slug, x.title, x.language, x.stage
           from topics t
           cross join lateral (
-            select i.id, i.slug, i.title, i.stage, i.created_at
+            select i.id, i.slug, i.title, i.language, i.stage, i.created_at
             from ideas i
             where i.hidden_at is null and exists (
               select 1 from idea_topics it join topics c on c.id = it.topic_id
@@ -101,7 +94,7 @@ export async function createTopic(
 ): Promise<TopicDto> {
   authorize(ctx.actor, "topic.manage");
   return inTransaction(ctx, async (tx) => {
-    const slug = input.slug ?? slugify(input.name, 60);
+    const slug = input.slug ?? topicSlug(input.name);
     const [dup] = await tx.db.select({ id: topics.id }).from(topics).where(eq(topics.slug, slug));
     if (dup) throw new DomainError("conflict", "topic_slug_taken");
     let parentId: string | null = null;

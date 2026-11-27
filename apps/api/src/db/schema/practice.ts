@@ -21,6 +21,7 @@ export const initiatives = pgTable(
   "initiatives",
   {
     id: pk(),
+    language: text("language").notNull().default("und"),
     ideaId: uuid("idea_id")
       .notNull()
       .references(() => ideas.id),
@@ -56,6 +57,7 @@ export const outcomes = pgTable(
   "outcomes",
   {
     id: pk(),
+    language: text("language").notNull().default("und"),
     initiativeId: uuid("initiative_id")
       .notNull()
       .references(() => initiatives.id),

@@ -36,6 +36,7 @@ export interface Harness {
   idea(
     token: string,
     overrides?: Partial<{
+      language: string;
       title: string;
       summary: string;
       topics: string[];
@@ -145,6 +146,7 @@ export async function createHarness(overrides: NodeJS.ProcessEnv = {}): Promise<
         token,
         body: {
           title: overrides.title ?? `Test idea number ${n}`,
+          language: overrides.language,
           summary: overrides.summary ?? "A sufficiently long summary of a possible future for testing.",
           topics: overrides.topics ?? ["technology"],
           tags: overrides.tags ?? [],

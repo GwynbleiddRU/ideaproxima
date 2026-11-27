@@ -2258,6 +2258,16 @@
             }
           },
           {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated BCP 47 tags. Omit to include every language.",
+            "schema": {
+              "type": "string",
+              "maxLength": 2048
+            }
+          },
+          {
             "name": "lens",
             "in": "query",
             "required": false,
@@ -5291,6 +5301,10 @@
       "AddClaimRequest": {
         "type": "object",
         "properties": {
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
           "claimId": {
             "type": "string",
             "format": "uuid"
@@ -5402,6 +5416,10 @@
       "Argument": {
         "type": "object",
         "properties": {
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -5495,6 +5513,7 @@
           }
         },
         "required": [
+          "language",
           "id",
           "target",
           "stance",
@@ -5512,6 +5531,10 @@
       "ArgumentDetail": {
         "type": "object",
         "properties": {
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -5611,6 +5634,7 @@
           }
         },
         "required": [
+          "language",
           "id",
           "target",
           "stance",
@@ -5650,6 +5674,10 @@
       "AttachEvidenceRequest": {
         "type": "object",
         "properties": {
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
           "sourceId": {
             "type": "string",
             "format": "uuid"
@@ -5759,6 +5787,10 @@
       "Claim": {
         "type": "object",
         "properties": {
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -5849,6 +5881,7 @@
           }
         },
         "required": [
+          "language",
           "id",
           "statement",
           "createdBy",
@@ -5886,6 +5919,10 @@
       "ClaimDetail": {
         "type": "object",
         "properties": {
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -5989,6 +6026,10 @@
                 "title": {
                   "type": "string"
                 },
+                "language": {
+                  "type": "string",
+                  "description": "BCP 47 content language, or und when undetermined."
+                },
                 "stage": {
                   "type": "string",
                   "enum": [
@@ -6015,6 +6056,7 @@
                 "id",
                 "slug",
                 "title",
+                "language",
                 "stage",
                 "role"
               ],
@@ -6035,6 +6077,7 @@
           }
         },
         "required": [
+          "language",
           "id",
           "statement",
           "createdBy",
@@ -6052,6 +6095,10 @@
       "Comment": {
         "type": "object",
         "properties": {
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -6136,6 +6183,7 @@
           }
         },
         "required": [
+          "language",
           "id",
           "ideaId",
           "kind",
@@ -6174,6 +6222,10 @@
       "CreateArgumentRequest": {
         "type": "object",
         "properties": {
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
           "target": {
             "$ref": "#/components/schemas/ArgumentTarget"
           },
@@ -6206,6 +6258,10 @@
       "CreateInitiativeRequest": {
         "type": "object",
         "properties": {
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
           "kind": {
             "type": "string",
             "enum": [
@@ -6552,6 +6608,10 @@
       "Evidence": {
         "type": "object",
         "properties": {
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -6683,6 +6743,7 @@
           }
         },
         "required": [
+          "language",
           "id",
           "claimId",
           "stance",
@@ -6751,6 +6812,10 @@
                 "title": {
                   "type": "string"
                 },
+                "language": {
+                  "type": "string",
+                  "description": "BCP 47 content language, or und when undetermined."
+                },
                 "stage": {
                   "type": "string",
                   "enum": [
@@ -6776,6 +6841,7 @@
                 "id",
                 "slug",
                 "title",
+                "language",
                 "stage",
                 "distance",
                 "topics"
@@ -6853,6 +6919,10 @@
       "IdeaClaim": {
         "type": "object",
         "properties": {
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -6977,6 +7047,7 @@
           }
         },
         "required": [
+          "language",
           "id",
           "statement",
           "createdBy",
@@ -6997,6 +7068,10 @@
       "IdeaContent": {
         "type": "object",
         "properties": {
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
           "title": {
             "type": "string"
           },
@@ -7037,6 +7112,7 @@
           }
         },
         "required": [
+          "language",
           "title",
           "summary",
           "sections",
@@ -7048,6 +7124,10 @@
       "IdeaContentInput": {
         "type": "object",
         "properties": {
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
           "title": {
             "type": "string",
             "minLength": 5,
@@ -7109,6 +7189,10 @@
       "IdeaDetail": {
         "type": "object",
         "properties": {
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -7219,6 +7303,7 @@
           }
         },
         "required": [
+          "language",
           "id",
           "slug",
           "title",
@@ -7244,6 +7329,10 @@
       "IdeaListItem": {
         "type": "object",
         "properties": {
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -7302,6 +7391,7 @@
           }
         },
         "required": [
+          "language",
           "id",
           "slug",
           "title",
@@ -7352,6 +7442,10 @@
           "title": {
             "type": "string"
           },
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
           "stage": {
             "type": "string",
             "enum": [
@@ -7368,6 +7462,7 @@
           "id",
           "slug",
           "title",
+          "language",
           "stage"
         ],
         "additionalProperties": false
@@ -7609,6 +7704,10 @@
       "Initiative": {
         "type": "object",
         "properties": {
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -7693,6 +7792,7 @@
           }
         },
         "required": [
+          "language",
           "id",
           "idea",
           "kind",
@@ -7960,6 +8060,10 @@
       "Outcome": {
         "type": "object",
         "properties": {
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -8002,6 +8106,7 @@
           }
         },
         "required": [
+          "language",
           "id",
           "initiativeId",
           "result",
@@ -8114,6 +8219,10 @@
       "PostCommentRequest": {
         "type": "object",
         "properties": {
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
           "kind": {
             "default": "comment",
             "type": "string",
@@ -8276,6 +8385,10 @@
       "ProposeIdeaRequest": {
         "type": "object",
         "properties": {
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
           "title": {
             "type": "string",
             "minLength": 5,
@@ -8485,6 +8598,10 @@
       "RecordOutcomeRequest": {
         "type": "object",
         "properties": {
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
           "result": {
             "type": "string",
             "enum": [
@@ -8978,6 +9095,10 @@
                 "statement": {
                   "type": "string"
                 },
+                "language": {
+                  "type": "string",
+                  "description": "BCP 47 content language, or und when undetermined."
+                },
                 "ideaCount": {
                   "type": "integer"
                 },
@@ -8998,6 +9119,7 @@
               "required": [
                 "id",
                 "statement",
+                "language",
                 "ideaCount",
                 "status"
               ],

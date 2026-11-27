@@ -81,7 +81,13 @@ describe("claim search", () => {
 
     const found = await h.call<SearchResults>("GET", "/search?q=harvest%20energy");
     expect(found.body.claims).toEqual([
-      { id: claim.body.id, statement: claim.body.statement, ideaCount: 2, status: "unassessed" },
+      {
+        id: claim.body.id,
+        statement: claim.body.statement,
+        language: "en",
+        ideaCount: 2,
+        status: "unassessed",
+      },
     ]);
   });
 });

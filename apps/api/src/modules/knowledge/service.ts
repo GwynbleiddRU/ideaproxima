@@ -35,6 +35,7 @@ import {
 import { findIdea, isSteward } from "../ideas/queries";
 import { refreshIdeaMetrics, summarizeTargets, usefulCounts } from "../metrics/service";
 import { submitRatings } from "../signals/service";
+import { contributionLanguage, inheritedLanguage } from "../search/language";
 import { recordActivity } from "../shared/activity";
 import { inTransaction, isModerator, type Ctx } from "../shared/context";
 import { lockKey } from "../shared/locks";
@@ -100,6 +101,7 @@ async function claimDtos(ctx: Ctx, rows: ClaimRow[]): Promise<Map<string, ClaimD
         {
           id: r.id,
           statement: r.statement,
+          language: r.language,
           createdBy: refOrUnknown(refs, r.createdBy),
           createdAt: iso(r.createdAt),
           hidden: !!r.hiddenAt,
@@ -176,7 +178,11 @@ export async function addClaimToIdea(
     } else {
       [claim] = (await tx.db
         .insert(claims)
-        .values({ statement: input.statement!.trim(), createdBy: ctx.actor!.id })
+        .values({
+          statement: input.statement!.trim(),
+          createdBy: ctx.actor!.id,
+          language: contributionLanguage(input.language, input.statement!) ?? idea.language,
+        })
         .returning()) as [ClaimRow];
       await recordActivity(tx, {
         action: "claim.stated",
@@ -267,6 +273,7 @@ export async function getClaim(ctx: Ctx, claimId: string): Promise<ClaimDetailDt
       .select({
         id: ideas.id,
         slug: ideas.slug,
+        language: ideas.language,
         title: ideas.title,
         stage: ideas.stage,
         role: ideaClaims.role,
@@ -312,7 +319,13 @@ export async function searchClaims(ctx: Ctx, q: string, limit: number) {
   const dtos = await claimDtos(ctx, rows);
   return rows.map((r) => {
     const c = dtos.get(r.id)!;
-    return { id: c.id, statement: c.statement, ideaCount: c.ideaCount, status: c.derived.status };
+    return {
+      id: c.id,
+      statement: c.statement,
+      language: c.language,
+      ideaCount: c.ideaCount,
+      status: c.derived.status,
+    };
   });
 }
 
@@ -439,6 +452,7 @@ export async function evidenceDtos(ctx: Ctx, rows: EvidenceRow[]): Promise<Evide
       claimId: r.claimId,
       stance: r.stance,
       summary: redact ? "" : r.summary,
+      language: r.language,
       limitations: redact ? "" : r.limitations,
       locator: redact ? "" : r.locator,
       source: r.sourceId ? (sourceMap.get(r.sourceId) ?? null) : null,
@@ -496,6 +510,7 @@ export async function attachEvidence(
         ),
       );
     if (dup) throw new DomainError("conflict", "evidence_source_exists");
+    const ideaIds = await ideasUsingClaim(tx.db, claim.id);
     const [created] = await tx.db
       .insert(evidence)
       .values({
@@ -504,12 +519,14 @@ export async function attachEvidence(
         outcomeId,
         stance: input.stance,
         summary: input.summary,
+        language:
+          contributionLanguage(input.language, `${input.summary} ${input.limitations ?? ""}`) ??
+          (await inheritedLanguage(tx.db, ideaIds)),
         limitations: input.limitations ?? "",
         locator: input.locator ?? "",
         contributedBy: ctx.actor!.id,
       })
       .returning();
-    const ideaIds = await ideasUsingClaim(tx.db, claim.id);
     await recordActivity(tx, {
       action: "evidence.attached",
       ideaIds,
@@ -576,6 +593,7 @@ export async function argumentDtos(ctx: Ctx, rows: ArgumentRow[]): Promise<Argum
   return rows.map((r) => ({
     id: r.id,
     target: argumentTarget(r),
+    language: r.language,
     stance: r.stance,
     title: redact(r) ? "" : r.title,
     body: redact(r) ? "" : r.body,
@@ -596,12 +614,14 @@ export async function createArgument(ctx: Ctx, input: CreateArgumentRequest): Pr
   authorize(ctx.actor, "knowledge.contribute");
   const row = await inTransaction(ctx, async (tx) => {
     const t = input.target;
-    if (t.kind === "idea") await findIdea(tx, t.id);
+    let ideaLanguage: string | undefined;
+    if (t.kind === "idea") ideaLanguage = (await findIdea(tx, t.id)).language;
     else if (t.kind === "claim") await findClaim(tx, t.id);
     else {
       const [parent] = await tx.db.select().from(argumentsTable).where(eq(argumentsTable.id, t.id));
       if (!parent || (parent.hiddenAt && !isModerator(tx))) throw notFound("argument_not_found");
     }
+    const ideaIds = await ideasForArgumentTarget(tx.db, t);
     const [created] = await tx.db
       .insert(argumentsTable)
       .values({
@@ -611,10 +631,13 @@ export async function createArgument(ctx: Ctx, input: CreateArgumentRequest): Pr
         stance: input.stance,
         title: input.title,
         body: input.body,
+        language:
+          contributionLanguage(input.language, `${input.title} ${input.body}`) ??
+          ideaLanguage ??
+          (await inheritedLanguage(tx.db, ideaIds)),
         authorId: ctx.actor!.id,
       })
       .returning();
-    const ideaIds = await ideasForArgumentTarget(tx.db, t);
     await recordActivity(tx, {
       action: "argument.made",
       ideaIds,

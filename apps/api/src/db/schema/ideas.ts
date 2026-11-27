@@ -15,7 +15,7 @@ import {
   IDEA_STAGES,
   REVISION_STATUSES,
   STEWARD_ROLES,
-  type IdeaContent,
+  type StoredIdeaContent,
   type IdeaStage,
   type RevisionStatus,
   type StewardRole,
@@ -39,6 +39,7 @@ export const ideas = pgTable(
   "ideas",
   {
     id: pk(),
+    language: text("language").notNull().default("und"),
     slug: text("slug").notNull(),
     proposedBy: uuid("proposed_by")
       .notNull()
@@ -98,7 +99,7 @@ export const ideaRevisions = pgTable(
       .notNull()
       .references(() => people.id),
     changeNote: text("change_note").notNull().default(""),
-    content: jsonb("content").$type<IdeaContent>().notNull(),
+    content: jsonb("content").$type<StoredIdeaContent>().notNull(),
     status: text("status").$type<RevisionStatus>().notNull(),
     decidedBy: uuid("decided_by").references(() => people.id),
     decidedAt: tstz("decided_at"),

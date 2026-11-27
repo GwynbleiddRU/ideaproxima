@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/06-multilingual-content-and-search-prompt.md`.
 
-| Status     | Not started                                                                                                                                       |
+| Status     | Phase A done 2026-11-27 (step 15). Phase B follows step 16. Phase C is step 18.                                                                   |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Depends on | [05](05-localization.md) A–C2 (the locale list, `packages/i18n`, the web runtime); phase B also [07](07-moderation-core.md) A (`setVisibility()`) |
 | Unblocks   | Language routing in [07](07-moderation-core.md) and [08](08-ai-moderation.md); [11](11-semantic-search.md)                                        |
@@ -218,3 +218,50 @@ Two capabilities build on this plan and on the inference service from [08](08-ai
 ## Decisions for the owner
 
 1. Whether lenses default to the reader's languages (default) or to all languages.
+
+## Implementation notes
+
+### Step 15 · Phase A · 2026-11-27
+
+Started on clean local `main` at `24eb589`. Rows 1–14 were done. The checkout contained step 14's session revocation and security-event services, consent and trust migration 0008, and account-security tests. The unchanged baseline passed `npm run check`. Runtime commands used the host Node toolchain because the sandbox's npm shim could not find its CLI.
+
+- Migration `0009_blue_morlocks.sql` adds the idea projection and the six contribution columns. Contracts, idea and contribution services, reference hydration, the English demo seed, tests, API reference, ADR-25 and the data and user guides changed together. Existing fact guards cover the new columns.
+- New snapshots always contain a language. For clients that omit the optional declaration, the first snapshot records `und` and subsequent snapshots keep their base revision's language. The API never infers an author's declaration from the reader's locale. The web editor's language controls belong with the phase C interface work.
+- A shared claim can point to several ideas. An evidence item or argument that needs inheritance receives the common tag when those ideas agree, otherwise `und`. A linked claim keeps its own tag. The API filters idea lists by exact canonical tags and returns all languages by default.
+- The domain uses `Intl.getCanonicalLocales` and `bcp-47@2.1.2` for valid forms outside Intl's grammar, including private-use tags. The parser supports Node 14.14+ and the API detector `tinyld@1.3.4` supports Node 12.10+, both within the repository floor of 22.19.
+- Idea creation checks five indexed candidates under the base lock. A six-character base-36 suffix uses random bits of the new UUIDv7. A conflicting candidate retries through the unique index, including when a different title literally ends in the suffix. UUID-shaped titles receive an `idea-` prefix to reserve ID lookup. Topic generation has its own ASCII rule.
+
+#### Detection evidence
+
+`apps/api/test/fixtures/content-languages.json` contains one short title and one passage over 100 Unicode code points per language. The table compares raw first choices on those passages. Codes here are base languages. A detector has no basis to assign a regional Portuguese tag or a Chinese script tag from the reader's locale.
+
+| Expected              | tinyld 1.3.4 normal | ELD 2.1.0 extra-small | franc 6.2.0 | Phase A (long / short) |
+| --------------------- | ------------------- | --------------------- | ----------- | ---------------------- |
+| en                    | en                  | en                    | en          | en / abstain           |
+| zh                    | zh                  | zh                    | zh          | zh / abstain           |
+| es                    | es                  | es                    | es          | es / abstain           |
+| ar                    | ar                  | ar                    | ar          | ar / abstain           |
+| pt                    | pt                  | pt                    | pt          | pt / abstain           |
+| id                    | id                  | ms                    | id          | id / abstain           |
+| fr                    | fr                  | fr                    | fr          | fr / abstain           |
+| ja                    | ja                  | ja                    | ja          | ja / abstain           |
+| ru                    | ru                  | ru                    | ru          | ru / abstain           |
+| de                    | de                  | de                    | de          | de / abstain           |
+| hi                    | hi                  | hi                    | mag         | hi / abstain           |
+| ko                    | ko                  | ko                    | ko          | ko / abstain           |
+| Correct long passages | 12/12               | 11/12                 | 11/12       | 12/12                  |
+
+The selected detector checks at most 2,048 UTF-16 units per contribution. Short inputs below 20 code points always abstain. For statistical predictions the leading score must reach 0.5 with a margin of 0.2 over the runner-up. The script rules handle Hangul and Kana. A Marathi control exposed a false Hindi prediction in tinyld, so the Hindi path also requires grammatical evidence. All twelve short fixtures abstained. These numbers measure this fixture only.
+
+#### Verification
+
+| Check                  | Evidence                                                                                                                                                                                                                                                                                                        |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Compatibility          | HTTP read a legacy revision as `und` while its stored JSON still omitted the field. `/ideas/idea-2`, the ID, and percent-encoded composed and decomposed Cyrillic links resolved. A language-only proposal changed the projection on acceptance.                                                                |
+| Guard and race tests   | PostgreSQL rejected language rewrites on all six contribution tables. Eight simultaneous proposals with the same 80-grapheme title received distinct, resolvable links, including the ID-derived suffixes.                                                                                                      |
+| Collision lookup       | PostgreSQL 17, same temporary primary-key table of 10,000 slugs (`idea` through `idea-10000`). `EXPLAIN (ANALYZE, TIMING OFF)` returned 10,000 rows by sequential scan with the old predicate (0.518 ms) and five by index-only scan with the new predicate (0.048 ms). These are single query execution times. |
+| Generation             | `npm run docs:api` regenerated the reference and OpenAPI. `npm run db:generate` produced migration 0009 and its second run reported no schema changes.                                                                                                                                                          |
+| Repository             | `npm run check` passed typecheck, lint, formatting, links, both builds and 277 PGlite-suite tests. Three PostgreSQL-only tests were skipped. All 81 endpoints were exercised and contract-checked.                                                                                                              |
+| PostgreSQL and browser | `npm run test:pg` passed all 280 tests and covered all 81 endpoints. `npm run test:e2e` passed all 79 browser checks, including publishing, reloading and editing an idea at its Cyrillic URL.                                                                                                                  |
+
+**Next eligible step:** 16, plan 07 phase A, `prompts/api/07-moderation-core-prompt.md`. Step 17 waits for its visibility writer. Decision 11, the web lenses' default language filter, remains for the owner at step 18.

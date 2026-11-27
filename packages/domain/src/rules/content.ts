@@ -1,3 +1,4 @@
+import { parse, stringify } from "bcp-47";
 import { DomainError } from "../errors";
 import type { ErrorParams, ErrorReason } from "../errors.en";
 import { IDEA_SECTIONS, type IdeaSectionKey } from "../vocabulary/knowledge";
@@ -28,11 +29,37 @@ export const LIMITS = {
  * `topics` are topic slugs; the API resolves them to ids when projecting the current revision.
  */
 export interface IdeaContent {
+  language: string;
   title: string;
   summary: string;
   sections: Partial<Record<IdeaSectionKey, string>>;
   topics: string[];
   tags: string[];
+}
+
+/** Legacy snapshots predate the language field. Only new writes require the complete shape. */
+export type StoredIdeaContent = Omit<IdeaContent, "language"> & { language?: string };
+
+export function readIdeaContent(content: StoredIdeaContent): IdeaContent {
+  return { ...content, language: content.language ?? "und" };
+}
+
+export function canonicalLanguage(tag: string): string | null {
+  try {
+    return Intl.getCanonicalLocales(tag)[0] ?? null;
+  } catch {
+    // Intl implements Unicode locale identifiers, a subset of BCP 47 (e.g. private-use only tags).
+    const parsed = parse(tag.toLowerCase());
+    const extensions = parsed.extensions.map((entry) => entry.singleton);
+    if (
+      new Set(extensions).size !== extensions.length ||
+      new Set(parsed.variants).size !== parsed.variants.length
+    )
+      return null;
+    if (parsed.script) parsed.script = parsed.script[0]!.toUpperCase() + parsed.script.slice(1);
+    if (parsed.region) parsed.region = parsed.region.toUpperCase();
+    return stringify(parsed) || null;
+  }
 }
 
 export function normalizeTag(tag: string): string {
@@ -48,7 +75,10 @@ export function normalizeIdeaContent(input: IdeaContent): IdeaContent {
   }
   const tags = [...new Set(input.tags.map(normalizeTag).filter(Boolean))];
   const topics = [...new Set(input.topics.map((t) => t.trim().toLowerCase()).filter(Boolean))];
+  const language = canonicalLanguage(input.language);
+  if (!language) throw new DomainError("validation_failed", "invalid_request");
   const content: IdeaContent = {
+    language,
     title: input.title.trim(),
     summary: input.summary.trim(),
     sections,
@@ -81,6 +111,7 @@ export function sameIdeaContent(a: IdeaContent, b: IdeaContent): boolean {
   return JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
 }
 const canonical = (c: IdeaContent) => ({
+  language: c.language,
   title: c.title,
   summary: c.summary,
   sections: Object.fromEntries(IDEA_SECTIONS.filter((k) => c.sections[k]).map((k) => [k, c.sections[k]])),
@@ -88,15 +119,42 @@ const canonical = (c: IdeaContent) => ({
   tags: [...c.tags].sort(),
 });
 
-/** URL slug derived from a title. Uniqueness is the caller's job (append a suffix on collision). */
-export function slugify(text: string, maxLength = 80): string {
+const slugGraphemes = new Intl.Segmenter("und", { granularity: "grapheme" });
+const latinExpansions: Record<string, string> = { ß: "ss", æ: "ae", ø: "o", đ: "d", ł: "l" };
+
+/** URL references may include a collision suffix beyond the title's 80 graphemes. */
+export function normalizeIdeaSlug(text: string): string {
+  const folded = text
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/\p{Script=Latin}\p{M}*/gu, (letter) =>
+      letter
+        .normalize("NFD")
+        .replace(/\p{M}/gu, "")
+        .replace(/[ßæøđł]/g, (ch) => latinExpansions[ch]!),
+    );
+  // Keep marks attached to a word, including vowel signs, but discard standalone emoji selectors.
+  return folded.match(/(?:[\p{L}\p{N}]\p{M}*)+/gu)?.join("-") ?? "";
+}
+
+export function slugify(text: string): string {
+  const slug = normalizeIdeaSlug(text);
+  let length = 0;
+  for (const { index } of slugGraphemes.segment(slug)) {
+    if (length++ === 80) return slug.slice(0, index).replace(/-+$/g, "");
+  }
+  return slug || "idea";
+}
+
+/** Topics keep their original ASCII identifier rules. */
+export function topicSlug(text: string): string {
   const slug = text
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, maxLength)
+    .slice(0, 60)
     .replace(/-+$/g, "");
   return slug || "idea";
 }

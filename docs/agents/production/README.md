@@ -94,7 +94,7 @@ What is missing is everything around it. The [audit](api-audit.md) records 58 fi
 | Abuse protection | Trusted network ceiling before session lookup, shared endpoint budgets by trust tier, per-email login and recovery throttling, and adaptive registration proof of work. |
 | Accounts         | E-mail verification, password recovery and confirmed address changes. Both registration modes are available. Staff second factors are scheduled for step 27.            |
 | Moderation       | One endpoint that hides six kinds of content; no reports, queue, appeals or automation; hidden text leaks through the activity feed                                     |
-| Languages        | Localised API catalogues and errors with beta defaults and English fallback. The interface, search stemming and URL slugs still use English defaults                    |
+| Languages        | Localised API and interface, recorded content languages and Unicode idea URLs. Search uses English stemming until step 17.                                              |
 | Scale            | Metrics refresh synchronously by default, with coalesced async refresh available. Lists and offset pagination await plan 09.                                            |
 | Operations       | Logs, private metrics, probes, drain, DB deadlines and a worker running maintenance schedules. Releases and restore drills are pending.                                 |
 | Public web       | Every page is the same shell with status 200; no link previews; no policy pages; browser errors unseen; Chrome-only tests                                               |
@@ -184,7 +184,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 12   | 03   | C     | Proof of work on registration                                                                              | —                     | Done 2026-11-26 |
 | 13   | 04   | A     | Mail, verification, password reset, e-mail change, registration modes                                      | Decision 7; mock-ups  | Done 2026-11-26 |
 | 14   | 04   | B     | Session list and revocation, security log, trust inputs, terms and minimum-age mechanism                   | Decision 15           | Done 2026-11-27 |
-| 15   | 06   | A     | Content languages, language detection, Unicode slugs                                                       | —                     | Not started     |
+| 15   | 06   | A     | Content languages, language detection, Unicode slugs                                                       | —                     | Done 2026-11-27 |
 | 16   | 07   | A     | Every text can be hidden; one visibility writer; text-free activity payloads                               | —                     | Not started     |
 | 17   | 06   | B     | The multilingual search index                                                                              | —                     | Not started     |
 | 18   | 06   | C     | Fair minimum lengths, database locale check, language display and filter in the web app                    | Decision 11; mock-ups | Not started     |

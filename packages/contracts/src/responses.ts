@@ -15,7 +15,7 @@
  *  - Schemas are non-strict for clients: unknown fields are ignored, so additive API changes never break them.
  */
 import { z } from "zod";
-import { LocaleTag } from "./requests";
+import { ContentLanguage, LocaleTag } from "./requests";
 import {
   ARGUMENT_STANCES,
   CAPACITIES,
@@ -148,7 +148,13 @@ export type TopicRef = z.infer<typeof TopicRef>;
 
 export const IdeaRef = named(
   "IdeaRef",
-  z.object({ id, slug: z.string(), title: z.string(), stage: z.enum(IDEA_STAGES) }),
+  z.object({
+    id,
+    slug: z.string(),
+    title: z.string(),
+    language: ContentLanguage,
+    stage: z.enum(IDEA_STAGES),
+  }),
 );
 export type IdeaRef = z.infer<typeof IdeaRef>;
 
@@ -321,6 +327,7 @@ export type TopicDetailDto = z.infer<typeof TopicDetailDto>;
 export const IdeaListItem = named(
   "IdeaListItem",
   z.object({
+    language: ContentLanguage,
     id,
     slug: z.string(),
     title: z.string(),
@@ -397,6 +404,7 @@ export type IdeaDetail = z.infer<typeof IdeaDetail>;
 export const IdeaContentDto = named(
   "IdeaContent",
   z.object({
+    language: ContentLanguage,
     title: z.string(),
     summary: z.string(),
     sections: IdeaSections,
@@ -441,6 +449,7 @@ export type StageTransitionDto = z.infer<typeof StageTransitionDto>;
 export const ClaimDto = named(
   "Claim",
   z.object({
+    language: ContentLanguage,
     id,
     statement: z.string(),
     createdBy: PersonRef,
@@ -495,6 +504,7 @@ export type SourceDetailDto = z.infer<typeof SourceDetailDto>;
 export const EvidenceDto = named(
   "Evidence",
   z.object({
+    language: ContentLanguage,
     id,
     claimId: id,
     stance: z.enum(EVIDENCE_STANCES),
@@ -516,6 +526,7 @@ export type EvidenceDto = z.infer<typeof EvidenceDto>;
 export const ArgumentDto = named(
   "Argument",
   z.object({
+    language: ContentLanguage,
     id,
     target: z.object({ kind: z.enum(["idea", "claim", "argument"]), id }),
     stance: z.enum(ARGUMENT_STANCES),
@@ -677,6 +688,7 @@ export type GraphDto = z.infer<typeof GraphDto>;
 export const OutcomeDto = named(
   "Outcome",
   z.object({
+    language: ContentLanguage,
     id,
     initiativeId: id,
     result: z.enum(OUTCOME_RESULTS),
@@ -692,6 +704,7 @@ export type OutcomeDto = z.infer<typeof OutcomeDto>;
 export const InitiativeDto = named(
   "Initiative",
   z.object({
+    language: ContentLanguage,
     id,
     idea: IdeaRef,
     kind: z.enum(INITIATIVE_KINDS),
@@ -715,6 +728,7 @@ export type InitiativeDto = z.infer<typeof InitiativeDto>;
 export const CommentDto = named(
   "Comment",
   z.object({
+    language: ContentLanguage,
     id,
     ideaId: id,
     kind: z.enum(COMMENT_KINDS),
@@ -753,7 +767,15 @@ export const SearchResults = named(
   "SearchResults",
   z.object({
     ideas: z.array(IdeaListItem),
-    claims: z.array(z.object({ id, statement: z.string(), ideaCount: int, status: z.enum(CLAIM_STATUSES) })),
+    claims: z.array(
+      z.object({
+        id,
+        statement: z.string(),
+        language: ContentLanguage,
+        ideaCount: int,
+        status: z.enum(CLAIM_STATUSES),
+      }),
+    ),
     sources: z.array(SourceDto),
     people: z.array(PersonRef),
   }),

@@ -433,6 +433,9 @@ on this device and is also saved to your account when you are signed in. Use a U
 to preview a language on that page. Beta languages fall back to English where interface text is still being
 translated. Ideas and other contributions remain in the language their authors used.
 
+New idea links keep the title's script, including Russian, Arabic, and Chinese. You can keep using an old link
+after the title or language changes. The idea's ID also works in place of its slug.
+
 ## Using the API directly
 
 Researchers and integrators can use the API without any interface. The base path is `/v1`. The complete list of
@@ -442,6 +445,12 @@ Use `GET /v1/locales` to find supported product languages. To preview one, add `
 topic requests, or send an `Accept-Language` header. Accounts can save a preference through `PATCH /v1/me`.
 Available translations appear in the requested language. Vocabulary and errors use English for missing
 translations. Topics use their canonical text. The API leaves contributions in the language their authors used.
+
+Supply a BCP 47 tag such as `pt-BR` or `zh-Hant` in the `language` field when proposing an idea, submitting
+revision content or adding a text contribution. An omitted idea language starts as `und` (undetermined).
+An edit that omits it keeps its base revision's language. Contributions can use automatic detection and
+inherit from their idea when the text is too short or uncertain. To list ideas with any of several exact tags,
+use `GET /v1/ideas?language=ru,en`. Omitting the filter returns ideas in every language.
 
 ```bash
 # Discover: the most neglected ideas in environment

@@ -12,6 +12,8 @@ import {
   TESTING_INITIATIVE_KINDS,
   isDimensionKey,
   normalizeTag,
+  normalizeIdeaSlug,
+  readIdeaContent,
   notFound,
   stageRequirements,
   type StageEvidenceFacts,
@@ -36,7 +38,7 @@ export type IdeaRow = typeof ideas.$inferSelect;
 
 /** Finds an idea by id or slug. Hidden ideas are invisible except to moderators. */
 export async function findIdea(ctx: Ctx, ref: string): Promise<IdeaRow> {
-  const where = isUuid(ref) ? eq(ideas.id, ref) : eq(ideas.slug, ref.toLowerCase());
+  const where = isUuid(ref) ? eq(ideas.id, ref) : eq(ideas.slug, normalizeIdeaSlug(ref));
   const [idea] = await ctx.db.select().from(ideas).where(where).limit(1);
   if (!idea || (idea.hiddenAt && !isModerator(ctx))) throw notFound("idea_not_found");
   return idea;
@@ -98,6 +100,7 @@ export async function listIdeaItems(ctx: Ctx, ids: readonly string[]): Promise<I
     .map((r) => ({
       id: r.id,
       slug: r.slug,
+      language: r.language,
       title: r.title,
       summary: r.summary,
       stage: r.stage,
@@ -214,6 +217,7 @@ export async function listIdeas(ctx: Ctx, query: ListIdeasQuery): Promise<Page<I
     where.push(sql`exists (select 1 from idea_topics it join topics t on t.id = it.topic_id
       where it.idea_id = i.id and (t.slug = ${query.topic} or t.parent_id = (select id from topics where slug = ${query.topic})))`);
   }
+  if (query.language) where.push(inArray(sql`i.language`, query.language));
   if (query.stage) where.push(sql`i.stage = ${query.stage}`);
   if (query.tag) where.push(sql`${normalizeTag(query.tag)} = any(i.tags)`);
   if (query.q) where.push(sql`i.search @@ websearch_to_tsquery('english', ${query.q})`);
@@ -366,7 +370,7 @@ export async function revisionDtos(db: Database, rows: RevisionRow[]): Promise<R
     decidedBy: r.decidedBy ? refOrUnknown(refs, r.decidedBy) : null,
     decidedAt: isoOrNull(r.decidedAt),
     decisionNote: r.decisionNote,
-    content: r.content,
+    content: readIdeaContent(r.content),
   }));
 }
 

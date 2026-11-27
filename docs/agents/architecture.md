@@ -327,8 +327,19 @@ records its topic and locale in the ledger. [Localisation plan](production/05-lo
 The web app resolves the page's `?hl=` override, the local device preference, the account preference, the
 browser languages and English. Vite compiles explicit ICU IDs and vocabulary overrides into one lazy chunk
 per locale. English fallback messages use English plural rules. The document language and direction follow
-the selected locale, and the content wrappers use bidirectional isolation until authored language metadata
-is available. Topic reads use explicit locale parameters and locale-specific cache keys.
+the selected locale. Content wrappers use bidirectional isolation. Step 18 will mark each block with its recorded language and direction. Topic reads use explicit locale parameters and locale-specific cache keys.
+
+### ADR-25 Content language and permanent idea URLs
+
+The revision records the author's BCP 47 declaration. Its accepted value is projected onto the idea.
+Contributions use the supplied tag, then confident detection, then the language shared by their associated ideas.
+`und` represents an unknown language. A later edit of an idea never relabels someone else's contribution.
+Content language is independent of the reader's interface locale. Step 17 can build the multilingual
+full-text index from these facts using the built-in PostgreSQL analysers.
+
+Idea URLs preserve the original title's script. Creation and lookup share Unicode normalization.
+Creation limits the title portion to 80 graphemes. Lookup keeps the entire collision suffix.
+The slug and ID remain valid through every revision. Topic slugs and handles retain their ASCII rules.
 
 ## How to extend safely
 

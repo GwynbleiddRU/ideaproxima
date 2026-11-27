@@ -5,6 +5,7 @@ import { argumentsTable, claims, comments, evidence } from "../../db/schema";
 import { findIdea } from "../ideas/queries";
 import { refreshIdeaMetrics, usefulCounts } from "../metrics/service";
 import { recordActivity } from "../shared/activity";
+import { contributionLanguage } from "../search/language";
 import { inTransaction, isModerator, type Ctx } from "../shared/context";
 import { encodeCursor, keysetFrom, splitPage } from "../shared/pagination";
 import { iso, personRefs, refOrUnknown } from "../shared/refs";
@@ -30,6 +31,7 @@ async function commentDtos(ctx: Ctx, rows: CommentRow[]): Promise<CommentDto[]> 
       ideaId: r.ideaId,
       kind: r.kind,
       body: redacted ? "" : r.body,
+      language: r.language,
       author: refOrUnknown(refs, r.authorId),
       parentId: r.parentId,
       anchor: r.anchorClaimId
@@ -74,6 +76,7 @@ export async function postComment(ctx: Ctx, ideaRef: string, input: PostCommentR
         anchorArgumentId: anchor?.kind === "argument" ? anchor.id : null,
         kind: input.kind,
         body: input.body,
+        language: contributionLanguage(input.language, input.body) ?? idea.language,
         authorId: ctx.actor!.id,
       })
       .returning();

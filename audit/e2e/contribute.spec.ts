@@ -26,7 +26,7 @@ test("a failed stance shows the server request ID in the error toast", async ({ 
 test("a newcomer joins, proposes an idea and develops it", async ({ page }) => {
   const errors = watchErrors(page);
   const id = Date.now().toString(36);
-  const title = `Tidal-powered desalination commons ${id}`;
+  const title = `Приливное опреснение воды ${id}`;
 
   await test.step("join", async () => {
     await page.goto("/join");
@@ -54,6 +54,9 @@ test("a newcomer joins, proposes an idea and develops it", async ({ page }) => {
       .getByLabel("How it might work")
       .fill("Tidal turbines drive pumps directly; surplus charges a shared battery.");
     await page.getByRole("button", { name: "Add to the archive" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+    expect(decodeURIComponent(new URL(page.url()).pathname)).toBe(`/ideas/приливное-опреснение-воды-${id}`);
+    await page.reload();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   });
 

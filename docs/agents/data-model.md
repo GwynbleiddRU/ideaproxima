@@ -5,12 +5,12 @@ This document explains the _shape_ and the _guarantees_.
 
 ## Data categories
 
-| Tier            | Meaning                                          | Mutability                                                                            | Examples                                                                                                 |
-| --------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| **Facts**       | Things that happened or were explicitly recorded | Append-only. Only supersession/withdrawal/moderation markers may change (DB-enforced) | revisions, evaluations, stances, evidence, transitions, outcomes, activities                             |
-| **Projections** | Current state, for querying                      | Rewritten only by the service that appends the underlying fact, same transaction      | `ideas.title/summary/tags/updated_at/current_revision_id`, `ideas.stage/stage_changed_at`, `idea_topics` |
-| **Derived**     | Computed from facts by an algorithm              | Disposable; rebuilt any time                                                          | `idea_metrics`                                                                                           |
-| **Operational** | State needed to run the service                  | Mutable and eligible for cleanup                                                      | `sessions`, `jobs`, `job_schedules`, `rate_limits`                                                       |
+| Tier            | Meaning                                          | Mutability                                                                            | Examples                                                                                                          |
+| --------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Facts**       | Things that happened or were explicitly recorded | Append-only. Only supersession/withdrawal/moderation markers may change (DB-enforced) | revisions, evaluations, stances, evidence, transitions, outcomes, activities                                      |
+| **Projections** | Current state, for querying                      | Rewritten only by the service that appends the underlying fact, same transaction      | `ideas.title/summary/language/tags/updated_at/current_revision_id`, `ideas.stage/stage_changed_at`, `idea_topics` |
+| **Derived**     | Computed from facts by an algorithm              | Disposable; rebuilt any time                                                          | `idea_metrics`                                                                                                    |
+| **Operational** | State needed to run the service                  | Mutable and eligible for cleanup                                                      | `sessions`, `jobs`, `job_schedules`, `rate_limits`                                                                |
 
 Mutable by nature (not history): `people` profile fields, `accounts`, `topics`, `topic_translations`, `initiatives.status`
 (status _history_ is in the ledger), `hidden_at` flags (moderation _history_ is in the ledger).
@@ -41,12 +41,17 @@ This operational table is logged so an accepted proof remains spent through a re
 - **ideas** — identity (`id`, `slug` unique, `proposed_by`, `created_at`) + projections + `hidden_at` + generated
   `search tsvector` (title weight A, summary weight B; GIN). Never deleted (trigger).
 - **idea_revisions** — `number` (unique per idea), `base_revision_id`, `author_id`, `change_note`,
-  `content jsonb` (`IdeaContent`: title, summary, sections, topics, tags), `status`
+  `content jsonb` (`IdeaContent`: language, title, summary, sections, topics, tags), `status`
   (proposed/accepted/rejected/withdrawn), `decided_by/at`, `decision_note`. Content immutable (trigger).
 - **idea_topics** — projection of the current revision's topics; `position` 0 = primary.
 - **idea_stewards** — person × idea × role (originator/steward), `granted_by/at`, `revoked_at`.
 - **stage_transitions** — `from_stage`, `to_stage`, `rationale`, `decided_by`, `initiative_id`, `occurred_at`.
   Fully append-only.
+
+Every new revision snapshot includes a canonical BCP 47 language tag. Publishing or accepting it copies the tag to
+`ideas.language`. Revisions written before migration 0009 read as `und` and retain their original JSON.
+Claims, evidence, arguments, comments, initiatives and outcomes record their own `language` on insert.
+The existing history guards protect these columns. Migration 0009 gives existing rows the default `und`.
 
 ### Knowledge
 

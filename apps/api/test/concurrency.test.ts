@@ -129,26 +129,16 @@ describe("concurrency", () => {
     expect(new Set(results.map((r) => r.body.id)).size).toBe(1);
   });
 
-  it("gives ideas proposed at the same moment with the same title distinct slugs", async () => {
-    const results = await Promise.all(
-      users.slice(0, 4).map((u) =>
-        h.call("POST", "/ideas", {
-          token: u.token,
-          body: {
-            title: "Simultaneous idea",
-            summary: "Four people propose this at exactly the same time.",
-            topics: ["science"],
-          },
-        }),
-      ),
-    );
-    expect(results.map((r) => r.status)).toEqual([201, 201, 201, 201]);
-    expect(results.map((r) => r.body.slug).sort()).toEqual([
-      "simultaneous-idea",
-      "simultaneous-idea-2",
-      "simultaneous-idea-3",
-      "simultaneous-idea-4",
-    ]);
+  it("allocates resolvable slugs beyond the numbered candidates under concurrency", async () => {
+    const title = "я".repeat(80);
+    const results = await Promise.all(users.map((user) => h.idea(user.token, { title })));
+    const slugs = results.map((idea) => idea.slug);
+    expect(new Set(slugs).size).toBe(users.length);
+    expect(slugs).toEqual(expect.arrayContaining([title, ...[2, 3, 4, 5].map((n) => `${title}-${n}`)]));
+    for (const idea of results) {
+      expect(idea.slug).toMatch(/^я{80}(?:-[2-5]|-[a-z0-9]{6})?$/u);
+      expect((await h.call("GET", "/ideas/" + encodeURIComponent(idea.slug))).body.id).toBe(idea.id);
+    }
   });
 
   it("keeps involvement declarations single under double submission", async () => {

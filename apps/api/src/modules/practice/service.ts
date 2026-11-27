@@ -12,6 +12,7 @@ import { currentStewardIds, findIdea } from "../ideas/queries";
 import { sourceDto } from "../knowledge/service";
 import { refreshIdeaMetrics } from "../metrics/service";
 import { recordActivity } from "../shared/activity";
+import { contributionLanguage, inheritedLanguage } from "../search/language";
 import { inTransaction, isModerator, type Ctx } from "../shared/context";
 import { ideaRefs, iso, personRefs, refOrUnknown } from "../shared/refs";
 
@@ -54,6 +55,7 @@ async function initiativeDtos(ctx: Ctx, rows: InitiativeRow[]): Promise<Initiati
     result: o.result,
     summary: o.summary,
     lessons: o.lessons,
+    language: o.language,
     source: o.sourceId ? (sourceMap.get(o.sourceId) ?? null) : null,
     recordedBy: refOrUnknown(refs, o.recordedBy),
     recordedAt: iso(o.recordedAt),
@@ -66,6 +68,7 @@ async function initiativeDtos(ctx: Ctx, rows: InitiativeRow[]): Promise<Initiati
       kind: r.kind,
       title: r.title,
       description: r.description,
+      language: r.language,
       organization: r.organization,
       url: r.url,
       status: r.status,
@@ -106,6 +109,8 @@ export async function createInitiative(
         kind: input.kind,
         title: input.title,
         description: input.description,
+        language:
+          contributionLanguage(input.language, `${input.title} ${input.description}`) ?? idea.language,
         organization: input.organization ?? "",
         url: input.url ?? null,
         status: input.status,
@@ -185,6 +190,9 @@ export async function recordOutcome(
         result: input.result,
         summary: input.summary,
         lessons: input.lessons ?? "",
+        language:
+          contributionLanguage(input.language, `${input.summary} ${input.lessons ?? ""}`) ??
+          (await inheritedLanguage(tx.db, [initiative.ideaId])),
         sourceId: input.sourceId ?? null,
         recordedBy: ctx.actor!.id,
       })

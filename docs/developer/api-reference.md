@@ -758,6 +758,7 @@ Query parameters:
 | --- | --- | --- | --- |
 | `limit` | integer | no | 1–100; default `20` |
 | `cursor` | string | no | length 0–500 |
+| `language` | string | no | Comma-separated BCP 47 tags. Omit to include every language. — length 0–2048 |
 | `lens` | `newest` \| `attention` \| `emerging` \| `evidence` \| `potential` \| `feasible` \| `developed` \| `neglected` \| `contested` \| `needs_review` \| `in_practice` | no | default `"newest"` |
 | `topic` | string | no | length 0–80 |
 | `stage` | `imagined` \| `developed` \| `examined` \| `tested` \| `implemented` \| `learned_from` | no |  |
@@ -1620,6 +1621,7 @@ Provide exactly one of `claimId` (link an existing claim) or `statement` (state 
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `language` | string | no | BCP 47 content language, or und when undetermined. |
 | `claimId` | string (uuid) | no |  |
 | `statement` | string | no | length 10–600 |
 | `role` | `premise` \| `mechanism` \| `prerequisite` \| `consequence` \| `risk` | yes |  |
@@ -1653,6 +1655,7 @@ Provide exactly one of `claimId` (link an existing claim) or `statement` (state 
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `language` | string | yes | BCP 47 content language, or und when undetermined. |
 | `id` | string (uuid) | yes |  |
 | `target` | object | yes |  |
 | `target.kind` | `idea` \| `claim` \| `argument` | yes |  |
@@ -1674,6 +1677,7 @@ Provide exactly one of `claimId` (link an existing claim) or `statement` (state 
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `language` | string | yes | BCP 47 content language, or und when undetermined. |
 | `id` | string (uuid) | yes |  |
 | `target` | object | yes |  |
 | `target.kind` | `idea` \| `claim` \| `argument` | yes |  |
@@ -1705,6 +1709,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `language` | string | no | BCP 47 content language, or und when undetermined. |
 | `sourceId` | string (uuid) | no |  |
 | `source` | [`SourceInput`](#schema-sourceinput) | no |  |
 | `outcomeId` | string (uuid) | no |  |
@@ -1735,6 +1740,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `language` | string | yes | BCP 47 content language, or und when undetermined. |
 | `id` | string (uuid) | yes |  |
 | `statement` | string | yes |  |
 | `createdBy` | [`PersonRef`](#schema-personref) | yes |  |
@@ -1760,6 +1766,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `language` | string | yes | BCP 47 content language, or und when undetermined. |
 | `id` | string (uuid) | yes |  |
 | `statement` | string | yes |  |
 | `createdBy` | [`PersonRef`](#schema-personref) | yes |  |
@@ -1776,6 +1783,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `ideas[].id` | string (uuid) | yes |  |
 | `ideas[].slug` | string | yes |  |
 | `ideas[].title` | string | yes |  |
+| `ideas[].language` | string | yes | BCP 47 content language, or und when undetermined. |
 | `ideas[].stage` | `imagined` \| `developed` \| `examined` \| `tested` \| `implemented` \| `learned_from` | yes |  |
 | `ideas[].role` | `premise` \| `mechanism` \| `prerequisite` \| `consequence` \| `risk` | yes |  |
 | `evidence` | [`Evidence`](#schema-evidence)[] | yes |  |
@@ -1785,6 +1793,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `language` | string | yes | BCP 47 content language, or und when undetermined. |
 | `id` | string (uuid) | yes |  |
 | `ideaId` | string (uuid) | yes |  |
 | `kind` | `comment` \| `question` \| `suggestion` | yes |  |
@@ -1810,6 +1819,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `language` | string | no | BCP 47 content language, or und when undetermined. |
 | `target` | [`ArgumentTarget`](#schema-argumenttarget) | yes |  |
 | `stance` | `supports` \| `opposes` \| `qualifies` | yes |  |
 | `title` | string | yes | length 5–200 |
@@ -1819,6 +1829,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `language` | string | no | BCP 47 content language, or und when undetermined. |
 | `kind` | `research` \| `experiment` \| `prototype` \| `pilot` \| `deployment` \| `policy` \| `funding` \| `other` | yes |  |
 | `title` | string | yes | length 5–200 |
 | `description` | string | yes | length 20–10000 |
@@ -1912,6 +1923,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `language` | string | yes | BCP 47 content language, or und when undetermined. |
 | `id` | string (uuid) | yes |  |
 | `claimId` | string (uuid) | yes |  |
 | `stance` | `supports` \| `challenges` \| `mixed` | yes |  |
@@ -1951,6 +1963,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `nodes[].id` | string (uuid) | yes |  |
 | `nodes[].slug` | string | yes |  |
 | `nodes[].title` | string | yes |  |
+| `nodes[].language` | string | yes | BCP 47 content language, or und when undetermined. |
 | `nodes[].stage` | `imagined` \| `developed` \| `examined` \| `tested` \| `implemented` \| `learned_from` | yes |  |
 | `nodes[].distance` | integer | yes |  |
 | `nodes[].topics` | string[] | yes |  |
@@ -1971,6 +1984,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `language` | string | yes | BCP 47 content language, or und when undetermined. |
 | `id` | string (uuid) | yes |  |
 | `statement` | string | yes |  |
 | `createdBy` | [`PersonRef`](#schema-personref) | yes |  |
@@ -1994,6 +2008,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `language` | string | yes | BCP 47 content language, or und when undetermined. |
 | `title` | string | yes |  |
 | `summary` | string | yes |  |
 | `sections` | map (overview \| motivation \| mechanism \| prerequisites \| uncertainties \| challenges \| consequences \| origins → string) | yes |  |
@@ -2004,6 +2019,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `language` | string | no | BCP 47 content language, or und when undetermined. |
 | `title` | string | yes | length 5–160 |
 | `summary` | string | yes | length 20–600 |
 | `sections` | map (overview \| motivation \| mechanism \| prerequisites \| uncertainties \| challenges \| consequences \| origins → string) | no | default `{}` |
@@ -2014,6 +2030,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `language` | string | yes | BCP 47 content language, or und when undetermined. |
 | `id` | string (uuid) | yes |  |
 | `slug` | string | yes |  |
 | `title` | string | yes |  |
@@ -2038,6 +2055,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `language` | string | yes | BCP 47 content language, or und when undetermined. |
 | `id` | string (uuid) | yes |  |
 | `slug` | string | yes |  |
 | `title` | string | yes |  |
@@ -2065,6 +2083,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `id` | string (uuid) | yes |  |
 | `slug` | string | yes |  |
 | `title` | string | yes |  |
+| `language` | string | yes | BCP 47 content language, or und when undetermined. |
 | `stage` | `imagined` \| `developed` \| `examined` \| `tested` \| `implemented` \| `learned_from` | yes |  |
 
 ### <a id="schema-idearelation"></a>IdeaRelation
@@ -2111,6 +2130,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `language` | string | yes | BCP 47 content language, or und when undetermined. |
 | `id` | string (uuid) | yes |  |
 | `idea` | [`IdeaRef`](#schema-idearef) | yes |  |
 | `kind` | `research` \| `experiment` \| `prototype` \| `pilot` \| `deployment` \| `policy` \| `funding` \| `other` | yes |  |
@@ -2192,6 +2212,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `language` | string | yes | BCP 47 content language, or und when undetermined. |
 | `id` | string (uuid) | yes |  |
 | `initiativeId` | string (uuid) | yes |  |
 | `result` | `succeeded` \| `partially_succeeded` \| `failed` \| `inconclusive` | yes |  |
@@ -2233,6 +2254,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `language` | string | no | BCP 47 content language, or und when undetermined. |
 | `kind` | `comment` \| `question` \| `suggestion` | no | default `"comment"` |
 | `body` | string | yes | length 2–10000 |
 | `parentId` | string (uuid) | no |  |
@@ -2267,6 +2289,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `language` | string | no | BCP 47 content language, or und when undetermined. |
 | `title` | string | yes | length 5–160 |
 | `summary` | string | yes | length 20–600 |
 | `sections` | map (overview \| motivation \| mechanism \| prerequisites \| uncertainties \| challenges \| consequences \| origins → string) | no | default `{}` |
@@ -2311,6 +2334,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `language` | string | no | BCP 47 content language, or und when undetermined. |
 | `result` | `succeeded` \| `partially_succeeded` \| `failed` \| `inconclusive` | yes |  |
 | `summary` | string | yes | length 20–10000 |
 | `lessons` | string | no | length 0–10000 |
@@ -2436,6 +2460,7 @@ Type: object
 | `claims` | object[] | yes |  |
 | `claims[].id` | string (uuid) | yes |  |
 | `claims[].statement` | string | yes |  |
+| `claims[].language` | string | yes | BCP 47 content language, or und when undetermined. |
 | `claims[].ideaCount` | integer | yes |  |
 | `claims[].status` | `unassessed` \| `established` \| `supported` \| `hypothesis` \| `unknown` \| `doubtful` \| `refuted` \| `contested` | yes |  |
 | `sources` | [`Source`](#schema-source)[] | yes |  |

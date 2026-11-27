@@ -16,6 +16,7 @@ export const comments = pgTable(
   "comments",
   {
     id: pk(),
+    language: text("language").notNull().default("und"),
     ideaId: uuid("idea_id")
       .notNull()
       .references(() => ideas.id),
