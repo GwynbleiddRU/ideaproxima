@@ -71,6 +71,20 @@
       "when": 1795781118213,
       "tag": "0009_blue_morlocks",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795824109663,
+      "tag": "0010_icy_ultron",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795824116134,
+      "tag": "0011_visibility_guards_and_backfill",
+      "breakpoints": true
     }
   ]
 }

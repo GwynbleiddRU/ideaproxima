@@ -1,3 +1,4 @@
+import { fieldRedactions } from "../moderation/visibility";
 import { and, asc, count, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type {
   IdeaDetail,
@@ -82,7 +83,7 @@ export async function listIdeaItems(ctx: Ctx, ids: readonly string[]): Promise<I
   const byId = new Map(rows.map((r) => [r.id, r]));
   const [people, topicMap, signals] = await Promise.all([
     personRefs(
-      ctx.db,
+      ctx,
       rows.map((r) => r.proposedBy),
     ),
     topicRefsByIdea(
@@ -212,7 +213,7 @@ function lensPlan(lens: ListIdeasQuery["lens"]): LensPlan {
 
 export async function listIdeas(ctx: Ctx, query: ListIdeasQuery): Promise<Page<IdeaListItem>> {
   const plan = lensPlan(query.lens);
-  const where: SQL[] = [sql`i.hidden_at is null`, ...plan.where];
+  const where: SQL[] = [isModerator(ctx) ? sql`true` : sql`i.hidden_at is null`, ...plan.where];
   if (query.topic) {
     where.push(sql`exists (select 1 from idea_topics it join topics t on t.id = it.topic_id
       where it.idea_id = i.id and (t.slug = ${query.topic} or t.parent_id = (select id from topics where slug = ${query.topic})))`);
@@ -281,9 +282,10 @@ export async function getIdeaDetail(ctx: Ctx, ref: string): Promise<IdeaDetail> 
       .from(ideaRevisions)
       .where(and(eq(ideaRevisions.ideaId, idea.id), eq(ideaRevisions.status, "proposed"))),
   ]);
-  const refs = await personRefs(ctx.db, [revision!.authorId, ...stewardRows.map((s) => s.personId)]);
+  const refs = await personRefs(ctx, [revision!.authorId, ...stewardRows.map((s) => s.personId)]);
   const stewardIds = stewardRows.map((s) => s.personId);
 
+  const redact = await fieldRedactions(ctx, "revision", [revision!.id]);
   let viewer: IdeaDetail["viewer"] = null;
   if (ctx.actor) {
     const actorId = ctx.actor.id;
@@ -334,7 +336,7 @@ export async function getIdeaDetail(ctx: Ctx, ref: string): Promise<IdeaDetail> 
       number: revision!.number,
       author: refOrUnknown(refs, revision!.authorId),
       createdAt: iso(revision!.decidedAt ?? revision!.createdAt),
-      changeNote: revision!.changeNote,
+      ...redact(revision!.id, { changeNote: revision!.changeNote }),
     },
     sections: revision!.content.sections,
     stewards: stewardRows.map((s) => ({
@@ -353,25 +355,36 @@ export async function getIdeaDetail(ctx: Ctx, ref: string): Promise<IdeaDetail> 
 
 type RevisionRow = typeof ideaRevisions.$inferSelect;
 
-export async function revisionDtos(db: Database, rows: RevisionRow[]): Promise<RevisionDto[]> {
+async function revisionDtos(ctx: Ctx, rows: RevisionRow[]): Promise<RevisionDto[]> {
   const refs = await personRefs(
-    db,
+    ctx,
     rows.flatMap((r) => [r.authorId, r.decidedBy]),
   );
-  return rows.map((r) => ({
-    id: r.id,
-    ideaId: r.ideaId,
-    number: r.number,
-    status: r.status,
-    author: refOrUnknown(refs, r.authorId),
-    baseRevisionId: r.baseRevisionId,
-    changeNote: r.changeNote,
-    createdAt: iso(r.createdAt),
-    decidedBy: r.decidedBy ? refOrUnknown(refs, r.decidedBy) : null,
-    decidedAt: isoOrNull(r.decidedAt),
-    decisionNote: r.decisionNote,
-    content: readIdeaContent(r.content),
-  }));
+  const project = await fieldRedactions(
+    ctx,
+    "revision",
+    rows.map((r) => r.id),
+  );
+  return rows.map((r) => {
+    const hidden = !!r.hiddenAt && !isModerator(ctx);
+    return {
+      id: r.id,
+      ideaId: r.ideaId,
+      hidden: !!r.hiddenAt,
+      number: r.number,
+      status: r.status,
+      author: refOrUnknown(refs, r.authorId),
+      baseRevisionId: r.baseRevisionId,
+      ...project(r.id, { changeNote: r.changeNote, decisionNote: r.decisionNote }),
+      createdAt: iso(r.createdAt),
+      decidedBy: r.decidedBy ? refOrUnknown(refs, r.decidedBy) : null,
+      decidedAt: isoOrNull(r.decidedAt),
+      ...(hidden ? { redacted: true as const, changeNote: "", decisionNote: "" } : {}),
+      content: hidden
+        ? { language: "und", title: "", summary: "", topics: [], tags: [], sections: {} }
+        : readIdeaContent(r.content),
+    };
+  });
 }
 
 export async function listRevisions(
@@ -389,7 +402,7 @@ export async function listRevisions(
         : eq(ideaRevisions.ideaId, idea.id),
     )
     .orderBy(desc(ideaRevisions.number));
-  return (await revisionDtos(ctx.db, rows)).map(({ content: _content, ...rest }) => rest);
+  return (await revisionDtos(ctx, rows)).map(({ content: _content, ...rest }) => rest);
 }
 
 export async function getRevision(ctx: Ctx, ideaRef: string, revisionId: string): Promise<RevisionDto> {
@@ -399,7 +412,7 @@ export async function getRevision(ctx: Ctx, ideaRef: string, revisionId: string)
     .from(ideaRevisions)
     .where(and(eq(ideaRevisions.ideaId, idea.id), eq(ideaRevisions.id, revisionId)));
   if (!row) throw notFound("revision_not_found");
-  return (await revisionDtos(ctx.db, [row]))[0]!;
+  return (await revisionDtos(ctx, [row]))[0]!;
 }
 
 export async function listStageHistory(ctx: Ctx, ideaRef: string): Promise<StageTransitionDto[]> {
@@ -410,10 +423,15 @@ export async function listStageHistory(ctx: Ctx, ideaRef: string): Promise<Stage
     .where(eq(stageTransitions.ideaId, idea.id))
     .orderBy(asc(stageTransitions.occurredAt), asc(stageTransitions.id));
   const refs = await personRefs(
-    ctx.db,
+    ctx,
     rows.map((r) => r.decidedBy),
   );
-  return rows.map((r) => stageTransitionDto(r, refs));
+  const project = await fieldRedactions(
+    ctx,
+    "stage_transition",
+    rows.map((r) => r.id),
+  );
+  return rows.map((r) => ({ ...stageTransitionDto(r, refs), ...project(r.id, { rationale: r.rationale }) }));
 }
 
 export const stageTransitionDto = (

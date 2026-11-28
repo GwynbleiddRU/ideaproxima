@@ -3,6 +3,8 @@ import type { IdeaRef, PersonRef, RatingSummaryDto, TopicRef } from "@ideaproxim
 import type { RatingSummary } from "@ideaproxima/domain";
 import type { Database } from "../../db/client";
 import { ideas, ideaTopics, people, topics } from "../../db/schema";
+import { fieldRedactions } from "../moderation/visibility";
+import type { Ctx } from "./context";
 
 /** Batch loaders used to hydrate DTOs without N+1 queries. */
 
@@ -11,16 +13,25 @@ const unique = (ids: Iterable<string | null | undefined>) => [
 ];
 
 export async function personRefs(
-  db: Database,
+  ctx: Ctx,
   ids: Iterable<string | null | undefined>,
 ): Promise<Map<string, PersonRef>> {
   const list = unique(ids);
   if (!list.length) return new Map();
-  const rows = await db
+  const rows = await ctx.db
     .select({ id: people.id, handle: people.handle, displayName: people.displayName })
     .from(people)
     .where(inArray(people.id, list));
-  return new Map(rows.map((r) => [r.id, r]));
+  return new Map((await personRefDtos(ctx, rows)).map((r) => [r.id, r]));
+}
+
+export async function personRefDtos(ctx: Ctx, rows: PersonRef[]): Promise<PersonRef[]> {
+  const project = await fieldRedactions(
+    ctx,
+    "person",
+    rows.map((r) => r.id),
+  );
+  return rows.map(({ id, handle, displayName }) => ({ id, ...project(id, { handle, displayName }) }));
 }
 
 /** Idea refs. Hidden ideas are omitted unless `includeHidden` (moderators). */

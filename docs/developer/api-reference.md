@@ -101,7 +101,7 @@ Every endpoint can answer 429 with [`RateLimited`](#schema-ratelimited) and a `R
 - [Discussion](#discussion) — Comments and moderation.
   - `GET /v1/ideas/:idea/comments` — The idea's discussion (oldest first) (`listComments`)
   - `POST /v1/ideas/:idea/comments` — Comment, ask or suggest — optionally replying or anchored to a claim, evidence or argument (`postComment`)
-  - `POST /v1/moderation` — Hide or restore content (`moderate`)
+  - `POST /v1/moderation` — Hide or restore a subject or one redactable field (`moderate`)
 - [Schemas](#schemas)
 
 ## Catalog
@@ -1559,13 +1559,13 @@ Response `201`: [`Comment`](#schema-comment)
 
 ### `POST /v1/moderation`
 
-**Hide or restore content** · `moderate`
+**Hide or restore a subject or one redactable field** · `moderate`
 
 **Access:** signed in — Moderators.
 
 **Rate limits:** `net.requests`, `write.any`, `write.discussion`
 
-Content is never deleted. The action and reason are published in the moderation log.
+Omit target.field for a whole subject. Supply its API field name for redaction. The current revision can only be hidden together with its idea. The action and its reason appear in the public moderation log.
 
 Request body: [`ModerationRequest`](#schema-moderationrequest)
 
@@ -1606,6 +1606,9 @@ Named request and response shapes. Nested inline objects are listed with dotted 
 | `subject.kind` | string | yes |  |
 | `subject.id` | string (uuid) | yes |  |
 | `subject.hidden` | boolean | yes |  |
+| `subject.label` | string \| null | yes |  |
+| `note` | string | no |  |
+| `redacted` | `true` | no |  |
 | `payload` | map (string → any) | yes |  |
 
 ### <a id="schema-activitypage"></a>ActivityPage
@@ -1901,6 +1904,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `dimension` | string | yes |  |
 | `value` | number | yes |  |
 | `confidence` | `low` \| `medium` \| `high` \| null | yes (nullable) |  |
+| `redacted` | `true` | no |  |
 | `rationale` | string | yes |  |
 | `createdAt` | string (date-time) | yes |  |
 | `supersededAt` | string (date-time) \| null | yes (nullable) | Set when the evaluator re-rated or withdrew. |
@@ -1928,6 +1932,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `claimId` | string (uuid) | yes |  |
 | `stance` | `supports` \| `challenges` \| `mixed` | yes |  |
 | `summary` | string | yes |  |
+| `redacted` | `true` | no |  |
 | `limitations` | string | yes | What this evidence does NOT establish. |
 | `locator` | string | yes |  |
 | `source` | [`Source`](#schema-source) \| null | yes (nullable) |  |
@@ -1949,8 +1954,10 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |
 | `topic` | [`TopicRef`](#schema-topicref) | yes |  |
 | `basis` | `self_declared` \| `verified` | yes |  |
+| `redacted` | `true` | no |  |
 | `note` | string | yes |  |
 | `since` | string (date-time) | yes |  |
 
@@ -2094,6 +2101,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `type` | `requires` \| `applies` \| `extends` \| `derived_from` \| `alternative_to` \| `complements` \| `conflicts_with` | yes |  |
 | `from` | [`IdeaRef`](#schema-idearef) | yes |  |
 | `to` | [`IdeaRef`](#schema-idearef) | yes |  |
+| `redacted` | `true` | no |  |
 | `rationale` | string | yes |  |
 | `proposedBy` | [`PersonRef`](#schema-personref) | yes |  |
 | `createdAt` | string (date-time) | yes |  |
@@ -2136,6 +2144,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `kind` | `research` \| `experiment` \| `prototype` \| `pilot` \| `deployment` \| `policy` \| `funding` \| `other` | yes |  |
 | `title` | string | yes |  |
 | `description` | string | yes |  |
+| `redacted` | `true` | no |  |
 | `organization` | string | yes |  |
 | `url` | string \| null | yes |  |
 | `status` | `planned` \| `active` \| `completed` \| `discontinued` | yes |  |
@@ -2150,9 +2159,11 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |
 | `person` | [`PersonRef`](#schema-personref) | yes |  |
 | `capacity` | `research` \| `engineering` \| `funding` \| `entrepreneurship` \| `policy` \| `organizing` \| `communication` | yes |  |
 | `status` | `offering` \| `active` \| `concluded` | yes |  |
+| `redacted` | `true` | no |  |
 | `note` | string | yes |  |
 | `since` | string (date-time) | yes |  |
 
@@ -2191,8 +2202,9 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `target` | object | yes |  |
-| `target.kind` | `idea` \| `claim` \| `evidence` \| `argument` \| `comment` \| `initiative` | yes |  |
+| `target.kind` | `idea` \| `claim` \| `evidence` \| `argument` \| `comment` \| `initiative` \| `source` \| `outcome` \| `revision` \| `evaluation_submission` \| `relation` \| `involvement` \| `stage_transition` \| `person` \| `expertise` \| `activity_note` | yes |  |
 | `target.id` | string (uuid) | yes |  |
+| `target.field` | string | no | length 1–64 |
 | `action` | `hide` \| `restore` | yes |  |
 | `reason` | string | yes | length 3–4000 |
 
@@ -2212,6 +2224,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `hidden` | boolean | yes |  |
 | `language` | string | yes | BCP 47 content language, or und when undetermined. |
 | `id` | string (uuid) | yes |  |
 | `initiativeId` | string (uuid) | yes |  |
@@ -2229,6 +2242,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `id` | string (uuid) | yes |  |
 | `handle` | string | yes |  |
 | `displayName` | string | yes |  |
+| `redacted` | `true` | no |  |
 | `bio` | string | yes |  |
 | `affiliation` | string | yes |  |
 | `capacities` | `research` \| `engineering` \| `funding` \| `entrepreneurship` \| `policy` \| `organizing` \| `communication`[] | yes |  |
@@ -2249,6 +2263,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `id` | string (uuid) | yes |  |
 | `handle` | string | yes |  |
 | `displayName` | string | yes |  |
+| `redacted` | `true` | no |  |
 
 ### <a id="schema-postcommentrequest"></a>PostCommentRequest
 
@@ -2381,6 +2396,7 @@ Type: [`Auth`](#schema-auth) \| [`Ok`](#schema-ok)
 | `type` | `requires` \| `applies` \| `extends` \| `derived_from` \| `alternative_to` \| `complements` \| `conflicts_with` | yes |  |
 | `from` | [`IdeaRef`](#schema-idearef) | yes |  |
 | `to` | [`IdeaRef`](#schema-idearef) | yes |  |
+| `redacted` | `true` | no |  |
 | `rationale` | string | yes |  |
 | `proposedBy` | [`PersonRef`](#schema-personref) | yes |  |
 | `createdAt` | string (date-time) | yes |  |
@@ -2413,7 +2429,9 @@ Type: object
 | `number` | integer | yes |  |
 | `author` | [`PersonRef`](#schema-personref) | yes |  |
 | `createdAt` | string (date-time) | yes |  |
+| `redacted` | `true` | no |  |
 | `changeNote` | string | yes |  |
+| `hidden` | boolean | yes |  |
 | `ideaId` | string (uuid) | yes |  |
 | `status` | `proposed` \| `accepted` \| `rejected` \| `withdrawn` | yes |  |
 | `baseRevisionId` | string (uuid) \| null | yes (nullable) |  |
@@ -2430,6 +2448,7 @@ Type: object
 | `number` | integer | yes |  |
 | `author` | [`PersonRef`](#schema-personref) | yes |  |
 | `createdAt` | string (date-time) | yes |  |
+| `redacted` | `true` | no |  |
 | `changeNote` | string | yes |  |
 
 ### <a id="schema-revisionsummary"></a>RevisionSummary
@@ -2440,7 +2459,9 @@ Type: object
 | `number` | integer | yes |  |
 | `author` | [`PersonRef`](#schema-personref) | yes |  |
 | `createdAt` | string (date-time) | yes |  |
+| `redacted` | `true` | no |  |
 | `changeNote` | string | yes |  |
+| `hidden` | boolean | yes |  |
 | `ideaId` | string (uuid) | yes |  |
 | `status` | `proposed` \| `accepted` \| `rejected` \| `withdrawn` | yes |  |
 | `baseRevisionId` | string (uuid) \| null | yes (nullable) |  |
@@ -2500,6 +2521,7 @@ Type: object
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `id` | string (uuid) | yes |  |
+| `hidden` | boolean | yes |  |
 | `kind` | `peer_reviewed_article` \| `preprint` \| `book` \| `report` \| `dataset` \| `patent` \| `standard` \| `thesis` \| `web_page` \| `news` \| `expert_statement` \| `other` | yes |  |
 | `title` | string | yes |  |
 | `authors` | string | yes |  |
@@ -2515,6 +2537,7 @@ Type: object
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `id` | string (uuid) | yes |  |
+| `hidden` | boolean | yes |  |
 | `kind` | `peer_reviewed_article` \| `preprint` \| `book` \| `report` \| `dataset` \| `patent` \| `standard` \| `thesis` \| `web_page` \| `news` \| `expert_statement` \| `other` | yes |  |
 | `title` | string | yes |  |
 | `authors` | string | yes |  |
@@ -2553,6 +2576,7 @@ Type: object
 | `id` | string (uuid) | yes |  |
 | `from` | `imagined` \| `developed` \| `examined` \| `tested` \| `implemented` \| `learned_from` \| null | yes (nullable) |  |
 | `to` | `imagined` \| `developed` \| `examined` \| `tested` \| `implemented` \| `learned_from` | yes |  |
+| `redacted` | `true` | no |  |
 | `rationale` | string | yes |  |
 | `decidedBy` | [`PersonRef`](#schema-personref) | yes |  |
 | `occurredAt` | string (date-time) | yes |  |

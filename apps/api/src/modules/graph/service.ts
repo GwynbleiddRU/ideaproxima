@@ -1,3 +1,4 @@
+import { fieldRedactions } from "../moderation/visibility";
 import { and, eq, isNull, or, sql } from "drizzle-orm";
 import type {
   GraphDto,
@@ -20,7 +21,7 @@ import { ideaRelations } from "../../db/schema";
 import { currentStewardIds, findIdea } from "../ideas/queries";
 import { summarizeTargets } from "../metrics/service";
 import { recordActivity } from "../shared/activity";
-import { inTransaction, type Ctx } from "../shared/context";
+import { inTransaction, isModerator, type Ctx } from "../shared/context";
 import { ideaRefs, iso, personRefs, ratingDto, refOrUnknown, topicRefsByIdea } from "../shared/refs";
 
 type RelationRow = typeof ideaRelations.$inferSelect;
@@ -30,9 +31,10 @@ async function relationDtos(ctx: Ctx, rows: RelationRow[]): Promise<RelationDto[
     ideaRefs(
       ctx.db,
       rows.flatMap((r) => [r.fromIdeaId, r.toIdeaId]),
+      isModerator(ctx),
     ),
     personRefs(
-      ctx.db,
+      ctx,
       rows.map((r) => r.proposedBy),
     ),
     summarizeTargets(
@@ -41,6 +43,11 @@ async function relationDtos(ctx: Ctx, rows: RelationRow[]): Promise<RelationDto[
       ["validity"],
     ),
   ]);
+  const project = await fieldRedactions(
+    ctx,
+    "relation",
+    rows.map((r) => r.id),
+  );
   // Relations touching a hidden idea are omitted: they would leak its existence.
   return rows
     .filter((r) => ideasMap.has(r.fromIdeaId) && ideasMap.has(r.toIdeaId))
@@ -49,7 +56,7 @@ async function relationDtos(ctx: Ctx, rows: RelationRow[]): Promise<RelationDto[
       type: r.type,
       from: ideasMap.get(r.fromIdeaId)!,
       to: ideasMap.get(r.toIdeaId)!,
-      rationale: r.rationale,
+      ...project(r.id, { rationale: r.rationale }),
       proposedBy: refOrUnknown(refs, r.proposedBy),
       createdAt: iso(r.createdAt),
       derived: { algorithm: BASELINE_ALGORITHM, validity: ratingDto(summaries.get(r.id)?.validity) },
@@ -171,7 +178,7 @@ export async function traverseGraph(ctx: Ctx, ideaRef: string, query: GraphQuery
         select n.next_id, w.distance + 1, w.path || n.next_id
         from walk w
         join lateral (${step}) n on true
-        join ideas i on i.id = n.next_id and i.hidden_at is null
+        join ideas i on i.id = n.next_id and ${isModerator(ctx) ? sql`true` : sql`i.hidden_at is null`}
         where w.distance < ${query.depth} and not (n.next_id = any(w.path))
       )
       select idea_id, min(distance)::int as distance from walk group by idea_id
@@ -187,7 +194,10 @@ export async function traverseGraph(ctx: Ctx, ideaRef: string, query: GraphQuery
             where r.retracted_at is null and r.from_idea_id in ${ids} and r.to_idea_id in ${ids} ${typeFilter}`,
       )
     : [];
-  const [refs, topicMap] = await Promise.all([ideaRefs(ctx.db, ids), topicRefsByIdea(ctx.db, ids)]);
+  const [refs, topicMap] = await Promise.all([
+    ideaRefs(ctx.db, ids, isModerator(ctx)),
+    topicRefsByIdea(ctx.db, ids),
+  ]);
   return {
     focusId: focus.id,
     nodes: ids

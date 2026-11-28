@@ -59,7 +59,7 @@ The existing history guards protect these columns. Migration 0009 gives existing
 - **idea_claims** — idea × claim × `role`, `depth` (1–4, only for consequence/risk; CHECK), `position`,
   `added_by/at`, `removed_at/by`. Partial unique: one current link per (idea, claim, role).
 - **sources** — `kind`, `title`, `authors`, `venue`, `published_year`, `doi` (normalised, partial unique), `url`.
-  Fully append-only (there is no correction path yet; see open questions).
+  The bibliography is immutable. A moderator can change its visibility.
 - **evidence** — `claim_id`, exactly one of `source_id` / `outcome_id` (CHECK), `stance`
   (supports/challenges/mixed), `summary`, `limitations` ("what it does NOT establish"), `locator`,
   `contributed_by`, `withdrawn_at/reason`, `hidden_at`. Partial unique: one active attachment per (claim, source)
@@ -87,7 +87,7 @@ The existing history guards protect these columns. Migration 0009 gives existing
 
 - **initiatives** — `idea_id`, `kind`, `title`, `description`, `organization` (free text), `url`, `status`,
   `started_on`, `ended_on`, `created_by`, `hidden_at`.
-- **outcomes** — `initiative_id`, `result`, `summary`, `lessons`, `source_id`, `recorded_by/at`. Fully append-only.
+- **outcomes** — `initiative_id`, `result`, `summary`, `lessons`, `source_id`, `recorded_by/at`, `hidden_at`. Summary and lessons are immutable.
 
 ### Discussion, history, derived
 
@@ -95,6 +95,8 @@ The existing history guards protect these columns. Migration 0009 gives existing
   `body`, `author_id`, `hidden_at`. Not editable.
 - **activities** — `occurred_at`, `actor_id`, `action` (dotted verb), `idea_ids uuid[]` (GIN; an action on a shared
   claim belongs to every idea using it), `subject_kind`, `subject_id`, `payload jsonb`. Fully append-only.
+- **content_visibility** — sparse projection keyed by subject kind, ID and field. Whole-subject entries also set the matching `hidden_at` in the same transaction. `since` retains the original timestamp on upgrade. Phase A permits a null decision ID.
+- **activity_notes** — append-only text keyed by activity ID. It preserves new standalone moderation reasons and initiative status notes and supports independent field redaction.
 - **idea_metrics** — key/value: (`idea_id`, `metric`) PK, `value`, `sample_size`, `dispersion`, `algorithm`,
   `computed_at`, `details jsonb`. Index on (metric, value) for lens sorting. Refreshes preserve the timestamp
   of each unchanged key and remove keys the algorithm no longer produces.
@@ -105,21 +107,23 @@ details: raw mean/sd/weightSum), `attention`, `perspective.<stance>` (share; det
 
 ## History guarantees (migration `0001_history_guards.sql`)
 
-| Table                                            | Allowed changes                               |
-| ------------------------------------------------ | --------------------------------------------- |
-| activities, stage_transitions, outcomes, sources | none (no UPDATE, no DELETE)                   |
-| idea_revisions                                   | status, decided_by, decided_at, decision_note |
-| evaluations, involvements                        | superseded_at                                 |
-| stances                                          | retracted_at                                  |
-| claims, comments                                 | hidden_at                                     |
-| idea_claims                                      | removed_at, removed_by, position              |
-| evidence                                         | withdrawn_at, withdrawn_reason, hidden_at     |
-| arguments                                        | withdrawn_at, hidden_at                       |
-| idea_relations                                   | retracted_at, retracted_by                    |
-| idea_stewards                                    | revoked_at                                    |
-| person_expertise                                 | revoked_at, verified_by                       |
-| initiatives                                      | status, started_on, ended_on, hidden_at       |
-| ideas                                            | no DELETE (projection columns are updatable)  |
+Migration `0011_visibility_guards_and_backfill.sql` extends the original guards.
+
+| Table                                         | Allowed changes                                          |
+| --------------------------------------------- | -------------------------------------------------------- |
+| activities, activity_notes, stage_transitions | none (no UPDATE, no DELETE)                              |
+| idea_revisions                                | status, decided_by, decided_at, decision_note, hidden_at |
+| evaluations, involvements                     | superseded_at                                            |
+| stances                                       | retracted_at                                             |
+| sources, outcomes, claims, comments           | hidden_at                                                |
+| idea_claims                                   | removed_at, removed_by, position                         |
+| evidence                                      | withdrawn_at, withdrawn_reason, hidden_at                |
+| arguments                                     | withdrawn_at, hidden_at                                  |
+| idea_relations                                | retracted_at, retracted_by                               |
+| idea_stewards                                 | revoked_at                                               |
+| person_expertise                              | revoked_at, verified_by                                  |
+| initiatives                                   | status, started_on, ended_on, hidden_at                  |
+| ideas                                         | no DELETE (projection columns are updatable)             |
 
 The guard compares `to_jsonb(NEW) - allowed` with `to_jsonb(OLD) - allowed` in an AFTER trigger. New fact tables
 must be added to a new custom migration.

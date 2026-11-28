@@ -94,6 +94,7 @@ export const sources = pgTable(
   "sources",
   {
     id: pk(),
+    hiddenAt: tstz("hidden_at"),
     kind: text("kind").$type<SourceKind>().notNull(),
     title: text("title").notNull(),
     authors: text("authors").notNull().default(""),

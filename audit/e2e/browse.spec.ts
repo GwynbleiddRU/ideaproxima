@@ -14,7 +14,12 @@ test.describe("reading the archive (anonymous)", () => {
               action: "argument.made",
               ideaId: null,
               idea: null,
-              subject: { kind: "argument", id: "b34a70a8-b617-410f-ab43-366b919092b8", hidden: true },
+              subject: {
+                kind: "argument",
+                id: "b34a70a8-b617-410f-ab43-366b919092b8",
+                hidden: true,
+                label: null,
+              },
               payload: {},
             },
           ],

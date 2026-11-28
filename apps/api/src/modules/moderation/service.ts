@@ -1,45 +1,94 @@
-import { eq, sql } from "drizzle-orm";
-import type { ModerationRequest } from "@ideaproxima/contracts";
-import { DomainError, authorize } from "@ideaproxima/domain";
-import { argumentsTable, claims, comments, evidence, ideas, initiatives } from "../../db/schema";
+import { eq } from "drizzle-orm";
+import type { ModerationRequest, ModeratableKind } from "@ideaproxima/contracts";
+import { authorize } from "@ideaproxima/domain";
+import {
+  activities,
+  evaluations,
+  ideaRevisions,
+  initiatives,
+  involvements,
+  outcomes,
+  stageTransitions,
+} from "../../db/schema";
 import { refreshIdeaMetrics } from "../metrics/service";
-import { recordActivity, type SubjectKind } from "../shared/activity";
+import { recordActivity } from "../shared/activity";
 import { inTransaction, type Ctx } from "../shared/context";
 import { resolveTarget } from "../shared/targets";
+import { setVisibility } from "./visibility";
 
-const TABLES = {
-  idea: ideas,
-  claim: claims,
-  evidence,
-  argument: argumentsTable,
-  comment: comments,
-  initiative: initiatives,
-} as const;
+/** Resolve timelines from the recorded facts, including revisions and stages created without a ledger subject. */
+async function moderationIdeaIds(ctx: Ctx, kind: ModeratableKind, id: string): Promise<string[]> {
+  switch (kind) {
+    case "idea":
+    case "argument":
+    case "evidence":
+    case "comment":
+    case "initiative":
+    case "claim":
+    case "relation":
+      return (await resolveTarget(ctx, kind, id)).ideaIds;
+    case "revision":
+    case "stage_transition":
+    case "involvement": {
+      const table = {
+        revision: ideaRevisions,
+        stage_transition: stageTransitions,
+        involvement: involvements,
+      }[kind];
+      return (await ctx.db.select({ id: table.ideaId }).from(table).where(eq(table.id, id))).map((r) => r.id);
+    }
+    case "outcome":
+      return (
+        await ctx.db
+          .select({ id: initiatives.ideaId })
+          .from(outcomes)
+          .innerJoin(initiatives, eq(initiatives.id, outcomes.initiativeId))
+          .where(eq(outcomes.id, id))
+      ).map((r) => r.id);
+    case "evaluation_submission": {
+      const [rating] = await ctx.db
+        .select({ kind: evaluations.targetKind, id: evaluations.targetId })
+        .from(evaluations)
+        .where(eq(evaluations.submissionId, id))
+        .limit(1);
+      return rating?.kind && rating.id ? (await resolveTarget(ctx, rating.kind, rating.id)).ideaIds : [];
+    }
+    case "activity_note": {
+      const [entry] = await ctx.db
+        .select({ ideaIds: activities.ideaIds })
+        .from(activities)
+        .where(eq(activities.id, id));
+      return entry?.ideaIds ?? [];
+    }
+    case "source":
+    case "expertise":
+    case "person":
+      return [];
+  }
+}
 
-/**
- * Hides or restores content. Moderation never deletes: hidden content stays in the archive (visible to
- * moderators), and every action is recorded in the public activity ledger with its reason — the moderation log
- * is part of the platform's history, not a private back office.
- */
 export async function moderate(ctx: Ctx, input: ModerationRequest): Promise<{ hidden: boolean }> {
   authorize(ctx.actor, "content.moderate");
   return inTransaction(ctx, async (tx) => {
-    const target = await resolveTarget(tx, input.target.kind, input.target.id);
+    const { kind, id, field } = input.target;
     const hide = input.action === "hide";
-    if (target.hidden === hide)
-      throw new DomainError("conflict", hide ? "already_hidden" : "already_visible");
-    const table = TABLES[input.target.kind];
-    await tx.db
-      .update(table)
-      .set({ hiddenAt: hide ? sql`now()` : null })
-      .where(eq(table.id, target.id));
+    const ideaIds = await moderationIdeaIds(tx, kind, id);
+    await setVisibility(tx, input.target, hide ? (field ? "redacted" : "hidden") : null, null);
     await recordActivity(tx, {
-      action: hide ? "moderation.hidden" : "moderation.restored",
-      ideaIds: target.ideaIds,
-      subject: { kind: input.target.kind as SubjectKind, id: target.id },
-      payload: { reason: input.reason },
+      action: field
+        ? hide
+          ? "moderation.redacted"
+          : "moderation.unredacted"
+        : hide
+          ? "moderation.hidden"
+          : "moderation.restored",
+      ideaIds,
+      subject: { kind, id },
+      note: input.reason,
+      payload: field ? { field } : {},
     });
-    await refreshIdeaMetrics(tx, target.ideaIds);
+    if (!field && ["idea", "claim", "evidence", "argument", "comment", "initiative"].includes(kind))
+      await refreshIdeaMetrics(tx, ideaIds);
     return { hidden: hide };
   });
 }

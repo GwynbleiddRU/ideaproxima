@@ -171,7 +171,7 @@ it("serves seeded and admin translations with canonical fallback and keeps idea 
   expect(saved.body).toEqual({ locale: "ru", ...body });
   expect(retried.body).toEqual(saved.body);
   const ledger = await h.call<Page<ActivityDto>>("GET", "/activity?action=topic.translation_updated");
-  expect(ledger.body.items.map(({ payload }) => payload)).toEqual([{ slug: "energy", locale: "ru" }]);
+  expect(ledger.body.items.map(({ payload }) => payload)).toEqual([{ locale: "ru" }]);
   await ensureBaseTopics(h.db);
   const listed = await h.call<TopicDetailDto[]>("GET", "/topics", { headers: russian });
   expect(listed.body.find(({ slug }) => slug === "energy")!.name).toBe(body.name);

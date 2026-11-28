@@ -15,7 +15,7 @@ type CommentRow = typeof comments.$inferSelect;
 async function commentDtos(ctx: Ctx, rows: CommentRow[]): Promise<CommentDto[]> {
   const [refs, useful] = await Promise.all([
     personRefs(
-      ctx.db,
+      ctx,
       rows.map((r) => r.authorId),
     ),
     usefulCounts(

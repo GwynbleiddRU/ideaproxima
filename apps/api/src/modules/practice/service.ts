@@ -1,3 +1,4 @@
+import { fieldRedactions } from "../moderation/visibility";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import type {
   CreateInitiativeRequest,
@@ -26,18 +27,24 @@ async function initiativeDtos(ctx: Ctx, rows: InitiativeRow[]): Promise<Initiati
     .select()
     .from(outcomes)
     .where(
-      inArray(
-        outcomes.initiativeId,
-        rows.map((r) => r.id),
+      and(
+        isModerator(ctx) ? undefined : isNull(outcomes.hiddenAt),
+        inArray(
+          outcomes.initiativeId,
+          rows.map((r) => r.id),
+        ),
       ),
     )
     .orderBy(asc(outcomes.recordedAt));
   const sourceIds = outcomeRows.map((o) => o.sourceId).filter((x): x is string => !!x);
   const sourceRows = sourceIds.length
-    ? await ctx.db.select().from(sources).where(inArray(sources.id, sourceIds))
+    ? await ctx.db
+        .select()
+        .from(sources)
+        .where(and(inArray(sources.id, sourceIds), isModerator(ctx) ? undefined : isNull(sources.hiddenAt)))
     : [];
   const [refs, ideasMap] = await Promise.all([
-    personRefs(ctx.db, [
+    personRefs(ctx, [
       ...rows.map((r) => r.createdBy),
       ...outcomeRows.map((o) => o.recordedBy),
       ...sourceRows.map((s) => s.registeredBy),
@@ -51,6 +58,7 @@ async function initiativeDtos(ctx: Ctx, rows: InitiativeRow[]): Promise<Initiati
   const sourceMap = new Map(sourceRows.map((s) => [s.id, sourceDto(s, refs)]));
   const outcomeDto = (o: typeof outcomes.$inferSelect): OutcomeDto => ({
     id: o.id,
+    hidden: !!o.hiddenAt,
     initiativeId: o.initiativeId,
     result: o.result,
     summary: o.summary,
@@ -60,6 +68,11 @@ async function initiativeDtos(ctx: Ctx, rows: InitiativeRow[]): Promise<Initiati
     recordedBy: refOrUnknown(refs, o.recordedBy),
     recordedAt: iso(o.recordedAt),
   });
+  const project = await fieldRedactions(
+    ctx,
+    "initiative",
+    rows.map((r) => r.id),
+  );
   return rows
     .filter((r) => ideasMap.has(r.ideaId))
     .map((r) => ({
@@ -69,8 +82,7 @@ async function initiativeDtos(ctx: Ctx, rows: InitiativeRow[]): Promise<Initiati
       title: r.title,
       description: r.description,
       language: r.language,
-      organization: r.organization,
-      url: r.url,
+      ...project(r.id, { organization: r.organization, url: r.url }),
       status: r.status,
       startedOn: r.startedOn,
       endedOn: r.endedOn,
@@ -123,7 +135,7 @@ export async function createInitiative(
       action: "initiative.created",
       ideaIds: [idea.id],
       subject: { kind: "initiative", id: created!.id },
-      payload: { kind: input.kind, status: input.status, title: input.title },
+      payload: { kind: input.kind, status: input.status },
     });
     await refreshIdeaMetrics(tx, [idea.id]);
     return created!;
@@ -157,7 +169,8 @@ export async function updateInitiativeStatus(
       action: "initiative.status_changed",
       ideaIds: [initiative.ideaId],
       subject: { kind: "initiative", id: initiative.id },
-      payload: { from: initiative.status, to: input.status, note: input.note ?? "", on },
+      payload: { from: initiative.status, to: input.status, on },
+      note: input.note,
     });
     return updated!;
   });
@@ -180,7 +193,10 @@ export async function recordOutcome(
       throw new DomainError("invariant_violated", "initiative_still_planned");
     }
     if (input.sourceId) {
-      const [s] = await tx.db.select({ id: sources.id }).from(sources).where(eq(sources.id, input.sourceId));
+      const [s] = await tx.db
+        .select({ id: sources.id })
+        .from(sources)
+        .where(and(eq(sources.id, input.sourceId), isModerator(tx) ? undefined : isNull(sources.hiddenAt)));
       if (!s) throw new DomainError("validation_failed", "unknown_source");
     }
     const [outcome] = await tx.db

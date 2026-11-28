@@ -1,3 +1,4 @@
+import { fieldRedactions } from "../moderation/visibility";
 import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import type {
   AuthResponse,
@@ -16,32 +17,46 @@ import type { PersonRole } from "@ideaproxima/domain";
 import { isLocale, type Locale } from "@ideaproxima/i18n";
 import { DomainError, authorize, isValidHandle, notFound, trustTier, type Actor } from "@ideaproxima/domain";
 import { queryRows, type Database } from "../../db/client";
-import { accounts, ideas, involvements, people, personExpertise, sessions, topics } from "../../db/schema";
+import {
+  accounts,
+  contentVisibility,
+  ideas,
+  involvements,
+  people,
+  personExpertise,
+  sessions,
+  topics,
+} from "../../db/schema";
 import { createAccount, registrationAcceptance } from "./registration";
 import { recordSecurityEvent } from "./security";
 import { revokeAllSessions } from "./sessions";
 import { issueToken, invalidateAccountTokens } from "./tokens";
 import { lockKeys, lockKey } from "../shared/locks";
 import { recordActivity } from "../shared/activity";
-import { inTransaction, type Ctx } from "../shared/context";
+import { inTransaction, isModerator, type Ctx } from "../shared/context";
 import { requireLocale } from "../shared/locales";
-import { ideaRefs, iso } from "../shared/refs";
+import { ideaRefs, iso, personRefDtos } from "../shared/refs";
 import { listIdeaItems } from "../ideas/queries";
 import { hashPassword, hashToken, newSessionToken, verifyPassword } from "./crypto";
 
 type PersonRow = typeof people.$inferSelect;
 
-export const personDto = (p: PersonRow): PersonDto => ({
-  id: p.id,
-  handle: p.handle,
-  displayName: p.displayName,
-  bio: p.bio,
-  affiliation: p.affiliation,
-  capacities: p.capacities,
-  role: p.role,
-  active: !p.deactivatedAt,
-  createdAt: iso(p.createdAt),
-});
+async function personDto(ctx: Ctx, p: PersonRow): Promise<PersonDto> {
+  const project = await fieldRedactions(ctx, "person", [p.id]);
+  return {
+    id: p.id,
+    ...project(p.id, {
+      handle: p.handle,
+      displayName: p.displayName,
+      bio: p.bio,
+      affiliation: p.affiliation,
+    }),
+    capacities: p.capacities,
+    role: p.role,
+    active: !p.deactivatedAt,
+    createdAt: iso(p.createdAt),
+  };
+}
 
 // ---------------------------------------------------------------- sessions
 
@@ -165,9 +180,9 @@ export async function setPersonActive(
     await recordActivity(tx, {
       action: active ? "moderation.person_reactivated" : "moderation.person_deactivated",
       subject: { kind: "person", id: target.id },
-      payload: { reason },
+      note: reason,
     });
-    return personDto(updated!);
+    return personDto(tx, updated!);
   });
 }
 
@@ -200,14 +215,14 @@ export async function assignRoleAsOperator(
 async function applyRole(ctx: Ctx, handle: string, role: PersonRole): Promise<PersonDto> {
   return inTransaction(ctx, async (tx) => {
     const target = await findPersonByHandle(tx.db, handle);
-    if (target.role === role) return personDto(target);
+    if (target.role === role) return personDto(tx, target);
     const [updated] = await tx.db.update(people).set({ role }).where(eq(people.id, target.id)).returning();
     await recordActivity(tx, {
       action: "person.role_changed",
       subject: { kind: "person", id: target.id },
       payload: { from: target.role, to: role },
     });
-    return personDto(updated!);
+    return personDto(tx, updated!);
   });
 }
 
@@ -237,7 +252,7 @@ export async function register(
       );
     const session = await createSession(tx, person.id, ttlDays);
     return {
-      person: personDto(person),
+      person: await personDto(tx, person),
       emailVerified: false,
       token: session.token,
       expiresAt: iso(session.expiresAt),
@@ -284,7 +299,7 @@ export async function login(
     return createSession(tx, row.person.id, ttlDays);
   });
   return {
-    person: personDto(row.person),
+    person: await personDto(ctx, row.person),
     emailVerified: !!row.verified,
     token: session.token,
     expiresAt: iso(session.expiresAt),
@@ -313,7 +328,7 @@ export async function getMe(
     .where(eq(people.id, ctx.actor.id));
   if (!row) throw notFound("person_not_found");
   return {
-    person: personDto(row.person),
+    person: await personDto(ctx, row.person),
     email: row.email,
     trustTier: ctx.actor.trust,
     trustNextStep:
@@ -354,7 +369,7 @@ export async function updateProfile(ctx: Ctx, input: UpdateProfileRequest): Prom
     if (locale !== undefined) {
       await tx.db.update(accounts).set({ locale }).where(eq(accounts.personId, actorId));
     }
-    return personDto(person!);
+    return personDto(tx, person!);
   });
 }
 
@@ -384,11 +399,11 @@ export async function getProfile(ctx: Ctx, handle: string): Promise<ProfileDto> 
   );
 
   const [expertise, ideaRows, involvementRows] = await Promise.all([
-    listExpertise(ctx.db, person.id),
+    listExpertise(ctx, person.id),
     ctx.db
       .select({ id: ideas.id })
       .from(ideas)
-      .where(and(eq(ideas.proposedBy, person.id), isNull(ideas.hiddenAt)))
+      .where(and(eq(ideas.proposedBy, person.id), isModerator(ctx) ? undefined : isNull(ideas.hiddenAt)))
       .orderBy(desc(ideas.createdAt))
       .limit(50),
     ctx.db
@@ -400,9 +415,10 @@ export async function getProfile(ctx: Ctx, handle: string): Promise<ProfileDto> 
   const refs = await ideaRefs(
     ctx.db,
     involvementRows.map((r) => r.ideaId),
+    isModerator(ctx),
   );
   return {
-    person: personDto(person),
+    person: await personDto(ctx, person),
     expertise,
     contributions: counts!,
     ideas: await listIdeaItems(
@@ -426,13 +442,24 @@ export async function personIdByHandle(db: Database, handle: string): Promise<st
 
 // ---------------------------------------------------------------- expertise
 
-async function listExpertise(db: Database, personId: string): Promise<ExpertiseDto[]> {
-  const rows = await db
+async function listExpertise(ctx: Ctx, personId: string): Promise<ExpertiseDto[]> {
+  const rows = await ctx.db
     .select({ e: personExpertise, topic: { id: topics.id, slug: topics.slug, name: topics.name } })
     .from(personExpertise)
     .innerJoin(topics, eq(topics.id, personExpertise.topicId))
     .where(and(eq(personExpertise.personId, personId), isNull(personExpertise.revokedAt)));
-  return rows.map((r) => ({ topic: r.topic, basis: r.e.basis, note: r.e.note, since: iso(r.e.createdAt) }));
+  const project = await fieldRedactions(
+    ctx,
+    "expertise",
+    rows.map((r) => r.e.id),
+  );
+  return rows.map((r) => ({
+    id: r.e.id,
+    topic: r.topic,
+    basis: r.e.basis,
+    ...project(r.e.id, { note: r.e.note }),
+    since: iso(r.e.createdAt),
+  }));
 }
 
 export async function declareExpertise(ctx: Ctx, input: DeclareExpertiseRequest): Promise<ExpertiseDto[]> {
@@ -460,10 +487,10 @@ export async function declareExpertise(ctx: Ctx, input: DeclareExpertiseRequest)
       await recordActivity(tx, {
         action: "expertise.declared",
         subject: { kind: "expertise", id: row!.id },
-        payload: { topic: topic.slug, basis: "self_declared" },
+        payload: { topicId: topic.id, basis: "self_declared" },
       });
     }
-    return listExpertise(tx.db, actorId);
+    return listExpertise(tx, actorId);
   });
 }
 
@@ -489,23 +516,27 @@ export async function revokeExpertise(ctx: Ctx, topicSlug: string): Promise<Expe
       await recordActivity(tx, {
         action: "expertise.revoked",
         subject: { kind: "expertise", id: r.id },
-        payload: { topic: topicSlug },
+        payload: { topicId: topic.id },
       });
     }
-    return listExpertise(tx.db, actorId);
+    return listExpertise(tx, actorId);
   });
 }
 
-export async function searchPeople(db: Database, q: string, limit: number) {
+export async function searchPeople(ctx: Ctx, q: string, limit: number) {
   const pattern = `%${q.replace(/[%_\\]/g, (m) => `\\${m}`)}%`;
-  return db
+  const nameVisible = isModerator(ctx)
+    ? sql`true`
+    : sql`not exists (select 1 from ${contentVisibility} v where v.subject_kind = 'person' and v.subject_id = people.id and v.field = 'displayName')`;
+  const rows = await ctx.db
     .select({ id: people.id, handle: people.handle, displayName: people.displayName })
     .from(people)
     .where(
       and(
         isNull(people.deactivatedAt),
-        sql`(${people.handle} ilike ${pattern} or ${people.displayName} ilike ${pattern})`,
+        sql`(${people.handle} ilike ${pattern} or (${nameVisible} and ${people.displayName} ilike ${pattern}))`,
       ),
     )
     .limit(limit);
+  return personRefDtos(ctx, rows);
 }

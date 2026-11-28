@@ -362,11 +362,28 @@ export const PostCommentRequest = z.object({
 });
 export type PostCommentRequest = z.infer<typeof PostCommentRequest>;
 
-export const MODERATABLE_KINDS = ["idea", "claim", "evidence", "argument", "comment", "initiative"] as const;
+export const MODERATABLE_KINDS = [
+  "idea",
+  "claim",
+  "evidence",
+  "argument",
+  "comment",
+  "initiative",
+  "source",
+  "outcome",
+  "revision",
+  "evaluation_submission",
+  "relation",
+  "involvement",
+  "stage_transition",
+  "person",
+  "expertise",
+  "activity_note",
+] as const;
 export type ModeratableKind = (typeof MODERATABLE_KINDS)[number];
 
 export const ModerationRequest = z.object({
-  target: z.object({ kind: z.enum(MODERATABLE_KINDS), id }),
+  target: z.object({ kind: z.enum(MODERATABLE_KINDS), id, field: z.string().min(1).max(64).optional() }),
   action: z.enum(["hide", "restore"]),
   reason: text(3, LIMITS.rationale.max),
 });

@@ -990,8 +990,9 @@ const declarations = {
     auth: "member",
     limits: ["write.any", "write.discussion"],
     who: "Moderators.",
-    summary: "Hide or restore content",
-    description: "Content is never deleted. The action and reason are published in the moderation log.",
+    summary: "Hide or restore a subject or one redactable field",
+    description:
+      "Omit target.field for a whole subject. Supply its API field name for redaction. The current revision can only be hidden together with its idea. The action and its reason appear in the public moderation log.",
     body: Req.ModerationRequest,
     response: Res.ModerationResponse,
     errors: ["conflict: already in that state"],

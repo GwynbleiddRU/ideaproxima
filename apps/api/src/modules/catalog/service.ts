@@ -7,7 +7,7 @@ import { topics, topicTranslations } from "../../db/schema";
 import { lockKey } from "../shared/locks";
 import { requireLocale } from "../shared/locales";
 import { recordActivity } from "../shared/activity";
-import { inTransaction, type Ctx } from "../shared/context";
+import { inTransaction, isModerator, type Ctx } from "../shared/context";
 
 type TopicRow = typeof topics.$inferSelect;
 
@@ -31,6 +31,7 @@ const topicDto = (t: TopicRow, ideaCount = 0, latestIdeas: IdeaRef[] = []): Topi
  * once read 0 everywhere.
  */
 export async function listTopics(ctx: Ctx, locale: Locale): Promise<TopicDto[]> {
+  const visible = isModerator(ctx) ? sql`true` : sql`i.hidden_at is null`;
   const [rows, counts, latest] = await Promise.all([
     ctx.db
       .select({ topic: topics, name: topicTranslations.name, description: topicTranslations.description })
@@ -46,7 +47,7 @@ export async function listTopics(ctx: Ctx, locale: Locale): Promise<TopicDto[]> 
           from topics t
           join topics c on c.id = t.id or c.parent_id = t.id
           join idea_topics it on it.topic_id = c.id
-          join ideas i on i.id = it.idea_id and i.hidden_at is null
+          join ideas i on i.id = it.idea_id and ${visible}
           group by t.id`,
     ),
     queryRows<{ topic_id: string } & IdeaRef>(
@@ -56,7 +57,7 @@ export async function listTopics(ctx: Ctx, locale: Locale): Promise<TopicDto[]> 
           cross join lateral (
             select i.id, i.slug, i.title, i.language, i.stage, i.created_at
             from ideas i
-            where i.hidden_at is null and exists (
+            where ${visible} and exists (
               select 1 from idea_topics it join topics c on c.id = it.topic_id
               where it.idea_id = i.id and (c.id = t.id or c.parent_id = t.id))
             order by i.created_at desc
@@ -110,7 +111,6 @@ export async function createTopic(
     await recordActivity(tx, {
       action: "topic.created",
       subject: { kind: "topic", id: row!.id },
-      payload: { slug },
     });
     return topicDto(row!);
   });
@@ -141,7 +141,7 @@ export async function putTopicTranslation(
       await recordActivity(tx, {
         action: "topic.translation_updated",
         subject: { kind: "topic", id: topic.id },
-        payload: { slug, locale },
+        payload: { locale },
       });
     }
     return { locale, ...text };

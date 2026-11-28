@@ -97,7 +97,7 @@ const targetKind = (p: Payload) => str((p.target as Payload | undefined)?.kind) 
 
 /** Keep the ledger verbs and linked subjects in one message so translators can move them together. */
 function describe(e: ActivityDto, idea: ReactNode, count: number): ReactNode {
-  if (e.subject.hidden) return <LocalizedText id="activity.hidden" />;
+  if (e.subject.hidden && !e.action.startsWith("moderation.")) return <LocalizedText id="activity.hidden" />;
   const p = e.payload;
   const line = (
     id: MessageId,
@@ -118,9 +118,9 @@ function describe(e: ActivityDto, idea: ReactNode, count: number): ReactNode {
     case "idea.proposed":
       return line("activity.idea.proposed");
     case "revision.published":
-      return line("activity.revision.published", ...revision(str(p.changeNote)));
+      return line("activity.revision.published", ...revision());
     case "revision.proposed":
-      return line("activity.revision.proposed", ...revision(str(p.changeNote)));
+      return line("activity.revision.proposed", ...revision());
     case "revision.accepted":
       return line("activity.revision.accepted", ...revision());
     case "revision.rejected":
@@ -144,7 +144,7 @@ function describe(e: ActivityDto, idea: ReactNode, count: number): ReactNode {
     case "steward.appointed":
       return line("activity.steward.appointed");
     case "claim.stated":
-      return line("activity.claim.stated", {}, { quote: str(p.statement) });
+      return line("activity.claim.stated", {}, { quote: str(e.subject.label) });
     case "claim.linked":
       return line("activity.claim.linked", {
         role:
@@ -164,12 +164,12 @@ function describe(e: ActivityDto, idea: ReactNode, count: number): ReactNode {
     case "evidence.withdrawn":
       return line("activity.evidence.withdrawn");
     case "source.registered":
-      return line("activity.source.registered", {}, { quote: str(p.title) });
+      return line("activity.source.registered", {}, { quote: str(e.subject.label) });
     case "argument.made":
       return line(
         "activity.argument.made",
         { target: targetKind(p), stance: str(p.stance) },
-        { quote: str(p.title) },
+        { quote: str(e.subject.label) },
       );
     case "argument.withdrawn":
       return line("activity.argument.withdrawn");
@@ -225,7 +225,7 @@ function describe(e: ActivityDto, idea: ReactNode, count: number): ReactNode {
     case "relation.retracted":
       return line("activity.relation.retracted");
     case "initiative.created":
-      return line("activity.initiative.created", {}, { quote: str(p.title) });
+      return line("activity.initiative.created", {}, { quote: str(e.subject.label) });
     case "initiative.status_changed":
       return line("activity.initiative.status_changed", {
         status:
@@ -258,9 +258,12 @@ function describe(e: ActivityDto, idea: ReactNode, count: number): ReactNode {
     case "comment.posted":
       return line("activity.comment.posted", { kind: str(p.kind) });
     case "topic.created":
-      return line("activity.topic.created", { topic: str(p.slug) });
+      return line("activity.topic.created", { topic: str(e.subject.label) });
     case "topic.translation_updated":
-      return line("activity.topic.translation_updated", { locale: str(p.locale), topic: str(p.slug) });
+      return line("activity.topic.translation_updated", {
+        locale: str(p.locale),
+        topic: str(e.subject.label),
+      });
     case "person.registered":
       return line("activity.person.registered");
     case "person.profile_updated":
@@ -268,17 +271,21 @@ function describe(e: ActivityDto, idea: ReactNode, count: number): ReactNode {
     case "person.role_changed":
       return line("activity.person.role_changed", { from: str(p.from), to: str(p.to) });
     case "expertise.declared":
-      return line("activity.expertise.declared", { topic: str(p.topic) });
+      return line("activity.expertise.declared", { topic: str(e.subject.label) });
     case "expertise.revoked":
-      return line("activity.expertise.revoked", { topic: str(p.topic) });
+      return line("activity.expertise.revoked", { topic: str(e.subject.label) });
+    case "moderation.redacted":
+      return line("activity.moderation.redacted", {}, { quote: e.note });
+    case "moderation.unredacted":
+      return line("activity.moderation.unredacted", {}, { quote: e.note });
     case "moderation.hidden":
-      return line("activity.moderation.hidden", {}, { quote: str(p.reason) });
+      return line("activity.moderation.hidden", {}, { quote: e.note });
     case "moderation.restored":
-      return line("activity.moderation.restored", {}, { quote: str(p.reason) });
+      return line("activity.moderation.restored", {}, { quote: e.note });
     case "moderation.person_deactivated":
-      return line("activity.moderation.person_deactivated", {}, { quote: str(p.reason) });
+      return line("activity.moderation.person_deactivated", {}, { quote: e.note });
     case "moderation.person_reactivated":
-      return line("activity.moderation.person_reactivated", {}, { quote: str(p.reason) });
+      return line("activity.moderation.person_reactivated", {}, { quote: e.note });
     default:
       return line("activity.unknown", { action: e.action });
   }

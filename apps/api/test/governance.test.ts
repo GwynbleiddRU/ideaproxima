@@ -124,24 +124,25 @@ describe("moderation hides, never deletes, and is publicly logged", () => {
       const modPage = (await read(mod.token)).body;
       expect(JSON.stringify(publicPage)).not.toContain(statement);
       expect(JSON.stringify(publicPage)).not.toContain(title);
-      for (const [id, action, payload] of [
-        [claim.body.id, "claim.stated", { statement }],
-        [claim.body.linkId, "claim.linked", { role: "premise" }],
-        [argument.body.id, "argument.made", { title }],
+      for (const [id, action, label, payload] of [
+        [claim.body.id, "claim.stated", statement, {}],
+        [claim.body.linkId, "claim.linked", statement, { role: "premise" }],
+        [argument.body.id, "argument.made", title, {}],
       ] as const) {
         const entry = publicPage.items.find((e) => e.subject.id === id && e.action === action);
         expect(entry?.subject.hidden).toBe(true);
         expect(entry?.payload).toEqual({});
         expect(modPage.items.find((e) => e.id === entry!.id)).toMatchObject({
-          subject: { hidden: false },
+          subject: { hidden: false, label },
           payload,
         });
       }
     }
     const log = await h.call<Page<ActivityDto>>("GET", `/ideas/${idea.id}/timeline`);
-    expect(
-      log.body.items.filter((e) => e.action === "moderation.hidden").map((e) => e.payload.reason),
-    ).toEqual(["Review pending", "Review pending"]);
+    expect(log.body.items.filter((e) => e.action === "moderation.hidden").map((e) => e.note)).toEqual([
+      "Review pending",
+      "Review pending",
+    ]);
     const restored = await h.call("POST", "/moderation", {
       token: mod.token,
       body: {
@@ -153,8 +154,8 @@ describe("moderation hides, never deletes, and is publicly logged", () => {
     expect(restored.status).toBe(200);
     const timeline = await h.call<Page<ActivityDto>>("GET", `/ideas/${idea.id}/timeline`);
     expect(timeline.body.items.find((e) => e.action === "claim.stated")).toMatchObject({
-      subject: { hidden: false },
-      payload: { statement },
+      subject: { hidden: false, label: statement },
+      payload: {},
     });
   });
 
@@ -176,7 +177,8 @@ describe("moderation hides, never deletes, and is publicly logged", () => {
     const log = await h.call<Page<ActivityDto>>("GET", "/activity?action=moderation.");
     expect(log.body.items[0]).toMatchObject({
       action: "moderation.hidden",
-      payload: { reason: "Spam" },
+      note: "Spam",
+      payload: {},
       actor: { handle: "mod" },
     });
     const feed = await h.call<Page<ActivityDto>>("GET", "/activity?limit=100");

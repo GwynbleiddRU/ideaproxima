@@ -57,6 +57,7 @@ export const outcomes = pgTable(
   "outcomes",
   {
     id: pk(),
+    hiddenAt: tstz("hidden_at"),
     language: text("language").notNull().default("und"),
     initiativeId: uuid("initiative_id")
       .notNull()

@@ -1,3 +1,4 @@
+import { fieldRedactions } from "../moderation/visibility";
 import { and, asc, desc, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import type {
   AddClaimRequest,
@@ -72,7 +73,7 @@ async function claimDtos(ctx: Ctx, rows: ClaimRow[]): Promise<Map<string, ClaimD
   if (!ids.length) return new Map();
   const [refs, summaries, evidenceRows, usage] = await Promise.all([
     personRefs(
-      ctx.db,
+      ctx,
       rows.map((r) => r.createdBy),
     ),
     summarizeTargets(ctx, ids, ["support", "plausibility"]),
@@ -139,7 +140,7 @@ export async function listIdeaClaims(ctx: Ctx, ideaRef: string): Promise<IdeaCla
       links.map((l) => l.claim),
     ),
     personRefs(
-      ctx.db,
+      ctx,
       links.map((l) => l.link.addedBy),
     ),
   ]);
@@ -188,7 +189,6 @@ export async function addClaimToIdea(
         action: "claim.stated",
         ideaIds: [idea.id],
         subject: { kind: "claim", id: claim.id },
-        payload: { statement: claim.statement },
       });
     }
     const [existing] = await tx.db
@@ -280,7 +280,13 @@ export async function getClaim(ctx: Ctx, claimId: string): Promise<ClaimDetailDt
       })
       .from(ideaClaims)
       .innerJoin(ideas, eq(ideas.id, ideaClaims.ideaId))
-      .where(and(eq(ideaClaims.claimId, claim.id), isNull(ideaClaims.removedAt), isNull(ideas.hiddenAt))),
+      .where(
+        and(
+          eq(ideaClaims.claimId, claim.id),
+          isNull(ideaClaims.removedAt),
+          isModerator(ctx) ? undefined : isNull(ideas.hiddenAt),
+        ),
+      ),
     ctx.db
       .select()
       .from(evidence)
@@ -313,7 +319,12 @@ export async function searchClaims(ctx: Ctx, q: string, limit: number) {
   const rows = await ctx.db
     .select()
     .from(claims)
-    .where(and(isNull(claims.hiddenAt), sql`${claims.search} @@ websearch_to_tsquery('english', ${q})`))
+    .where(
+      and(
+        isModerator(ctx) ? undefined : isNull(claims.hiddenAt),
+        sql`${claims.search} @@ websearch_to_tsquery('english', ${q})`,
+      ),
+    )
     .orderBy(desc(sql`ts_rank(${claims.search}, websearch_to_tsquery('english', ${q}))`))
     .limit(limit);
   const dtos = await claimDtos(ctx, rows);
@@ -334,6 +345,7 @@ export async function searchClaims(ctx: Ctx, q: string, limit: number) {
 export const sourceDto = (s: SourceRow, refs: Awaited<ReturnType<typeof personRefs>>): SourceDto => ({
   id: s.id,
   kind: s.kind,
+  hidden: !!s.hiddenAt,
   title: s.title,
   authors: s.authors,
   venue: s.venue,
@@ -367,9 +379,10 @@ export async function registerSource(
       : input.url
         ? await tx.db.select().from(sources).where(eq(sources.url, input.url))
         : [];
+    if (existing?.hiddenAt && !isModerator(tx)) throw notFound("source_not_found");
     if (existing)
       return {
-        source: sourceDto(existing, await personRefs(tx.db, [existing.registeredBy])),
+        source: sourceDto(existing, await personRefs(tx, [existing.registeredBy])),
         created: false,
       };
     const [row] = await tx.db
@@ -388,31 +401,35 @@ export async function registerSource(
     await recordActivity(tx, {
       action: "source.registered",
       subject: { kind: "source", id: row!.id },
-      payload: { title: row!.title },
     });
-    return { source: sourceDto(row!, await personRefs(tx.db, [row!.registeredBy])), created: true };
+    return { source: sourceDto(row!, await personRefs(tx, [row!.registeredBy])), created: true };
   });
 }
 
 export async function getSource(ctx: Ctx, sourceId: string): Promise<SourceDto & { citedBy: number }> {
   const [row] = await ctx.db.select().from(sources).where(eq(sources.id, sourceId));
-  if (!row) throw notFound("source_not_found");
+  if (!row || (row.hiddenAt && !isModerator(ctx))) throw notFound("source_not_found");
   const [{ n } = { n: 0 }] = await ctx.db
     .select({ n: sql<number>`count(*)::int` })
     .from(evidence)
     .where(and(eq(evidence.sourceId, sourceId), isNull(evidence.withdrawnAt), isNull(evidence.hiddenAt)));
-  return { ...sourceDto(row, await personRefs(ctx.db, [row.registeredBy])), citedBy: n };
+  return { ...sourceDto(row, await personRefs(ctx, [row.registeredBy])), citedBy: n };
 }
 
-export async function searchSources(db: Database, q: string, limit: number) {
+export async function searchSources(ctx: Ctx, q: string, limit: number) {
   const pattern = `%${q.replace(/[%_\\]/g, (m) => `\\${m}`)}%`;
-  const rows = await db
+  const rows = await ctx.db
     .select()
     .from(sources)
-    .where(sql`(${sources.title} ilike ${pattern} or ${sources.doi} = ${q.toLowerCase()})`)
+    .where(
+      and(
+        isModerator(ctx) ? undefined : isNull(sources.hiddenAt),
+        sql`(${sources.title} ilike ${pattern} or ${sources.doi} = ${q.toLowerCase()})`,
+      ),
+    )
     .limit(limit);
   const refs = await personRefs(
-    db,
+    ctx,
     rows.map((r) => r.registeredBy),
   );
   return rows.map((r) => sourceDto(r, refs));
@@ -425,12 +442,19 @@ export async function evidenceDtos(ctx: Ctx, rows: EvidenceRow[]): Promise<Evide
   const sourceIds = rows.map((r) => r.sourceId).filter((x): x is string => !!x);
   const outcomeIds = rows.map((r) => r.outcomeId).filter((x): x is string => !!x);
   const [sourceRows, outcomeRows, summaries] = await Promise.all([
-    sourceIds.length ? ctx.db.select().from(sources).where(inArray(sources.id, sourceIds)) : [],
+    sourceIds.length
+      ? ctx.db
+          .select()
+          .from(sources)
+          .where(and(inArray(sources.id, sourceIds), isModerator(ctx) ? undefined : isNull(sources.hiddenAt)))
+      : [],
     outcomeIds.length
       ? ctx.db
           .select({ id: outcomes.id, initiativeId: outcomes.initiativeId, result: outcomes.result })
           .from(outcomes)
-          .where(inArray(outcomes.id, outcomeIds))
+          .where(
+            and(inArray(outcomes.id, outcomeIds), isModerator(ctx) ? undefined : isNull(outcomes.hiddenAt)),
+          )
       : [],
     summarizeTargets(
       ctx,
@@ -438,11 +462,16 @@ export async function evidenceDtos(ctx: Ctx, rows: EvidenceRow[]): Promise<Evide
       ["quality", "relevance"],
     ),
   ]);
-  const refs = await personRefs(ctx.db, [
+  const refs = await personRefs(ctx, [
     ...rows.map((r) => r.contributedBy),
     ...sourceRows.map((s) => s.registeredBy),
   ]);
   const sourceMap = new Map(sourceRows.map((s) => [s.id, sourceDto(s, refs)]));
+  const project = await fieldRedactions(
+    ctx,
+    "evidence",
+    rows.map((r) => r.id),
+  );
   const outcomeMap = new Map(outcomeRows.map((o) => [o.id, o]));
   return rows.map((r) => {
     const s = summaries.get(r.id) ?? {};
@@ -453,14 +482,16 @@ export async function evidenceDtos(ctx: Ctx, rows: EvidenceRow[]): Promise<Evide
       stance: r.stance,
       summary: redact ? "" : r.summary,
       language: r.language,
-      limitations: redact ? "" : r.limitations,
-      locator: redact ? "" : r.locator,
+      ...project(r.id, {
+        limitations: redact ? "" : r.limitations,
+        locator: redact ? "" : r.locator,
+        withdrawnReason: redact ? "" : r.withdrawnReason,
+      }),
       source: r.sourceId ? (sourceMap.get(r.sourceId) ?? null) : null,
       outcome: r.outcomeId ? (outcomeMap.get(r.outcomeId) ?? null) : null,
       contributedBy: refOrUnknown(refs, r.contributedBy),
       createdAt: iso(r.createdAt),
       withdrawnAt: isoOrNull(r.withdrawnAt),
-      withdrawnReason: redact ? "" : r.withdrawnReason,
       hidden: !!r.hiddenAt,
       derived: {
         algorithm: BASELINE_ALGORITHM,
@@ -487,7 +518,10 @@ export async function attachEvidence(
     let outcomeId: string | null = null;
     if (input.source) sourceId = (await registerSource(tx, input.source)).source.id;
     else if (input.sourceId) {
-      const [s] = await tx.db.select({ id: sources.id }).from(sources).where(eq(sources.id, input.sourceId));
+      const [s] = await tx.db
+        .select({ id: sources.id })
+        .from(sources)
+        .where(and(eq(sources.id, input.sourceId), isModerator(tx) ? undefined : isNull(sources.hiddenAt)));
       if (!s) throw new DomainError("validation_failed", "unknown_source");
       sourceId = s.id;
     } else if (input.outcomeId) {
@@ -495,7 +529,13 @@ export async function attachEvidence(
         .select({ id: outcomes.id })
         .from(outcomes)
         .innerJoin(initiatives, eq(initiatives.id, outcomes.initiativeId))
-        .where(and(eq(outcomes.id, input.outcomeId), isNull(initiatives.hiddenAt)));
+        .where(
+          and(
+            eq(outcomes.id, input.outcomeId),
+            isNull(initiatives.hiddenAt),
+            isModerator(tx) ? undefined : isNull(outcomes.hiddenAt),
+          ),
+        );
       if (!o) throw new DomainError("validation_failed", "unknown_outcome");
       outcomeId = o.id;
     }
@@ -555,7 +595,7 @@ export async function withdrawEvidence(ctx: Ctx, evidenceId: string, reason: str
       action: "evidence.withdrawn",
       ideaIds,
       subject: { kind: "evidence", id: ev.id },
-      payload: { claimId: ev.claimId, reason },
+      payload: { claimId: ev.claimId },
     });
     await refreshIdeaMetrics(tx, ideaIds);
     return updated!;
@@ -577,7 +617,7 @@ export async function argumentDtos(ctx: Ctx, rows: ArgumentRow[]): Promise<Argum
   const ids = rows.map((r) => r.id);
   const [refs, summaries, useful, replies] = await Promise.all([
     personRefs(
-      ctx.db,
+      ctx,
       rows.map((r) => r.authorId),
     ),
     summarizeTargets(ctx, ids, ["strength"]),
@@ -642,7 +682,7 @@ export async function createArgument(ctx: Ctx, input: CreateArgumentRequest): Pr
       action: "argument.made",
       ideaIds,
       subject: { kind: "argument", id: created!.id },
-      payload: { target: t, stance: input.stance, title: input.title },
+      payload: { target: t, stance: input.stance },
     });
     await refreshIdeaMetrics(tx, ideaIds);
     return created!;

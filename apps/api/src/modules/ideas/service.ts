@@ -44,7 +44,7 @@ import {
   gatherStageFacts,
   getIdeaDetail,
   lockIdea,
-  revisionDtos,
+  getRevision,
   stageTransitionDto,
 } from "./queries";
 
@@ -159,7 +159,7 @@ export async function proposeIdea(ctx: Ctx, input: IdeaContentInput): Promise<Id
       action: "idea.proposed",
       ideaIds: [idea.id],
       subject: { kind: "idea", id: idea.id },
-      payload: { revisionId: revision!.id, title: content.title },
+      payload: { revisionId: revision!.id },
     });
     await refreshIdeaMetrics(tx, [idea.id]);
     return idea.id;
@@ -240,20 +240,11 @@ export async function submitRevision(
       action: publish ? "revision.published" : "revision.proposed",
       ideaIds: [idea.id],
       subject: { kind: "revision", id: revision!.id },
-      payload: { number: revision!.number, changeNote: input.changeNote },
+      payload: { number: revision!.number },
     });
     return { ideaId: idea.id, revisionId: revision!.id };
   });
-  return getRevisionDto(ctx.db, ideaId, revisionId);
-}
-
-async function getRevisionDto(db: Database, ideaId: string, revisionId: string): Promise<RevisionDto> {
-  const rows = await db
-    .select()
-    .from(ideaRevisions)
-    .where(and(eq(ideaRevisions.id, revisionId), eq(ideaRevisions.ideaId, ideaId)));
-  if (!rows.length) throw notFound("revision_not_found");
-  return (await revisionDtos(db, rows))[0]!;
+  return getRevision(ctx, ideaId, revisionId);
 }
 
 /**
@@ -281,6 +272,7 @@ export async function decideRevision(
       throw new DomainError("invariant_violated", "revision_already_reviewed", { status: revision.status });
     }
     const accept = input.decision === "accept";
+    if (accept && revision.hiddenAt) throw new DomainError("conflict", "hidden_revision_accept");
     if (accept && revision.baseRevisionId !== idea.currentRevisionId) {
       throw new DomainError("conflict", "proposal_base_changed", undefined, {
         currentRevisionId: idea.currentRevisionId,
@@ -309,11 +301,11 @@ export async function decideRevision(
       action: accept ? "revision.accepted" : "revision.rejected",
       ideaIds: [idea.id],
       subject: { kind: "revision", id: revision.id },
-      payload: { number: revision.number, authorId: revision.authorId, note: input.note ?? "" },
+      payload: { number: revision.number, authorId: revision.authorId },
     });
     return idea.id;
   });
-  return getRevisionDto(ctx.db, ideaId, revisionId);
+  return getRevision(ctx, ideaId, revisionId);
 }
 
 export async function withdrawRevision(ctx: Ctx, ideaRef: string, revisionId: string): Promise<RevisionDto> {
@@ -338,7 +330,7 @@ export async function withdrawRevision(ctx: Ctx, ideaRef: string, revisionId: st
     });
     return idea.id;
   });
-  return getRevisionDto(ctx.db, ideaId, revisionId);
+  return getRevision(ctx, ideaId, revisionId);
 }
 
 // ---------------------------------------------------------------- stewardship
@@ -370,7 +362,7 @@ export async function appointSteward(
       .from(ideaStewards)
       .where(and(eq(ideaStewards.ideaId, idea.id), isNull(ideaStewards.revokedAt)));
     const refs = await personRefs(
-      tx.db,
+      tx,
       rows.map((r) => r.personId),
     );
     return rows.map((r) => ({
@@ -432,6 +424,6 @@ export async function transitionStage(
       subject: { kind: "stage_transition", id: row!.id },
       payload: { from: idea.stage, to: input.to },
     });
-    return stageTransitionDto(row!, await personRefs(tx.db, [row!.decidedBy]));
+    return stageTransitionDto(row!, await personRefs(tx, [row!.decidedBy]));
   });
 }

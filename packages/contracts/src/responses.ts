@@ -53,6 +53,7 @@ const named = <T extends z.ZodType>(id: string, schema: T, description?: string)
   return schema;
 };
 
+const redacted = z.literal(true).optional();
 const id = z.uuid();
 const timestamp = z.iso.datetime();
 const calendarDate = z.iso.date();
@@ -140,7 +141,10 @@ export type ApiIndexResponse = z.infer<typeof ApiIndexResponse>;
 
 // ---------------------------------------------------------------- references
 
-export const PersonRef = named("PersonRef", z.object({ id, handle: z.string(), displayName: z.string() }));
+export const PersonRef = named(
+  "PersonRef",
+  z.object({ id, handle: z.string(), displayName: z.string(), redacted }),
+);
 export type PersonRef = z.infer<typeof PersonRef>;
 
 export const TopicRef = named("TopicRef", z.object({ id, slug: z.string(), name: z.string() }));
@@ -279,7 +283,14 @@ export type RegistrationResponse = z.infer<typeof RegistrationResponse>;
 
 export const ExpertiseDto = named(
   "Expertise",
-  z.object({ topic: TopicRef, basis: z.enum(EXPERTISE_BASES), note: z.string(), since: timestamp }),
+  z.object({
+    id,
+    topic: TopicRef,
+    basis: z.enum(EXPERTISE_BASES),
+    redacted,
+    note: z.string(),
+    since: timestamp,
+  }),
 );
 export type ExpertiseDto = z.infer<typeof ExpertiseDto>;
 
@@ -376,7 +387,7 @@ export type ViewerState = z.infer<typeof ViewerState>;
 
 export const RevisionRef = named(
   "RevisionRef",
-  z.object({ id, number: int, author: PersonRef, createdAt: timestamp, changeNote: z.string() }),
+  z.object({ id, number: int, author: PersonRef, createdAt: timestamp, redacted, changeNote: z.string() }),
 );
 export type RevisionRef = z.infer<typeof RevisionRef>;
 
@@ -417,6 +428,7 @@ export type IdeaContentDto = z.infer<typeof IdeaContentDto>;
 export const RevisionSummaryDto = named(
   "RevisionSummary",
   RevisionRef.extend({
+    hidden: z.boolean(),
     ideaId: id,
     status: z.enum(REVISION_STATUSES),
     baseRevisionId: id.nullable(),
@@ -436,6 +448,7 @@ export const StageTransitionDto = named(
     id,
     from: z.enum(IDEA_STAGES).nullable(),
     to: z.enum(IDEA_STAGES),
+    redacted,
     rationale: z.string(),
     decidedBy: PersonRef,
     occurredAt: timestamp,
@@ -485,6 +498,7 @@ export const SourceDto = named(
   "Source",
   z.object({
     id,
+    hidden: z.boolean(),
     kind: z.enum(SOURCE_KINDS),
     title: z.string(),
     authors: z.string(),
@@ -509,6 +523,7 @@ export const EvidenceDto = named(
     claimId: id,
     stance: z.enum(EVIDENCE_STANCES),
     summary: z.string(),
+    redacted,
     limitations: z.string().describe("What this evidence does NOT establish."),
     locator: z.string(),
     source: SourceDto.nullable(),
@@ -570,6 +585,7 @@ export const EvaluationDto = named(
     dimension: z.string(),
     value: z.number(),
     confidence: z.enum(CONFIDENCE_LEVELS).nullable(),
+    redacted,
     rationale: z.string(),
     createdAt: timestamp,
     supersededAt: timestamp.nullable().describe("Set when the evaluator re-rated or withdrew."),
@@ -604,9 +620,11 @@ export type StancesResponse = z.infer<typeof StancesResponse>;
 export const InvolvementDto = named(
   "Involvement",
   z.object({
+    id,
     person: PersonRef,
     capacity: z.enum(CAPACITIES),
     status: z.enum(INVOLVEMENT_STATUSES),
+    redacted,
     note: z.string(),
     since: timestamp,
   }),
@@ -655,6 +673,7 @@ export const RelationDto = named(
     type: z.enum(RELATION_TYPES),
     from: IdeaRef,
     to: IdeaRef,
+    redacted,
     rationale: z.string(),
     proposedBy: PersonRef,
     createdAt: timestamp,
@@ -688,6 +707,7 @@ export type GraphDto = z.infer<typeof GraphDto>;
 export const OutcomeDto = named(
   "Outcome",
   z.object({
+    hidden: z.boolean(),
     language: ContentLanguage,
     id,
     initiativeId: id,
@@ -710,6 +730,7 @@ export const InitiativeDto = named(
     kind: z.enum(INITIATIVE_KINDS),
     title: z.string(),
     description: z.string(),
+    redacted,
     organization: z.string(),
     url: z.string().nullable(),
     status: z.enum(INITIATIVE_STATUSES),
@@ -754,7 +775,9 @@ export const ActivityDto = named(
     action: z.string().describe('Dotted verb, e.g. "evidence.attached", "moderation.hidden".'),
     ideaId: id.nullable(),
     idea: IdeaRef.nullable().describe("The idea `ideaId` refers to, for display; null when none or hidden."),
-    subject: z.object({ kind: z.string(), id, hidden: z.boolean() }),
+    subject: z.object({ kind: z.string(), id, hidden: z.boolean(), label: z.string().nullable() }),
+    note: z.string().optional(),
+    redacted,
     payload: z.record(z.string(), z.unknown()),
   }),
   "One entry of the append-only activity ledger.",

@@ -725,6 +725,8 @@ export const englishMessages = {
   "activity.person.role_changed": "role changed from {from} to {to}",
   "activity.expertise.declared": "declared expertise in {topic}",
   "activity.expertise.revoked": "withdrew expertise in {topic}",
+  "activity.moderation.redacted": "redacted a field{hasQuote, select, yes { — <1/>} other {}}",
+  "activity.moderation.unredacted": "restored a field{hasQuote, select, yes { — <1/>} other {}}",
   "activity.moderation.hidden":
     "hid content{hasIdea, select, yes { in <0/>} other {}}{hasQuote, select, yes { — <1/>} other {}}",
   "activity.moderation.restored":

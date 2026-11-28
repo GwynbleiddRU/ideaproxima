@@ -407,12 +407,11 @@ a source, a counterargument) belongs in an argument, evidence or claim, where ot
 | Moderator | Everything a member can, plus: act as a steward of any idea, hide and restore content, deactivate and reactivate **member** accounts.                                                                                                                                      |
 | Admin     | Everything a moderator can, plus: manage topics, change roles, deactivate any account (except their own).                                                                                                                                                                  |
 
-- **Hiding** content (ideas, claims, evidence, arguments, comments, initiatives) makes it invisible to everyone
-  except moderators. It is never deleted. Hidden comments keep their place in threads with their text removed.
+- Moderators can hide an idea, claim, piece of evidence, argument, comment, initiative, source, outcome or historical revision. Comments and revisions keep their place. A moderator can also blank an individual note, rationale or profile field. A hidden display name shows the handle. Authors see the same redactions as other readers. Restoring a contribution reveals its original text.
 - **Deactivating** an account ends its sessions and prevents signing in. Everything the person contributed stays
   in the archive, attributed to them.
-- **Every moderation action is public**, with its reason, in the moderation log (the activity feed filtered to
-  `moderation.`). Role changes are public too.
+- **Every moderation action is public**, in the moderation log (the activity feed filtered to
+  `moderation.`). New reasons appear as independently redactable notes. Earlier ledger payloads retain their original text in storage. Role changes are public too.
 - Moderators keep the archive usable. They do not decide what is true.
 
 ## What is public and what is private

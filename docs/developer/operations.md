@@ -266,7 +266,7 @@ every instance and restart together. The per-network ceiling is independent of t
   Keep it on the monitoring network. The Compose file publishes only the app's public HTTP port for that
   service. Leave the internal port out of host port mappings and public proxy routes.
 - **Moderation and governance:** the public activity feed (`/v1/activity?action=moderation.`) shows every
-  moderation action with its reason.
+  moderation action. New reasons appear in the activity’s `note` field. To redact a note, send a moderator request to `POST /v1/moderation` with the activity ID, kind `activity_note`, field `note`, action `hide` and a reason. Use `restore` with the same target to reveal it again.
 
 | Metric                          | Type      | Labels                                                                                                      |
 | ------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------- |
@@ -314,8 +314,11 @@ BEGIN;
 ALTER TABLE comments DISABLE TRIGGER comments_guard;          -- only the table(s) concerned
 UPDATE comments SET body = '[removed: legal request #123]' WHERE id = '…';
 ALTER TABLE comments ENABLE TRIGGER comments_guard;
-INSERT INTO activities (action, subject_kind, subject_id, payload)
-  VALUES ('moderation.erased', 'comment', '…', '{"reason": "legal request #123"}');
+WITH erased AS (
+  INSERT INTO activities (action, subject_kind, subject_id)
+  VALUES ('moderation.erased', 'comment', '…') RETURNING activities.id
+)
+INSERT INTO activity_notes (activity_id, note) SELECT erased.id, 'legal request #123' FROM erased;
 COMMIT;
 ```
 

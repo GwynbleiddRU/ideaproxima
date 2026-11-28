@@ -139,7 +139,7 @@ planned initiative.
 - Evidence has exactly one basis (a source or an outcome). The same source cannot be attached to the same claim twice
   while active.
 - An argument has exactly one target. A comment has at most one anchor. An evaluation has exactly one target.
-- Ideas are never deleted. Hidden content is invisible to non-moderators but stays in the archive.
+- Moderators can hide a whole contribution or redact a registered field. Ratings retain their values, comments and revisions retain their history, and a redacted profile name displays the handle. The current revision remains readable while its idea is visible. Restoration reveals the original fact.
 
 ## How the source conflicts were resolved
 

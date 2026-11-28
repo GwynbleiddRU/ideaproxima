@@ -58,6 +58,12 @@ export const COMPILED_MESSAGES = {
     "errors.accept_current_terms": ["Review and accept the current terms."],
     "errors.account_already_active": ["The account is already active."],
     "errors.account_already_deactivated": ["The account is already deactivated."],
+    "errors.invalid_visibility_target": ["This subject or field does not support that visibility change."],
+    "errors.visibility_subject_not_found": ["Moderation subject not found."],
+    "errors.current_revision_visibility": [
+      "Hide the idea or publish a clean revision before hiding this revision.",
+    ],
+    "errors.hidden_revision_accept": ["Restore this revision before accepting it."],
     "errors.already_hidden": ["Already hidden."],
     "errors.already_visible": ["Not hidden."],
     "errors.unknown_dimension": ['Unknown evaluation dimension "', ["dimension"], '".'],

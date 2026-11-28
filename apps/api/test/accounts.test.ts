@@ -77,7 +77,11 @@ describe("account moderation", () => {
     expect((await h.call("GET", `/ideas/${idea.id}`)).body.proposedBy.handle).toBe("quentin"); // still attributed
 
     const log = await h.call<Page<ActivityDto>>("GET", "/activity?action=moderation.");
-    expect(log.body.items[0]).toMatchObject({ action: "moderation.person_deactivated", payload: reason });
+    expect(log.body.items[0]).toMatchObject({
+      action: "moderation.person_deactivated",
+      note: reason.reason,
+      payload: {},
+    });
 
     const back = await h.call<PersonDto>("POST", "/people/quentin/reactivate", {
       token: mod.token,

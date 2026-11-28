@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 import { listIdeaItems } from "../ideas/queries";
 import { searchPeople } from "../identity/service";
 import { searchClaims, searchSources } from "../knowledge/service";
-import type { Ctx } from "../shared/context";
+import { isModerator, type Ctx } from "../shared/context";
 
 /**
  * Cross-entity search: ideas, claims, sources and people in one call. Postgres full-text search for now
@@ -15,7 +15,7 @@ export async function search(ctx: Ctx, q: string, limit: number): Promise<Search
   const ideaRows = await queryRows<{ id: string }>(
     ctx.db,
     sql`select i.id from ideas i
-        where i.hidden_at is null and i.search @@ websearch_to_tsquery('english', ${q})
+        where ${isModerator(ctx) ? sql`true` : sql`i.hidden_at is null`} and i.search @@ websearch_to_tsquery('english', ${q})
         order by ts_rank(i.search, websearch_to_tsquery('english', ${q})) desc, i.created_at desc
         limit ${limit}`,
   );
@@ -25,8 +25,8 @@ export async function search(ctx: Ctx, q: string, limit: number): Promise<Search
       ideaRows.map((r) => r.id),
     ),
     searchClaims(ctx, q, limit),
-    searchSources(ctx.db, q, limit),
-    searchPeople(ctx.db, q, limit),
+    searchSources(ctx, q, limit),
+    searchPeople(ctx, q, limit),
   ]);
   return { ideas, claims, sources, people };
 }

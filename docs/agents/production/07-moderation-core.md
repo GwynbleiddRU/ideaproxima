@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/07-moderation-core-prompt.md`.
 
-| Status     | Not started                                                                                                                                                                                                                                                                                |
+| Status     | Phase A complete (2026-11-28). Phase B is step 19.                                                                                                                                                                                                                                         |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Depends on | [00](00-immediate-hardening.md), [02](02-background-jobs.md), [03](03-rate-limiting.md) (`moderation.report`, trust tiers), [04](04-accounts-and-trust.md) A–B (mail for notices), [05](05-localization.md) A (reasons), [06](06-multilingual-content-and-search.md) A (content languages) |
 | Unblocks   | [06](06-multilingual-content-and-search.md) B (indexes visibility through `setVisibility()`); [08](08-ai-moderation.md), which writes into the queue and uses the decision records built here                                                                                              |
@@ -283,3 +283,30 @@ targets, the child-safety and legal-notice runbooks), `docs/agents/roadmap.md` (
 2. Whether moderators' names stay public in the moderation log (today's behaviour) or are shown by role.
 3. Who may authorise legally required erasure (open question 19).
 4. The legal reporting procedure for child-safety material in the operating jurisdiction.
+
+## Implementation notes
+
+### Step 16 · Phase A · 2026-11-28
+
+Step 15 was marked Done and present on `main` at `71e1e66`, including migration 0009, the language fixtures and Unicode permalink tests. The clean baseline passed 277 tests, skipped three PostgreSQL-only tests and exercised all 81 endpoints.
+
+| Check                    | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Registry and projections | `visibility.test.ts` walks 34 registered text surfaces across 16 subject kinds. Anonymous readers and authors lose the selected text. Moderators can read it. Restoration returns the original text. The matrix exercises detail, lists, nested citations and outcomes, profile references, search, graph, topic cards, revision history and all three feeds. A live database column inventory covers text, text arrays and revision JSON. |
+| Upgrade and provenance   | `visibility-upgrade.test.ts` populates a step-15 database with all six original hideable kinds, upgrades it, and compares timestamps and original ledger rows. Legacy payload prose stays in the immutable row. The API projects allowed metadata and loads current labels.                                                                                                                                                                |
+| Consistency              | Duplicate hides serialize. Acceptance and hiding contend for the same idea lock. A current revision cannot be hidden independently, even under concurrent requests. A forced rollback leaves the subject timestamp and sparse projection unchanged. Guard tests attempt updates and deletes on revisions, sources, outcomes and standalone notes.                                                                                          |
+| Contract                 | The existing moderation endpoint accepts a subject ID and optional field. No endpoint or permission action was added. The action remains `content.moderate`. Phase B owns decisions and their foreign key.                                                                                                                                                                                                                                 |
+
+Verification on the phase A checkout:
+
+- `npm run docs:api` regenerated the API reference and OpenAPI. A second `npm run db:generate` found no schema drift after migrations 0010 and 0011.
+- `npm run check` passed type checking, lint, formatting, documentation links, both builds and 301 tests on the default suite. Three PostgreSQL-only tests skipped. All 81 endpoints were exercised and contract-checked.
+- `npm run test:pg` passed all 304 tests on PostgreSQL 17. `npm run test:e2e` passed all 79 Chromium checks.
+
+The visibility writer and registry are in `apps/api/src/modules/moderation/`. The append-only note and visibility schemas are in `apps/api/src/db/schema/visibility.ts`. Read projections span the API modules and the web activity feed. The public payload allow-list is shared by the ledger writer and reader.
+
+The checkout also had public expertise notes and standalone initiative status notes. The registry includes both. New moderation reasons and status notes live in guarded `activity_notes` so the text survives outside the metadata payload and can be redacted independently. Evaluation rationales use the submission ID because each dimension in a submission repeats the same sentence. Unlabelled notes and profile fields resolve to `und`.
+
+The content policy and reason codes, public moderator attribution, legal erasure authority and child-safety reporting procedure remain owner decisions for later phases.
+
+**Next eligible step** is 17, plan 06 phase B, `prompts/api/06-multilingual-content-and-search-prompt.md`. The index can now follow the transaction in `setVisibility()`. Plan 07 resumes at step 19 after steps 17 and 18.

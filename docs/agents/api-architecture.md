@@ -25,10 +25,8 @@ when changing the API, and why.
    "Record this evidence" is an event, and duplicates are conflicts.
 6. **Optimistic concurrency for narrative.** Revisions carry `baseRevisionId`. Never silently merge or overwrite.
 7. **Public by default, private by exception.** The archive is a public good: contributions, evaluations and
-   stances are public and attributable. Credentials, emails and password events are private and stay out of the
-   ledger.
-8. **Hidden ≠ deleted.** Hidden content is 404 for non-moderators. Threads keep placeholders. The moderation log
-   is public.
+   stances are public and attributable. Credentials, emails, password events and the identity or note of a future reporter are private.
+8. **Visibility follows the subject.** Moderation hides whole subjects or redacts registered fields. Public readers and authors see the same placeholders. Moderator reads can retrieve the recorded text. DTO builders batch field redactions, including nested references. Feeds resolve current subject labels and strip free text from historical payloads by action. The moderation log remains public.
 9. **Additive evolution.** New fields and endpoints are additive within `/v1`, and clients ignore unknown fields.
    Breaking changes mean `/v2` mounted beside `/v1`, reusing the same services.
 10. **The contract leads.** Change `packages/contracts` first (schema + `ENDPOINTS`), then the service and route,

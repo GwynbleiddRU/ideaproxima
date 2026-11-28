@@ -21,7 +21,7 @@ default is fine; record the decision here and in the relevant document.
 6. **Community-driven stage transitions.** _Default:_ stewards and moderators only, with proof rules. Option:
    "transition proposals" endorsed by N independent reviewers.
 7. **Moderators publishing revisions.** The policy lets moderators publish narrative revisions on any idea (to
-   rescue abandoned or vandalised ideas). Is that overreach? _Default:_ allowed, and logged.
+   rescue abandoned or vandalised ideas). Is that overreach? _Default:_ allowed, and logged. To hide the current snapshot, first publish a clean revision or hide the whole idea.
 8. **Initiatives spanning several ideas** (a lab programme testing three ideas). _Default:_ one idea per
    initiative.
 9. **Relations as claims with evidence.** "A requires B" can be evaluated for validity but cannot carry evidence.
@@ -57,7 +57,7 @@ default is fine; record the decision here and in the relevant document.
     record a ledger entry. Not an API feature. Person erasure should normally anonymise `people` (mutable) and keep
     contributions attributed to "a former contributor". _Default:_ the procedure is documented in
     `docs/developer/operations.md` ("Legally required erasure"), recorded as `moderation.erased`. Still open: who may
-    authorise it, and whether to publish a redacted notice.
+    authorise it, and whether to publish a redacted notice. Routine hides and field redactions are reversible through the visibility projection.
 20. **Rate limiting across instances.** _Resolved 2026-11-26:_ named GCRA policies use a shared PostgreSQL
     store for multi-instance deployments and tighter budgets for new accounts (ADR-17). Registration proof
     of work adjusts to the network's registration budget and enforces single use in the shared database.

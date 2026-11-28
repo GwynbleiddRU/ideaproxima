@@ -5057,14 +5057,14 @@
         "tags": [
           "Discussion"
         ],
-        "summary": "Hide or restore content",
+        "summary": "Hide or restore a subject or one redactable field",
         "x-rate-limits": [
           "net.requests",
           "write.any",
           "write.discussion"
         ],
         "x-mutates": true,
-        "description": "Content is never deleted. The action and reason are published in the moderation log.\n\n**Who:** Moderators.\n\n**Notable errors:**\n- `conflict`: already in that state",
+        "description": "Omit target.field for a whole subject. Supply its API field name for redaction. The current revision can only be hidden together with its idea. The action and its reason appear in the public moderation log.\n\n**Who:** Moderators.\n\n**Notable errors:**\n- `conflict`: already in that state",
         "security": [
           {
             "bearerAuth": []
@@ -5247,14 +5247,28 @@
               },
               "hidden": {
                 "type": "boolean"
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             },
             "required": [
               "kind",
               "id",
-              "hidden"
+              "hidden",
+              "label"
             ],
             "additionalProperties": false
+          },
+          "note": {
+            "type": "string"
+          },
+          "redacted": {
+            "type": "boolean",
+            "const": true
           },
           "payload": {
             "type": "object",
@@ -6525,6 +6539,10 @@
               }
             ]
           },
+          "redacted": {
+            "type": "boolean",
+            "const": true
+          },
           "rationale": {
             "type": "string"
           },
@@ -6630,6 +6648,10 @@
           },
           "summary": {
             "type": "string"
+          },
+          "redacted": {
+            "type": "boolean",
+            "const": true
           },
           "limitations": {
             "type": "string",
@@ -6764,6 +6786,10 @@
       "Expertise": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "topic": {
             "$ref": "#/components/schemas/TopicRef"
           },
@@ -6774,6 +6800,10 @@
               "verified"
             ]
           },
+          "redacted": {
+            "type": "boolean",
+            "const": true
+          },
           "note": {
             "type": "string"
           },
@@ -6783,6 +6813,7 @@
           }
         },
         "required": [
+          "id",
           "topic",
           "basis",
           "note",
@@ -7492,6 +7523,10 @@
           "to": {
             "$ref": "#/components/schemas/IdeaRef"
           },
+          "redacted": {
+            "type": "boolean",
+            "const": true
+          },
           "rationale": {
             "type": "string"
           },
@@ -7734,6 +7769,10 @@
           "description": {
             "type": "string"
           },
+          "redacted": {
+            "type": "boolean",
+            "const": true
+          },
           "organization": {
             "type": "string"
           },
@@ -7813,6 +7852,10 @@
       "Involvement": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "person": {
             "$ref": "#/components/schemas/PersonRef"
           },
@@ -7836,6 +7879,10 @@
               "concluded"
             ]
           },
+          "redacted": {
+            "type": "boolean",
+            "const": true
+          },
           "note": {
             "type": "string"
           },
@@ -7845,6 +7892,7 @@
           }
         },
         "required": [
+          "id",
           "person",
           "capacity",
           "status",
@@ -8000,12 +8048,27 @@
                   "evidence",
                   "argument",
                   "comment",
-                  "initiative"
+                  "initiative",
+                  "source",
+                  "outcome",
+                  "revision",
+                  "evaluation_submission",
+                  "relation",
+                  "involvement",
+                  "stage_transition",
+                  "person",
+                  "expertise",
+                  "activity_note"
                 ]
               },
               "id": {
                 "type": "string",
                 "format": "uuid"
+              },
+              "field": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
               }
             },
             "required": [
@@ -8060,6 +8123,9 @@
       "Outcome": {
         "type": "object",
         "properties": {
+          "hidden": {
+            "type": "boolean"
+          },
           "language": {
             "type": "string",
             "description": "BCP 47 content language, or und when undetermined."
@@ -8106,6 +8172,7 @@
           }
         },
         "required": [
+          "hidden",
           "language",
           "id",
           "initiativeId",
@@ -8130,6 +8197,10 @@
           },
           "displayName": {
             "type": "string"
+          },
+          "redacted": {
+            "type": "boolean",
+            "const": true
           },
           "bio": {
             "type": "string"
@@ -8207,6 +8278,10 @@
           },
           "displayName": {
             "type": "string"
+          },
+          "redacted": {
+            "type": "boolean",
+            "const": true
           }
         },
         "required": [
@@ -8788,6 +8863,10 @@
           "to": {
             "$ref": "#/components/schemas/IdeaRef"
           },
+          "redacted": {
+            "type": "boolean",
+            "const": true
+          },
           "rationale": {
             "type": "string"
           },
@@ -8885,8 +8964,15 @@
             "type": "string",
             "format": "date-time"
           },
+          "redacted": {
+            "type": "boolean",
+            "const": true
+          },
           "changeNote": {
             "type": "string"
+          },
+          "hidden": {
+            "type": "boolean"
           },
           "ideaId": {
             "type": "string",
@@ -8946,6 +9032,7 @@
           "author",
           "createdAt",
           "changeNote",
+          "hidden",
           "ideaId",
           "status",
           "baseRevisionId",
@@ -8972,6 +9059,10 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "redacted": {
+            "type": "boolean",
+            "const": true
           },
           "changeNote": {
             "type": "string"
@@ -9003,8 +9094,15 @@
             "type": "string",
             "format": "date-time"
           },
+          "redacted": {
+            "type": "boolean",
+            "const": true
+          },
           "changeNote": {
             "type": "string"
+          },
+          "hidden": {
+            "type": "boolean"
           },
           "ideaId": {
             "type": "string",
@@ -9061,6 +9159,7 @@
           "author",
           "createdAt",
           "changeNote",
+          "hidden",
           "ideaId",
           "status",
           "baseRevisionId",
@@ -9280,6 +9379,9 @@
             "type": "string",
             "format": "uuid"
           },
+          "hidden": {
+            "type": "boolean"
+          },
           "kind": {
             "type": "string",
             "enum": [
@@ -9338,6 +9440,7 @@
         },
         "required": [
           "id",
+          "hidden",
           "kind",
           "title",
           "authors",
@@ -9356,6 +9459,9 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "hidden": {
+            "type": "boolean"
           },
           "kind": {
             "type": "string",
@@ -9418,6 +9524,7 @@
         },
         "required": [
           "id",
+          "hidden",
           "kind",
           "title",
           "authors",
@@ -9547,6 +9654,10 @@
               "implemented",
               "learned_from"
             ]
+          },
+          "redacted": {
+            "type": "boolean",
+            "const": true
           },
           "rationale": {
             "type": "string"

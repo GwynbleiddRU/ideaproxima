@@ -1,3 +1,4 @@
+import { fieldRedactions } from "../moderation/visibility";
 import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type {
   DeclareInvolvementRequest,
@@ -203,8 +204,13 @@ export async function listEvaluations(ctx: Ctx, query: EvaluationsQuery): Promis
     .limit(query.limit + 1);
   const { items, hasMore } = splitPage(rows, query.limit);
   const refs = await personRefs(
-    ctx.db,
+    ctx,
     items.map((r) => r.evaluatorId),
+  );
+  const project = await fieldRedactions(
+    ctx,
+    "evaluation_submission",
+    items.map((r) => r.submissionId),
   );
   const last = items.at(-1);
   return {
@@ -216,7 +222,7 @@ export async function listEvaluations(ctx: Ctx, query: EvaluationsQuery): Promis
       dimension: r.dimension,
       value: r.value,
       confidence: r.confidence,
-      rationale: r.rationale,
+      ...project(r.submissionId, { rationale: r.rationale }),
       createdAt: iso(r.createdAt),
       supersededAt: isoOrNull(r.supersededAt),
     })),
@@ -332,14 +338,20 @@ export async function listInvolvements(ctx: Ctx, ideaRef: string): Promise<Invol
     .where(and(eq(involvements.ideaId, idea.id), isNull(involvements.supersededAt)))
     .orderBy(asc(involvements.createdAt));
   const refs = await personRefs(
-    ctx.db,
+    ctx,
     rows.map((r) => r.personId),
   );
+  const project = await fieldRedactions(
+    ctx,
+    "involvement",
+    rows.map((r) => r.id),
+  );
   return rows.map((r) => ({
+    id: r.id,
     person: refOrUnknown(refs, r.personId),
     capacity: r.capacity,
     status: r.status,
-    note: r.note,
+    ...project(r.id, { note: r.note }),
     since: iso(r.createdAt),
   }));
 }

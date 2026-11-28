@@ -88,6 +88,7 @@ export const ideaRevisions = pgTable(
   "idea_revisions",
   {
     id: pk(),
+    hiddenAt: tstz("hidden_at"),
     ideaId: uuid("idea_id")
       .notNull()
       .references(() => ideas.id),
