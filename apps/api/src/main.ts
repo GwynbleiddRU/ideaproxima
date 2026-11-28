@@ -1,4 +1,5 @@
 import "./load-env";
+import { rebuildSearch } from "./modules/search/indexing";
 import { serve } from "@hono/node-server";
 import { uniformWeights } from "@ideaproxima/domain";
 import { startWorker } from "./modules/jobs/runner";
@@ -27,7 +28,10 @@ const lifecycle = createLifecycle(config.http, logger, errorReporter);
 try {
   const database = await openDatabase(config.db.url, config.db);
   // PGlite is migrated on boot for local setup. PostgreSQL migrations run as a release step.
-  if (database.driver === "pglite") await database.migrate();
+  if (database.driver === "pglite") {
+    await database.migrate();
+    await rebuildSearch({ db: database.db, actor: null, weights: uniformWeights }, "missing");
+  }
 
   // src/main.ts and dist/main.js both resolve this URL to the built web app.
   const webRoot = resolveWebRoot(config.http.webRoot, new URL("../../web/dist", import.meta.url));

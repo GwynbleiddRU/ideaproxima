@@ -93,8 +93,8 @@ Drizzle cannot express live in hand-written migrations (`drizzle-kit generate --
 - **Facts** (append-only): what happened. Authoritative forever.
 - **Projections** (current state): `ideas.title/summary/tags/stage/current_revision_id`, `idea_topics`. Rewritten
   only by the service that appends the underlying fact, in the same transaction. They exist for querying.
-- **Derived** (`idea_metrics`): computed by the metrics module, labelled with an algorithm, deletable and
-  rebuildable.
+- **Derived** (`idea_metrics`, `search_documents`): the metrics and search modules each own one table.
+  Both tables label the algorithm and can be rebuilt from facts.
   This is what lets the future scoring system evolve without a destructive redesign: it only ever replaces derived
   data.
 
@@ -334,12 +334,17 @@ the selected locale. Content wrappers use bidirectional isolation. Step 18 will 
 The revision records the author's BCP 47 declaration. Its accepted value is projected onto the idea.
 Contributions use the supplied tag, then confident detection, then the language shared by their associated ideas.
 `und` represents an unknown language. A later edit of an idea never relabels someone else's contribution.
-Content language is independent of the reader's interface locale. Step 17 can build the multilingual
-full-text index from these facts using the built-in PostgreSQL analysers.
+Content language is independent of the reader's interface locale. Search uses these facts to select a PostgreSQL analyser.
 
 Idea URLs preserve the original title's script. Creation and lookup share Unicode normalization.
 Creation limits the title portion to 80 graphemes. Lookup keeps the entire collision suffix.
 The slug and ID remain valid through every revision. Topic slugs and handles retain their ASCII rules.
+
+### ADR-26 Extension-free multilingual full-text search
+
+PostgreSQL's built-in configurations stem text in nine product languages. ICU supplies word boundaries for Chinese and Japanese. The folded vector indexes consecutive character pairs in Chinese, Japanese and Korean so a term can match across a dictionary boundary or before an attached particle. All other languages use the simple configuration. A Latin-script query uses English and the reader's Latin-script locale when applicable. Quotes and exclusions use PostgreSQL websearch syntax.
+
+An accepted idea revision, a searchable contribution and a visibility change update the index in the same transaction as the facts. A per-subject lock serializes these writers with rebuilds. People have a moderator name vector and a public vector that omits a redacted display name. Both retain the handle. Deactivated accounts are excluded for every reader. Source titles and profile names have no recorded language and use `und`. Search ranks matches within each kind and breaks ties by subject creation time and ID. Idea lenses retain their own ordering when filtered by text.
 
 ## How to extend safely
 
@@ -367,7 +372,7 @@ The slug and ID remain valid through every revision. Topic slugs and handles ret
 - Evidence counts per idea are subqueries over `idea_claims` → `evidence`. Materialise them if idea pages slow down.
 - Graph traversal is a recursive CTE capped at depth 4. Add a closure table or a graph-analytics sidecar only if
   deeper or global graph analytics are needed.
-- Full-text search uses generated `tsvector` columns with GIN indexes. Semantic search plugs in as an additional
+- Full-text search uses GIN indexes on the two vectors in `search_documents`. Semantic search plugs in as an additional
   query in `modules/search` (pgvector).
 - Split a module into its own service only if a team boundary or scaling profile demands it. The module
   boundaries are already the seams.

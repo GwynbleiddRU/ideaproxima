@@ -8,7 +8,7 @@
 //   practice        initiatives, outcomes
 //   discussion      comments
 //   history         activities (append-only ledger)
-//   derived         idea_metrics (disposable, rebuildable)
+//   derived         idea_metrics, search_documents (disposable, rebuildable)
 export * from "./people";
 export * from "./ideas";
 export * from "./knowledge";

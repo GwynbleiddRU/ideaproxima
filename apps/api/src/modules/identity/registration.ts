@@ -1,3 +1,4 @@
+import { indexSubject } from "../search/indexing";
 import { and, eq, sql } from "drizzle-orm";
 import type { RegisterRequest, RegistrationPolicy } from "@ideaproxima/contracts";
 import { authorize, DomainError } from "@ideaproxima/domain";
@@ -56,6 +57,7 @@ export async function createAccount(
     .insert(people)
     .values({ handle: input.handle, displayName: input.displayName })
     .returning();
+  await indexSubject(tx, { kind: "person", id: person!.id });
   await tx.db.insert(accounts).values({
     personId: person!.id,
     email: input.email,

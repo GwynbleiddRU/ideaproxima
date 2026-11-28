@@ -20,7 +20,7 @@ import {
   type RevisionStatus,
   type StewardRole,
 } from "@ideaproxima/domain";
-import { createdAt, inList, nullOrInList, pk, tstz, tsvector } from "./_columns";
+import { createdAt, inList, nullOrInList, pk, tstz } from "./_columns";
 import { people, topics } from "./people";
 import { initiatives } from "./practice";
 
@@ -59,10 +59,6 @@ export const ideas = pgTable(
     stageChangedAt: tstz("stage_changed_at").notNull().defaultNow(),
 
     hiddenAt: tstz("hidden_at"),
-
-    search: tsvector("search").generatedAlwaysAs(
-      sql`setweight(to_tsvector('english', coalesce(title, '')), 'A') || setweight(to_tsvector('english', coalesce(summary, '')), 'B')`,
-    ),
   },
   (t) => [
     uniqueIndex("ideas_slug_key").on(t.slug),
@@ -70,7 +66,6 @@ export const ideas = pgTable(
     index("ideas_stage_idx").on(t.stage, t.stageChangedAt),
     index("ideas_proposed_by_idx").on(t.proposedBy),
     index("ideas_tags_idx").using("gin", t.tags),
-    index("ideas_search_idx").using("gin", t.search),
     check("ideas_stage_check", inList("stage", IDEA_STAGES)),
   ],
 );

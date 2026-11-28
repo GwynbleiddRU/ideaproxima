@@ -376,8 +376,9 @@ stage, tag, text query) combine with any lens.
 | Needs review      | Fewer than 3 independent evaluators.                                                                            |
 | In practice       | Tested, implemented or learned from, most recent first.                                                         |
 
-**Search** looks across ideas (title and summary), claims, sources and people at once, with English word
-stemming ("nanorobots" finds "nanorobot").
+**Search** looks across idea titles and summaries, claims, source titles and people. For example, `двигатель` finds `двигатели`, `纳米机器人` matches inside a longer Chinese title, and `energia` finds `energía`. Use quotes for a phrase and a minus sign to exclude a word. You can also enter an exact DOI or the start of a person's name or handle.
+
+The API also searches argument titles and bodies. `GET /v1/search?q=energia&kind=idea&language=es` searches Spanish ideas. Omit `language` to search all languages. To continue one group, send its `nextCursors` value as `cursor` with the same query, filters and `kind`.
 
 ## Discussion
 

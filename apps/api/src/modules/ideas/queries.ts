@@ -1,3 +1,4 @@
+import { searchExpressions } from "../search/query";
 import { fieldRedactions } from "../moderation/visibility";
 import { and, asc, count, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type {
@@ -211,7 +212,7 @@ function lensPlan(lens: ListIdeasQuery["lens"]): LensPlan {
   }
 }
 
-export async function listIdeas(ctx: Ctx, query: ListIdeasQuery): Promise<Page<IdeaListItem>> {
+export async function listIdeas(ctx: Ctx, query: ListIdeasQuery, locale = "en"): Promise<Page<IdeaListItem>> {
   const plan = lensPlan(query.lens);
   const where: SQL[] = [isModerator(ctx) ? sql`true` : sql`i.hidden_at is null`, ...plan.where];
   if (query.topic) {
@@ -221,7 +222,11 @@ export async function listIdeas(ctx: Ctx, query: ListIdeasQuery): Promise<Page<I
   if (query.language) where.push(inArray(sql`i.language`, query.language));
   if (query.stage) where.push(sql`i.stage = ${query.stage}`);
   if (query.tag) where.push(sql`${normalizeTag(query.tag)} = any(i.tags)`);
-  if (query.q) where.push(sql`i.search @@ websearch_to_tsquery('english', ${query.q})`);
+  if (query.q) {
+    plan.joins.push(sql`join search_documents d on d.subject_kind = 'idea' and d.subject_id = i.id`);
+    if (!isModerator(ctx)) where.push(sql`d.visible`);
+    where.push(searchExpressions(query.q, locale, "idea", isModerator(ctx)).match);
+  }
 
   const offset = offsetFrom(query.cursor);
   const rows = await queryRows<{ id: string }>(

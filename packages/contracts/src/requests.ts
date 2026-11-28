@@ -26,6 +26,7 @@ import {
   PERSON_ROLES,
   RELATION_TYPES,
   REVISION_STATUSES,
+  SEARCH_KINDS,
   SOURCE_KINDS,
 } from "@ideaproxima/domain";
 
@@ -397,6 +398,7 @@ export const PageQuery = z.object({
 });
 
 export const ListIdeasQuery = PageQuery.extend({
+  locale: LocaleQuery.shape.locale,
   language: z
     .string()
     .max(2048)
@@ -412,7 +414,12 @@ export const ListIdeasQuery = PageQuery.extend({
 });
 export type ListIdeasQuery = z.infer<typeof ListIdeasQuery>;
 
-export const SearchQuery = PageQuery.extend({ q: z.string().trim().min(1).max(200) });
+export const SearchQuery = PageQuery.extend({
+  locale: LocaleQuery.shape.locale,
+  q: z.string().trim().min(1).max(200),
+  kind: z.enum(SEARCH_KINDS).optional(),
+  language: ListIdeasQuery.shape.language,
+}).refine((q) => !q.cursor || q.kind, { message: "A search cursor requires a kind.", path: ["cursor"] });
 export type SearchQuery = z.infer<typeof SearchQuery>;
 
 export const ActivityQuery = PageQuery.extend({

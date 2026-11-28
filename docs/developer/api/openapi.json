@@ -535,13 +535,13 @@
         "tags": [
           "Catalog"
         ],
-        "summary": "Search ideas, claims, sources and people",
+        "summary": "Search ideas, claims, arguments, sources and people",
         "x-rate-limits": [
           "net.requests",
           "read.search"
         ],
         "x-mutates": false,
-        "description": "Full-text search (English stemming). At most 25 results per kind.",
+        "description": "Multilingual full-text search. Returns up to 25 results per kind. Continue a group with its kind and nextCursors entry.",
         "security": [],
         "parameters": [
           {
@@ -565,6 +565,15 @@
             }
           },
           {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "description": "Preferred language tag. Unsupported tags fall through to request negotiation.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "q",
             "in": "query",
             "required": true,
@@ -572,6 +581,31 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 200
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "idea",
+                "claim",
+                "argument",
+                "source",
+                "person"
+              ]
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated BCP 47 tags. Omit to include every language.",
+            "schema": {
+              "type": "string",
+              "maxLength": 2048
             }
           }
         ],
@@ -2255,6 +2289,15 @@
             "schema": {
               "type": "string",
               "maxLength": 500
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "description": "Preferred language tag. Unsupported tags fall through to request negotiation.",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -9236,13 +9279,47 @@
             "items": {
               "$ref": "#/components/schemas/PersonRef"
             }
+          },
+          "arguments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Argument"
+            }
+          },
+          "nextCursors": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "idea",
+                "claim",
+                "argument",
+                "source",
+                "person"
+              ]
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "required": [
+              "idea",
+              "claim",
+              "argument",
+              "source",
+              "person"
+            ]
           }
         },
         "required": [
           "ideas",
           "claims",
           "sources",
-          "people"
+          "people",
+          "arguments",
+          "nextCursors"
         ],
         "additionalProperties": false
       },

@@ -18,7 +18,8 @@ import { ChipLink } from "@/ui/Chip";
 import { EmptyState, ErrorState, Skeleton } from "@/ui/Feedback";
 import styles from "./SearchPage.module.scss";
 
-type Kind = "all" | keyof SearchResults;
+type ResultGroup = "ideas" | "claims" | "sources" | "people";
+type Kind = "all" | ResultGroup;
 const KINDS: { key: Kind; label: MessageId }[] = [
   { key: "all", label: "search.allTypes" },
   { key: "ideas", label: "search.ideas" },
@@ -132,7 +133,7 @@ function Results({
   const topics = useQuery(useTopicsQueryOptions());
   const total = data.ideas.length + data.claims.length + data.sources.length + data.people.length;
   const count = (k: Kind) => (k === "all" ? total : data[k].length);
-  const show = (k: keyof SearchResults) => (kind === "all" || kind === k) && data[k].length > 0;
+  const show = (k: ResultGroup) => (kind === "all" || kind === k) && data[k].length > 0;
   const topic = topics.data?.find((t) => q.toLowerCase().includes(t.name.toLowerCase()));
 
   return (

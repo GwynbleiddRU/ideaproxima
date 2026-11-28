@@ -182,8 +182,9 @@ const declarations = {
     tag: "Catalog",
     auth: "public",
     limits: ["read.search"],
-    summary: "Search ideas, claims, sources and people",
-    description: "Full-text search (English stemming). At most 25 results per kind.",
+    summary: "Search ideas, claims, arguments, sources and people",
+    description:
+      "Multilingual full-text search. Returns up to 25 results per kind. Continue a group with its kind and nextCursors entry.",
     query: Req.SearchQuery,
     response: Res.SearchResults,
   },

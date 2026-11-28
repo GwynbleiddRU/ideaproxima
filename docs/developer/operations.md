@@ -248,11 +248,17 @@ For example, `{"write.discussion":{"new":[{"limit":8,"periodSeconds":60},{"limit
 changes both windows for new accounts. Keep the catalogue's rule order and count. Apply the configuration on
 every instance and restart together. The per-network ceiling is independent of the read/write scale.
 
+### Upgrading the search index
+
+Stop instances using the old schema before applying migrations 0012–0013. The release migration command creates the new index, drops the English generated columns and fills missing documents in batches before the new API starts. Rerun the migration command after an interruption. Local PGlite startup also fills missing documents. A full rebuild uses the same per-subject lock as normal writes and can run alongside the new API.
+
+Every 24 hours, `search.reconcile` samples up to five facts of each searchable kind. It repairs missing or stale documents. Monitor `search_reconcile_drift_total` for repairs. A `segmenter` readiness failure means the Node runtime lacks the expected Chinese word segmentation. Use the full-ICU runtime from the production image.
+
 ## Monitoring
 
 - **Probes:** `GET /livez` returns 200 without querying PostgreSQL. `GET /readyz` returns 200 when the
-  database answers and its newest migration matches the bundle. A 503 response names the failed check
-  (`database`, `migrations` or `draining`). Use readiness for load balancers and container orchestration.
+  database answers, its newest migration matches the bundle and ICU segments the startup Chinese sample. A 503 response names the failed check
+  (`database`, `migrations`, `segmenter` or `draining`). Use readiness for load balancers and container orchestration.
   The public `GET /v1/health` contract continues to report database connectivity only.
 - **Logs:** stdout carries one completion event per request when `LOG_REQUESTS=true`. The event records
   `requestId`, `method`, `route`, `status`, `durationMs`, `actorId` and `bytesOut` (`null` when the
@@ -287,6 +293,7 @@ then 1, 2.5, 5 and 10 seconds.
 
 | Task                                                                                 | How                                                                           |
 | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| Rebuild multilingual search after an analyser change or restore                      | `node apps/api/dist/rebuild-search.js` (`npm run search:rebuild` from source) |
 | Recompute derived metrics (after changing the metrics algorithm, or after a restore) | `node apps/api/dist/rebuild-metrics.js`                                       |
 | Seed base topics on a new database                                                   | `node apps/api/dist/seed.js` (idempotent)                                     |
 | Appoint or change roles without an admin                                             | `node apps/api/dist/set-role.js <handle> <member\|moderator\|admin>`          |

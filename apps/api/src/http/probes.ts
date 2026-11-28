@@ -1,3 +1,4 @@
+import { segmentationReady } from "../modules/search/analysis";
 import { sql } from "drizzle-orm";
 import { readMigrationFiles, type MigrationMeta } from "drizzle-orm/migrator";
 import type { Hono } from "hono";
@@ -6,8 +7,8 @@ import { sqlState } from "../db/errors";
 import type { AppEnv } from "./env";
 import { recordDatabaseError } from "./errors";
 
-type FailedCheck = "database" | "migrations" | "draining";
-type DatabaseCheck = Exclude<FailedCheck, "draining"> | null;
+type FailedCheck = "database" | "migrations" | "draining" | "segmenter";
+type DatabaseCheck = Exclude<FailedCheck, "draining" | "segmenter"> | null;
 const PROBE_TIMEOUT_MS = 2_000;
 let latest: MigrationMeta | undefined;
 
@@ -31,6 +32,7 @@ async function checkDatabase(db: Database, bundled: MigrationMeta): Promise<Data
 }
 
 export function addProbes(app: Hono<AppEnv>, db: Database, isDraining: () => boolean) {
+  const segmenterOk = segmentationReady();
   const bundled = (latest ??= readMigrationFiles({ migrationsFolder: findMigrationsFolder() }).at(-1));
   if (!bundled) throw new Error("No bundled migrations found");
 
@@ -50,7 +52,11 @@ export function addProbes(app: Hono<AppEnv>, db: Database, isDraining: () => boo
   app.get("/livez", (c) => c.json({ ok: true }, 200, { "Cache-Control": "no-store" }));
   app.get("/readyz", async (c) => {
     c.header("Cache-Control", "no-store");
-    let check: FailedCheck | null = isDraining() ? "draining" : await databaseCheck();
+    let check: FailedCheck | null = isDraining()
+      ? "draining"
+      : segmenterOk
+        ? await databaseCheck()
+        : "segmenter";
     if (isDraining()) check = "draining";
     return check ? c.json({ ok: false, check }, 503) : c.json({ ok: true });
   });

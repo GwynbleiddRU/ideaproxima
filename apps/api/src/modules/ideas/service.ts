@@ -1,3 +1,4 @@
+import { indexSubject } from "../search/indexing";
 import { and, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import { isUuid, uuidv7 } from "../../lib/ids";
 import type {
@@ -89,12 +90,13 @@ async function insertIdea(ctx: Ctx, content: IdeaContent, proposedBy: string) {
  * fact; this function only keeps the projection in sync, inside the caller's transaction.
  */
 async function applyRevision(
-  db: Database,
+  tx: Ctx,
   ideaId: string,
   revisionId: string,
   content: IdeaContent,
   topicIds: string[],
 ) {
+  const { db } = tx;
   await db
     .update(ideas)
     .set({
@@ -106,6 +108,7 @@ async function applyRevision(
       updatedAt: sql`now()`,
     })
     .where(eq(ideas.id, ideaId));
+  await indexSubject(tx, { kind: "idea", id: ideaId });
   await db.delete(ideaTopics).where(eq(ideaTopics.ideaId, ideaId));
   await db.insert(ideaTopics).values(topicIds.map((topicId, position) => ({ ideaId, topicId, position })));
 }
@@ -146,7 +149,7 @@ export async function proposeIdea(ctx: Ctx, input: IdeaContentInput): Promise<Id
         decidedAt: sql`now()`,
       })
       .returning();
-    await applyRevision(tx.db, idea.id, revision!.id, content, topicIds);
+    await applyRevision(tx, idea.id, revision!.id, content, topicIds);
     await tx.db.insert(ideaStewards).values({ ideaId: idea.id, personId: actorId, role: "originator" });
     await tx.db.insert(stageTransitions).values({
       ideaId: idea.id,
@@ -233,7 +236,7 @@ export async function submitRevision(
       })
       .returning();
     if (publish) {
-      await applyRevision(tx.db, idea.id, revision!.id, content, topicIds);
+      await applyRevision(tx, idea.id, revision!.id, content, topicIds);
       await refreshIdeaMetrics(tx, [idea.id]);
     }
     await recordActivity(tx, {
@@ -289,7 +292,7 @@ export async function decideRevision(
       .where(eq(ideaRevisions.id, revision.id));
     if (accept) {
       await applyRevision(
-        tx.db,
+        tx,
         idea.id,
         revision.id,
         readIdeaContent(revision.content),

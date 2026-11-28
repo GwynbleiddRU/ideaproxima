@@ -81,7 +81,8 @@ export const catalogRoutes = new Hono<AppEnv>()
   )
   .get("/search", async (c) => {
     const q = queryOf(c, SearchQuery);
-    return c.json(await search(c.get("ctx"), q.q, Math.min(q.limit, 25)));
+    localizedResponseHeaders(c);
+    return c.json(await search(c.get("ctx"), q, requestLocale(c)));
   })
   .get("/activity", async (c) => {
     const q = queryOf(c, ActivityQuery);

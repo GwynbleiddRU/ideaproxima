@@ -1,5 +1,6 @@
+import { indexSubject } from "../search/indexing";
 import { fieldRedactions } from "../moderation/visibility";
-import { and, asc, desc, eq, inArray, isNull, max, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import type {
   AddClaimRequest,
   ArgumentDto,
@@ -68,7 +69,7 @@ async function ideasForArgumentTarget(
 
 // ---------------------------------------------------------------- claim DTOs
 
-async function claimDtos(ctx: Ctx, rows: ClaimRow[]): Promise<Map<string, ClaimDto>> {
+export async function claimDtos(ctx: Ctx, rows: ClaimRow[]): Promise<Map<string, ClaimDto>> {
   const ids = rows.map((r) => r.id);
   if (!ids.length) return new Map();
   const [refs, summaries, evidenceRows, usage] = await Promise.all([
@@ -185,6 +186,7 @@ export async function addClaimToIdea(
           language: contributionLanguage(input.language, input.statement!) ?? idea.language,
         })
         .returning()) as [ClaimRow];
+      await indexSubject(tx, { kind: "claim", id: claim.id });
       await recordActivity(tx, {
         action: "claim.stated",
         ideaIds: [idea.id],
@@ -311,35 +313,6 @@ export async function getClaim(ctx: Ctx, claimId: string): Promise<ClaimDetailDt
   };
 }
 
-/**
- * Claims matching a full-text query, with their derived status and how many ideas they underpin — computed by
- * `claimDtos`, the same derivation every other claim view uses.
- */
-export async function searchClaims(ctx: Ctx, q: string, limit: number) {
-  const rows = await ctx.db
-    .select()
-    .from(claims)
-    .where(
-      and(
-        isModerator(ctx) ? undefined : isNull(claims.hiddenAt),
-        sql`${claims.search} @@ websearch_to_tsquery('english', ${q})`,
-      ),
-    )
-    .orderBy(desc(sql`ts_rank(${claims.search}, websearch_to_tsquery('english', ${q}))`))
-    .limit(limit);
-  const dtos = await claimDtos(ctx, rows);
-  return rows.map((r) => {
-    const c = dtos.get(r.id)!;
-    return {
-      id: c.id,
-      statement: c.statement,
-      language: c.language,
-      ideaCount: c.ideaCount,
-      status: c.derived.status,
-    };
-  });
-}
-
 // ---------------------------------------------------------------- sources
 
 export const sourceDto = (s: SourceRow, refs: Awaited<ReturnType<typeof personRefs>>): SourceDto => ({
@@ -398,6 +371,7 @@ export async function registerSource(
         registeredBy: ctx.actor!.id,
       })
       .returning();
+    await indexSubject(tx, { kind: "source", id: row!.id });
     await recordActivity(tx, {
       action: "source.registered",
       subject: { kind: "source", id: row!.id },
@@ -414,25 +388,6 @@ export async function getSource(ctx: Ctx, sourceId: string): Promise<SourceDto &
     .from(evidence)
     .where(and(eq(evidence.sourceId, sourceId), isNull(evidence.withdrawnAt), isNull(evidence.hiddenAt)));
   return { ...sourceDto(row, await personRefs(ctx, [row.registeredBy])), citedBy: n };
-}
-
-export async function searchSources(ctx: Ctx, q: string, limit: number) {
-  const pattern = `%${q.replace(/[%_\\]/g, (m) => `\\${m}`)}%`;
-  const rows = await ctx.db
-    .select()
-    .from(sources)
-    .where(
-      and(
-        isModerator(ctx) ? undefined : isNull(sources.hiddenAt),
-        sql`(${sources.title} ilike ${pattern} or ${sources.doi} = ${q.toLowerCase()})`,
-      ),
-    )
-    .limit(limit);
-  const refs = await personRefs(
-    ctx,
-    rows.map((r) => r.registeredBy),
-  );
-  return rows.map((r) => sourceDto(r, refs));
 }
 
 // ---------------------------------------------------------------- evidence
@@ -678,6 +633,7 @@ export async function createArgument(ctx: Ctx, input: CreateArgumentRequest): Pr
         authorId: ctx.actor!.id,
       })
       .returning();
+    await indexSubject(tx, { kind: "argument", id: created!.id });
     await recordActivity(tx, {
       action: "argument.made",
       ideaIds,

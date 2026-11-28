@@ -23,6 +23,7 @@ import * as ideas from "../../modules/ideas/service";
 import * as knowledge from "../../modules/knowledge/service";
 import * as practice from "../../modules/practice/service";
 import * as signals from "../../modules/signals/service";
+import { localizedResponseHeaders, requestLocale } from "../locale";
 import type { AppEnv } from "../env";
 import { enumParam, jsonBody, queryOf, uuidParam } from "../input";
 
@@ -32,7 +33,11 @@ import { enumParam, jsonBody, queryOf, uuidParam } from "../input";
  */
 export const ideaRoutes = new Hono<AppEnv>()
   // ---- the idea itself
-  .get("/ideas", async (c) => c.json(await queries.listIdeas(c.get("ctx"), queryOf(c, ListIdeasQuery))))
+  .get("/ideas", async (c) => {
+    const query = queryOf(c, ListIdeasQuery);
+    if (query.q) localizedResponseHeaders(c);
+    return c.json(await queries.listIdeas(c.get("ctx"), query, requestLocale(c)));
+  })
   .post("/ideas", async (c) =>
     c.json(await ideas.proposeIdea(c.get("ctx"), await jsonBody(c, ProposeIdeaRequest)), 201),
   )

@@ -11,6 +11,7 @@ export default defineConfig({
     migrate: "scripts/migrate.ts",
     seed: "scripts/seed.ts",
     "set-role": "scripts/set-role.ts",
+    "rebuild-search": "scripts/rebuild-search.ts",
     "rebuild-metrics": "scripts/rebuild-metrics.ts",
   },
   format: ["esm"],

@@ -1,5 +1,8 @@
 import type { Term } from "./term";
 
+export const SEARCH_KINDS = ["idea", "claim", "argument", "source", "person"] as const;
+export type SearchKind = (typeof SEARCH_KINDS)[number];
+
 /**
  * LENSES — different ways of discovering ideas, instead of one "objective" ranking (concept.txt).
  *

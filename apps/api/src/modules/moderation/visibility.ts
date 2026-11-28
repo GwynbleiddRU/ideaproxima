@@ -1,3 +1,4 @@
+import { indexSubject } from "../search/indexing";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { ModeratableKind } from "@ideaproxima/contracts";
 import { DomainError, notFound } from "@ideaproxima/domain";
@@ -59,6 +60,15 @@ export async function setVisibility(
       .update(table)
       .set({ hiddenAt: state ? sql`now()` : null })
       .where(eq(table.id, id));
+  }
+  if (
+    kind === "idea" ||
+    kind === "claim" ||
+    kind === "argument" ||
+    kind === "source" ||
+    (kind === "person" && field === "displayName")
+  ) {
+    await indexSubject(tx, { kind, id });
   }
 }
 

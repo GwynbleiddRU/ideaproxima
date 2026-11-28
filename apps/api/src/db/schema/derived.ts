@@ -1,6 +1,43 @@
-import { doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, uuid } from "drizzle-orm/pg-core";
-import { tstz } from "./_columns";
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { SEARCH_KINDS, type SearchKind } from "@ideaproxima/domain";
+import { createdAt, inList, tstz, tsvector } from "./_columns";
 import { ideas } from "./ideas";
+
+export const searchDocuments = pgTable(
+  "search_documents",
+  {
+    subjectKind: text("subject_kind").$type<SearchKind>().notNull(),
+    subjectId: uuid("subject_id").notNull(),
+    language: text("language").notNull(),
+    tsv: tsvector("tsv").notNull(),
+    tsvSimple: tsvector("tsv_simple").notNull(),
+    visible: boolean("visible").notNull().default(true),
+    sortAt: tstz("sort_at").notNull(),
+    analyzer: text("analyzer").notNull(),
+    indexedAt: createdAt("indexed_at"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.subjectKind, t.subjectId] }),
+    check("search_documents_kind_check", inList("subject_kind", SEARCH_KINDS)),
+    index("search_documents_tsv_idx").using("gin", t.tsv),
+    index("search_documents_tsv_simple_idx").using("gin", t.tsvSimple),
+    index("search_documents_filter_idx")
+      .on(t.subjectKind, t.language)
+      .where(sql`visible`),
+  ],
+);
 
 /**
  * DERIVED — IDEA METRICS (materialised, disposable).

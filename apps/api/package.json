@@ -16,6 +16,7 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
     "db:seed:demo": "tsx scripts/seed.ts --demo",
+    "search:rebuild": "tsx scripts/rebuild-search.ts",
     "metrics:rebuild": "tsx scripts/rebuild-metrics.ts",
     "admin:set-role": "tsx scripts/set-role.ts"
   },

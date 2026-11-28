@@ -23,7 +23,7 @@ Every endpoint can answer 429 with [`RateLimited`](#schema-ratelimited) and a `R
   - `POST /v1/topics` — Create a topic (`createTopic`)
   - `GET /v1/topics/:slug` — Get a topic with its child topics (`getTopic`)
   - `PUT /v1/topics/:slug/translations/:locale` — Add or replace a topic translation (`putTopicTranslation`)
-  - `GET /v1/search` — Search ideas, claims, sources and people (`search`)
+  - `GET /v1/search` — Search ideas, claims, arguments, sources and people (`search`)
   - `GET /v1/activity` — The global activity feed (`activity`)
 - [Identity](#identity) — Accounts, sessions, profiles, expertise and account moderation.
   - `GET /v1/auth/registration-policy` — Get the minimum registration age and active terms version (`registrationPolicy`)
@@ -247,13 +247,13 @@ Response `200`: [`TopicTranslation`](#schema-topictranslation)
 
 ### `GET /v1/search`
 
-**Search ideas, claims, sources and people** · `search`
+**Search ideas, claims, arguments, sources and people** · `search`
 
 **Access:** public
 
 **Rate limits:** `net.requests`, `read.search`
 
-Full-text search (English stemming). At most 25 results per kind.
+Multilingual full-text search. Returns up to 25 results per kind. Continue a group with its kind and nextCursors entry.
 
 Query parameters:
 
@@ -261,7 +261,10 @@ Query parameters:
 | --- | --- | --- | --- |
 | `limit` | integer | no | 1–100; default `20` |
 | `cursor` | string | no | length 0–500 |
+| `locale` | string | no | Preferred language tag. Unsupported tags fall through to request negotiation. |
 | `q` | string | yes | length 1–200 |
+| `kind` | `idea` \| `claim` \| `argument` \| `source` \| `person` | no |  |
+| `language` | string | no | Comma-separated BCP 47 tags. Omit to include every language. — length 0–2048 |
 
 Response `200`: [`SearchResults`](#schema-searchresults)
 
@@ -758,6 +761,7 @@ Query parameters:
 | --- | --- | --- | --- |
 | `limit` | integer | no | 1–100; default `20` |
 | `cursor` | string | no | length 0–500 |
+| `locale` | string | no | Preferred language tag. Unsupported tags fall through to request negotiation. |
 | `language` | string | no | Comma-separated BCP 47 tags. Omit to include every language. — length 0–2048 |
 | `lens` | `newest` \| `attention` \| `emerging` \| `evidence` \| `potential` \| `feasible` \| `developed` \| `neglected` \| `contested` \| `needs_review` \| `in_practice` | no | default `"newest"` |
 | `topic` | string | no | length 0–80 |
@@ -2486,6 +2490,8 @@ Type: object
 | `claims[].status` | `unassessed` \| `established` \| `supported` \| `hypothesis` \| `unknown` \| `doubtful` \| `refuted` \| `contested` | yes |  |
 | `sources` | [`Source`](#schema-source)[] | yes |  |
 | `people` | [`PersonRef`](#schema-personref)[] | yes |  |
+| `arguments` | [`Argument`](#schema-argument)[] | yes |  |
+| `nextCursors` | map (idea \| claim \| argument \| source \| person → string \| null) | yes |  |
 
 ### <a id="schema-securityeventpage"></a>SecurityEventPage
 

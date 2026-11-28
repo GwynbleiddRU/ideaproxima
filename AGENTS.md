@@ -68,7 +68,7 @@ PGlite runs on one connection, so races only show under `npm run test:pg`.
   fresh. Change the contract first, then the service, the route and the test.
 - **A domain write follows one shape:** `authorize()` → `inTransaction()` → domain rules → the fact →
   `recordActivity()` → `refreshIdeaMetrics()` when signals change. A check followed by a write needs `lockKey()`.
-- **Derived data has one writer and is rebuildable.** Only `modules/metrics` writes `idea_metrics`.
+- **Derived data has one writer and is rebuildable.** `modules/metrics` owns `idea_metrics`. `modules/search` owns `search_documents`.
 - **Popularity is not quality.** Stances never enter a quality metric. Missing data is `null`, never `0`.
 - **One vocabulary, one permission policy, one error mapping**, all in `packages/domain` and
   `apps/api/src/http/errors.ts`. Services throw `DomainError` with a stable reason. The HTTP layer renders errors in the request language.

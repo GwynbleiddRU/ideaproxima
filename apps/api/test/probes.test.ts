@@ -29,6 +29,22 @@ it("keeps liveness independent of the database and preserves the health 503 cont
   }
 });
 
+it("fails readiness when the runtime treats the Chinese sample as one word", async () => {
+  const database = await openTestDatabase();
+  const whole = new Intl.Segmenter("en", { granularity: "word" }).segment("unsegmented");
+  const segment = vi.spyOn(Intl.Segmenter.prototype, "segment").mockReturnValue(whole);
+  try {
+    const app = createApp({ db: database.handle.db, config });
+    const ready = await app.request("/readyz");
+    expect(ready.status).toBe(503);
+    expect(await ready.json()).toEqual({ ok: false, check: "segmenter" });
+    expect((await app.request("/livez")).status).toBe(200);
+  } finally {
+    segment.mockRestore();
+    await database.dispose();
+  }
+});
+
 it("requires the newest bundled migration and keeps public health independent of the ledger", async () => {
   const database = await openTestDatabase();
   try {

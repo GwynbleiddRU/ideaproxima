@@ -1,3 +1,4 @@
+import { indexSubject } from "../search/indexing";
 import { fieldRedactions } from "../moderation/visibility";
 import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import type {
@@ -17,16 +18,7 @@ import type { PersonRole } from "@ideaproxima/domain";
 import { isLocale, type Locale } from "@ideaproxima/i18n";
 import { DomainError, authorize, isValidHandle, notFound, trustTier, type Actor } from "@ideaproxima/domain";
 import { queryRows, type Database } from "../../db/client";
-import {
-  accounts,
-  contentVisibility,
-  ideas,
-  involvements,
-  people,
-  personExpertise,
-  sessions,
-  topics,
-} from "../../db/schema";
+import { accounts, ideas, involvements, people, personExpertise, sessions, topics } from "../../db/schema";
 import { createAccount, registrationAcceptance } from "./registration";
 import { recordSecurityEvent } from "./security";
 import { revokeAllSessions } from "./sessions";
@@ -35,7 +27,7 @@ import { lockKeys, lockKey } from "../shared/locks";
 import { recordActivity } from "../shared/activity";
 import { inTransaction, isModerator, type Ctx } from "../shared/context";
 import { requireLocale } from "../shared/locales";
-import { ideaRefs, iso, personRefDtos } from "../shared/refs";
+import { ideaRefs, iso } from "../shared/refs";
 import { listIdeaItems } from "../ideas/queries";
 import { hashPassword, hashToken, newSessionToken, verifyPassword } from "./crypto";
 
@@ -176,6 +168,7 @@ export async function setPersonActive(
       .set({ deactivatedAt: active ? null : sql`now()` })
       .where(eq(people.id, target.id))
       .returning();
+    await indexSubject(tx, { kind: "person", id: target.id });
     if (!active) await revokeAllSessions(tx.db, target.id);
     await recordActivity(tx, {
       action: active ? "moderation.person_reactivated" : "moderation.person_deactivated",
@@ -359,6 +352,7 @@ export async function updateProfile(ctx: Ctx, input: UpdateProfileRequest): Prom
     const [person] = Object.keys(changes).length
       ? await tx.db.update(people).set(changes).where(eq(people.id, actorId)).returning()
       : await tx.db.select().from(people).where(eq(people.id, actorId));
+    if (changes.displayName !== undefined) await indexSubject(tx, { kind: "person", id: actorId });
     if (Object.keys(changes).length) {
       await recordActivity(tx, {
         action: "person.profile_updated",
@@ -521,22 +515,4 @@ export async function revokeExpertise(ctx: Ctx, topicSlug: string): Promise<Expe
     }
     return listExpertise(tx, actorId);
   });
-}
-
-export async function searchPeople(ctx: Ctx, q: string, limit: number) {
-  const pattern = `%${q.replace(/[%_\\]/g, (m) => `\\${m}`)}%`;
-  const nameVisible = isModerator(ctx)
-    ? sql`true`
-    : sql`not exists (select 1 from ${contentVisibility} v where v.subject_kind = 'person' and v.subject_id = people.id and v.field = 'displayName')`;
-  const rows = await ctx.db
-    .select({ id: people.id, handle: people.handle, displayName: people.displayName })
-    .from(people)
-    .where(
-      and(
-        isNull(people.deactivatedAt),
-        sql`(${people.handle} ilike ${pattern} or (${nameVisible} and ${people.displayName} ilike ${pattern}))`,
-      ),
-    )
-    .limit(limit);
-  return personRefDtos(ctx, rows);
 }

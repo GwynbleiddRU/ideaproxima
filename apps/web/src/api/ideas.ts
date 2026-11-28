@@ -15,6 +15,7 @@ import type {
   SubmitRevisionRequest,
 } from "@ideaproxima/contracts";
 import type { IdeaStage, LensKey, RevisionStatus } from "@ideaproxima/domain";
+import { activeLocale } from "@/locales/runtime";
 import { http } from "./http";
 import { keys } from "./keys";
 import { useApiMutation } from "./mutation";
@@ -32,19 +33,25 @@ const ideaPath = (ref: string) => `/ideas/${encodeURIComponent(ref)}`;
 
 export const ideaQueries = {
   /** A paged discovery list (Explore, topic pages). */
-  list: (params: IdeaListParams) =>
+  list: (params: IdeaListParams, locale = params.q ? activeLocale() : undefined) =>
     infiniteQueryOptions({
-      queryKey: keys.ideas(params),
+      queryKey: keys.ideas({ ...params, locale }),
       queryFn: ({ pageParam, signal }) =>
-        http.get<Page<IdeaListItem>>("/ideas", { ...params, cursor: pageParam }, signal),
+        http.get<Page<IdeaListItem>>("/ideas", { ...params, locale, cursor: pageParam }, signal),
       initialPageParam: undefined as string | undefined,
       getNextPageParam: (last) => last.nextCursor ?? undefined,
     }),
   /** The first few ideas of a lens (home page modules). */
-  top: (lens: LensKey, limit: number, extra: Omit<IdeaListParams, "lens" | "limit"> = {}) =>
+  top: (
+    lens: LensKey,
+    limit: number,
+    extra: Omit<IdeaListParams, "lens" | "limit"> = {},
+    locale = extra.q ? activeLocale() : undefined,
+  ) =>
     queryOptions({
-      queryKey: keys.ideas({ ...extra, lens, limit, top: true }),
-      queryFn: ({ signal }) => http.get<Page<IdeaListItem>>("/ideas", { ...extra, lens, limit }, signal),
+      queryKey: keys.ideas({ ...extra, lens, limit, locale, top: true }),
+      queryFn: ({ signal }) =>
+        http.get<Page<IdeaListItem>>("/ideas", { ...extra, lens, limit, locale }, signal),
     }),
   detail: (ref: string) =>
     queryOptions({

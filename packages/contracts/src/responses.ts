@@ -40,6 +40,7 @@ import {
   type RateLimitPolicyName,
   RELATION_TYPES,
   REVISION_STATUSES,
+  SEARCH_KINDS,
   SOURCE_KINDS,
   STANCE_KINDS,
   STEWARD_ROLES,
@@ -801,6 +802,8 @@ export const SearchResults = named(
     ),
     sources: z.array(SourceDto),
     people: z.array(PersonRef),
+    arguments: z.array(ArgumentDto),
+    nextCursors: z.record(z.enum(SEARCH_KINDS), z.string().nullable()),
   }),
 );
 export type SearchResults = z.infer<typeof SearchResults>;

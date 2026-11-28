@@ -20,7 +20,7 @@ import {
   type EvidenceStance,
   type SourceKind,
 } from "@ideaproxima/domain";
-import { createdAt, inList, pk, tstz, tsvector } from "./_columns";
+import { createdAt, inList, pk, tstz } from "./_columns";
 import { ideas } from "./ideas";
 import { people } from "./people";
 import { outcomes } from "./practice";
@@ -45,9 +45,8 @@ export const claims = pgTable(
       .references(() => people.id),
     createdAt: createdAt(),
     hiddenAt: tstz("hidden_at"),
-    search: tsvector("search").generatedAlwaysAs(sql`to_tsvector('english', statement)`),
   },
-  (t) => [index("claims_search_idx").using("gin", t.search), index("claims_created_by_idx").on(t.createdBy)],
+  (t) => [index("claims_created_by_idx").on(t.createdBy)],
 );
 
 /** How a claim functions within one idea (premise, mechanism, prerequisite, consequence, risk). Unlinking is recorded, not deleted. */

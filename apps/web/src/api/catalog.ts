@@ -27,10 +27,10 @@ export const catalogQueries = {
       queryKey: [...keys.topic(slug), locale],
       queryFn: ({ signal }) => http.get<TopicDetailDto>(`/topics/${slug}`, { locale }, signal),
     }),
-  search: (q: string) =>
+  search: (q: string, locale = activeLocale()) =>
     queryOptions({
-      queryKey: keys.search(q),
-      queryFn: ({ signal }) => http.get<SearchResults>("/search", { q, limit: 20 }, signal),
+      queryKey: [...keys.search(q), locale],
+      queryFn: ({ signal }) => http.get<SearchResults>("/search", { q, limit: 20, locale }, signal),
       enabled: q.trim().length > 0,
     }),
   /** The public ledger; `action` is a verb prefix such as "moderation." (the moderation log). */

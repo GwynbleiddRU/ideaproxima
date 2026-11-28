@@ -53,9 +53,10 @@ is a product decision, not a refactor. Discuss it, then update the docs.
 2. **Popularity is not quality.** Stances (`important` is the "vote") and evaluations (multi-dimensional
    assessments) are different tables, feed different metrics and different lenses. Nothing may fold attention into
    a quality score. A test asserts this (`apps/api/test/signals.test.ts`, "popularity is not quality").
-3. **Derived values are disposable.** Only `apps/api/src/modules/metrics` writes derived data (`idea_metrics`).
-   Every derived value names the algorithm that produced it and can be rebuilt from facts with
-   `npm run metrics:rebuild`. A test proves rebuild = incremental.
+3. **Derived values are disposable.** Each derived table has exactly one writer module. `modules/metrics` owns
+   `idea_metrics` and `modules/search` owns `search_documents`. Each row names its algorithm. Run
+   `npm run metrics:rebuild` or `npm run search:rebuild` to reproduce the corresponding values from facts.
+   Integration tests compare rebuilds with incremental writes.
 4. **No single score.** Evaluations are per dimension. Summaries carry `n` and dispersion. "No data" is `null`,
    never `0`.
 5. **Claim status is derived, never typed in.** Not even by the claim's author, whose assessment is one evaluation

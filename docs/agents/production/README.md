@@ -94,7 +94,7 @@ What is missing is everything around it. The [audit](api-audit.md) records 58 fi
 | Abuse protection | Trusted network ceiling before session lookup, shared endpoint budgets by trust tier, per-email login and recovery throttling, and adaptive registration proof of work. |
 | Accounts         | E-mail verification, password recovery and confirmed address changes. Both registration modes are available. Staff second factors are scheduled for step 27.            |
 | Moderation       | Whole-subject hides, field redaction and visibility-aware activity labels. Reports, decisions and appeals are scheduled for steps 19–21.                                |
-| Languages        | Localised API and interface, recorded content languages and Unicode idea URLs. Search uses English stemming until step 17.                                              |
+| Languages        | Localised API and interface, recorded content languages and Unicode idea URLs. Extension-free multilingual search covers five subject kinds.                            |
 | Scale            | Metrics refresh synchronously by default, with coalesced async refresh available. Lists and offset pagination await plan 09.                                            |
 | Operations       | Logs, private metrics, probes, drain, DB deadlines and a worker running maintenance schedules. Releases and restore drills are pending.                                 |
 | Public web       | Every page is the same shell with status 200; no link previews; no policy pages; browser errors unseen; Chrome-only tests                                               |
@@ -186,7 +186,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 14   | 04   | B     | Session list and revocation, security log, trust inputs, terms and minimum-age mechanism                   | Decision 15           | Done 2026-11-27 |
 | 15   | 06   | A     | Content languages, language detection, Unicode slugs                                                       | —                     | Done 2026-11-27 |
 | 16   | 07   | A     | Every text can be hidden; one visibility writer; text-free activity payloads                               | —                     | Done 2026-11-28 |
-| 17   | 06   | B     | The multilingual search index                                                                              | —                     | Not started     |
+| 17   | 06   | B     | The multilingual search index                                                                              | —                     | Done 2026-11-29 |
 | 18   | 06   | C     | Fair minimum lengths, database locale check, language display and filter in the web app                    | Decision 11; mock-ups | Not started     |
 | 19   | 07   | B     | Content policy draft, reports, cases, the queue API, decisions                                             | Decisions 4, 10       | Not started     |
 | 20   | 07   | C     | Notices, appeals, restrictions, bulk clean-up, statistics, external notices                                | —                     | Not started     |

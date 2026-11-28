@@ -9,7 +9,7 @@ This document explains the _shape_ and the _guarantees_.
 | --------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | **Facts**       | Things that happened or were explicitly recorded | Append-only. Only supersession/withdrawal/moderation markers may change (DB-enforced) | revisions, evaluations, stances, evidence, transitions, outcomes, activities                                      |
 | **Projections** | Current state, for querying                      | Rewritten only by the service that appends the underlying fact, same transaction      | `ideas.title/summary/language/tags/updated_at/current_revision_id`, `ideas.stage/stage_changed_at`, `idea_topics` |
-| **Derived**     | Computed from facts by an algorithm              | Disposable; rebuilt any time                                                          | `idea_metrics`                                                                                                    |
+| **Derived**     | Computed from facts by an algorithm              | Disposable; rebuilt any time                                                          | `idea_metrics`, `search_documents`                                                                                |
 | **Operational** | State needed to run the service                  | Mutable and eligible for cleanup                                                      | `sessions`, `jobs`, `job_schedules`, `rate_limits`                                                                |
 
 Mutable by nature (not history): `people` profile fields, `accounts`, `topics`, `topic_translations`, `initiatives.status`
@@ -38,8 +38,7 @@ This operational table is logged so an accepted proof remains spent through a re
 
 ### Ideas
 
-- **ideas** — identity (`id`, `slug` unique, `proposed_by`, `created_at`) + projections + `hidden_at` + generated
-  `search tsvector` (title weight A, summary weight B; GIN). Never deleted (trigger).
+- **ideas** — identity (`id`, `slug` unique, `proposed_by`, `created_at`) + current revision and stage projections + `hidden_at`. Never deleted (trigger).
 - **idea_revisions** — `number` (unique per idea), `base_revision_id`, `author_id`, `change_note`,
   `content jsonb` (`IdeaContent`: language, title, summary, sections, topics, tags), `status`
   (proposed/accepted/rejected/withdrawn), `decided_by/at`, `decision_note`. Content immutable (trigger).
@@ -55,7 +54,7 @@ The existing history guards protect these columns. Migration 0009 gives existing
 
 ### Knowledge
 
-- **claims** — `statement`, `created_by`, `hidden_at`, generated `search tsvector`. Immutable statement.
+- **claims** — `statement`, `created_by`, `hidden_at`, `language`. Immutable statement.
 - **idea_claims** — idea × claim × `role`, `depth` (1–4, only for consequence/risk; CHECK), `position`,
   `added_by/at`, `removed_at/by`. Partial unique: one current link per (idea, claim, role).
 - **sources** — `kind`, `title`, `authors`, `venue`, `published_year`, `doi` (normalised, partial unique), `url`.
@@ -97,6 +96,7 @@ The existing history guards protect these columns. Migration 0009 gives existing
   claim belongs to every idea using it), `subject_kind`, `subject_id`, `payload jsonb`. Fully append-only.
 - **content_visibility** — sparse projection keyed by subject kind, ID and field. Whole-subject entries also set the matching `hidden_at` in the same transaction. `since` retains the original timestamp on upgrade. Phase A permits a null decision ID.
 - **activity_notes** — append-only text keyed by activity ID. It preserves new standalone moderation reasons and initiative status notes and supports independent field redaction.
+- **search_documents** — one row per idea, claim, argument, source or person. The primary key is `(subject_kind, subject_id)`. `modules/search` writes the weighted language vector, folded vector, language, visibility, subject creation time and analyser version. `indexed_at` records the last change. Two GIN indexes serve text lookups. A partial index supports kind and language filters on visible rows.
 - **idea_metrics** — key/value: (`idea_id`, `metric`) PK, `value`, `sample_size`, `dispersion`, `algorithm`,
   `computed_at`, `details jsonb`. Index on (metric, value) for lens sorting. Refreshes preserve the timestamp
   of each unchanged key and remove keys the algorithm no longer produces.
@@ -184,8 +184,6 @@ select * from activities where $1 = any(idea_ids) order by occurred_at, id;
 
 - `sources` cannot be corrected (typos in titles). Needs a correction model (new source + `supersedes`, or a
   versioned metadata table).
-- Ideas have no `language` field yet (see open questions). Add it to `IdeaContent` (no migration) and a projection
-  column if filtering is needed.
 - Initiatives belong to exactly one idea. A multi-idea programme would need an `initiative_ideas` link.
 - `idea_metrics` holds only the latest algorithm's values per key. Running algorithms side by side needs either
   distinct metric keys (`rating.impact@v1`) or an `algorithm` column in the primary key. Decide in the scoring work.

@@ -1,3 +1,6 @@
+import { reconcileSearch } from "../search/indexing";
+import { Counter } from "prom-client";
+import { registry } from "../../observability/metrics";
 import { z } from "zod";
 import { mailPayload, deliverMail } from "../mail/jobs";
 import { purgeAccountTokens } from "../identity/tokens";
@@ -45,6 +48,14 @@ jobRegistry.register("rate_limits.purge", emptyPayload, async (ctx) => {
 });
 jobRegistry.register("jobs.purge", emptyPayload, async (ctx) => {
   await purgeJobs(ctx);
+});
+const searchDrift = new Counter({
+  name: "search_reconcile_drift_total",
+  help: "Sampled search documents repaired by reconciliation.",
+  registers: [registry],
+});
+jobRegistry.register("search.reconcile", emptyPayload, async (ctx) => {
+  searchDrift.inc(await reconcileSearch(ctx));
 });
 jobRegistry.register("metrics.reconcile", emptyPayload, reconcileMetrics);
 jobRegistry.register("metrics.refresh", z.strictObject({ ideaId: z.uuid() }), refreshMetricsJob);
