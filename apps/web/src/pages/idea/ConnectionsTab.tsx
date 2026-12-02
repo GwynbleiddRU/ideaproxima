@@ -1,11 +1,12 @@
+import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
-import { useMessage } from "@/locales/react";
+import { LocalizedText, useMessage } from "@/locales/react";
 import { formatList, formatNumber } from "@/lib/format";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { ArrowLeftRight, Network } from "lucide-react";
-import type { IdeaDetail, IdeaRelationView } from "@ideaproxima/contracts";
+import type { IdeaDetail, IdeaRef, IdeaRelationView } from "@ideaproxima/contracts";
 import {
   LIMITS,
   MAX_GRAPH_DEPTH,
@@ -153,11 +154,15 @@ function RelationRow({ relation, idea }: { relation: IdeaRelationView; idea: Ide
     <li className={styles.relation}>
       <div className={styles.relationMain}>
         <Link to="/ideas/$idea" params={{ idea: relation.other.slug }} className={styles.other}>
-          {relation.other.title}
+          <bdi {...contentAttrs(relation.other.language)}>{relation.other.title}</bdi>
         </Link>
         <StageBadge stage={relation.other.stage} />
       </div>
-      {relation.rationale && <p className={styles.rationale}>{relation.rationale}</p>}
+      {relation.rationale && (
+        <p lang="und" dir="auto" className={styles.rationale}>
+          {relation.rationale}
+        </p>
+      )}
       <div className={styles.relationFoot}>
         <MetaLine>
           <span>
@@ -189,14 +194,23 @@ function RelationRow({ relation, idea }: { relation: IdeaRelationView; idea: Ide
         open={assessing}
         onClose={() => setAssessing(false)}
         target={{ kind: "relation", id: relation.id }}
-        subject={t("idea.connections.sentence", {
-          from: idea.title,
-          relation: relationPhrase(relation),
-          to: relation.other.title,
-        })}
+        subject={relationSentence(idea, relationPhrase(relation), relation.other)}
         invalidate={[["idea", idea.slug, "relations"]]}
       />
     </li>
+  );
+}
+
+function relationSentence(from: IdeaRef, relation: string, to: IdeaRef) {
+  return (
+    <LocalizedText
+      id="idea.connections.sentence"
+      values={{ relation }}
+      components={{
+        0: <bdi {...contentAttrs(from.language)}>{from.title}</bdi>,
+        1: <bdi {...contentAttrs(to.language)}>{to.title}</bdi>,
+      }}
+    />
   );
 }
 
@@ -240,13 +254,7 @@ function ConnectForm({ idea, onDone }: { idea: IdeaDetail; onDone: () => void })
 
   const relation = vocabularyField("relationTypes", type, "forward", info.forward);
   const reverse = reversed && !info.symmetric;
-  const preview =
-    other &&
-    t("idea.connections.sentence", {
-      from: reverse ? other.title : idea.title,
-      relation,
-      to: reverse ? idea.title : other.title,
-    });
+  const preview = other && relationSentence(reverse ? other : idea, relation, reverse ? idea : other);
 
   return (
     <form onSubmit={submit} className={forms.form}>
@@ -271,7 +279,7 @@ function ConnectForm({ idea, onDone }: { idea: IdeaDetail; onDone: () => void })
                   onChange={() => setOtherId(i.id)}
                   required
                 />
-                <strong>{i.title}</strong>
+                <strong {...contentAttrs(i.language)}>{i.title}</strong>
                 <span>{formatList(i.topics.map((topic) => topicNames?.get(topic.slug) ?? topic.name))}</span>
               </label>
             ))}

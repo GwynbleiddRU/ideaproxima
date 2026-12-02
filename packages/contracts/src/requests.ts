@@ -6,6 +6,7 @@
 import { z } from "zod";
 import {
   canonicalLanguage,
+  weightedLength,
   ARGUMENT_STANCES,
   CAPACITIES,
   CLAIM_ROLES,
@@ -31,7 +32,18 @@ import {
 } from "@ideaproxima/domain";
 
 const id = z.uuid();
-const text = (min: number, max: number) => z.string().trim().min(min).max(max);
+const text = (min: number, max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .superRefine((value, ctx) => {
+      if (value.length <= max && weightedLength(value) < min)
+        ctx.addIssue({ code: "too_small", origin: "string", minimum: min, inclusive: true });
+    })
+    .describe(
+      `Minimum ${min} weighted characters (Han, Kana and Hangul count double). Maximum ${max} UTF-16 units.`,
+    );
 const optionalText = (max: number) => z.string().trim().max(max).optional();
 const isoDate = z.iso.date();
 
@@ -126,6 +138,15 @@ export const UpdateProfileRequest = z.object({
   affiliation: optionalText(200),
   capacities: z.array(z.enum(CAPACITIES)).max(CAPACITIES.length).optional(),
   locale: LocaleTag.nullable().optional().describe("A supported locale tag, or null to resume negotiation."),
+  contentLanguages: z
+    .array(ContentLanguage)
+    .min(1)
+    .max(32)
+    .refine((tags) => tags.join(",").length <= 2048)
+    .transform((tags) => [...new Set(tags.map((tag) => canonicalLanguage(tag)!))])
+    .nullable()
+    .optional()
+    .describe("Preferred content languages, or null to use the interface language and English."),
 });
 export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequest>;
 

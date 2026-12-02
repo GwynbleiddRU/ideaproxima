@@ -24,6 +24,15 @@ export const LIMITS = {
   password: { min: 10, max: 200 },
 } as const;
 
+const doubleWeight = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}ーｰ]/u;
+
+/** Minimum lengths count Unicode code points. Storage limits still count UTF-16 units. */
+export function weightedLength(text: string): number {
+  let length = 0;
+  for (const character of text) length += doubleWeight.test(character) ? 2 : 1;
+  return length;
+}
+
 /**
  * The content of an idea at one point in time. Stored verbatim as the JSON body of an immutable revision.
  * `topics` are topic slugs; the API resolves them to ids when projecting the current revision.
@@ -93,9 +102,9 @@ export function assertIdeaContent(c: IdeaContent): void {
   const fail = (reason: ErrorReason, params: ErrorParams) => {
     throw new DomainError("validation_failed", reason, params);
   };
-  if (c.title.length < LIMITS.ideaTitle.min || c.title.length > LIMITS.ideaTitle.max)
+  if (c.title.length > LIMITS.ideaTitle.max || weightedLength(c.title) < LIMITS.ideaTitle.min)
     fail("idea_title_length", LIMITS.ideaTitle);
-  if (c.summary.length < LIMITS.ideaSummary.min || c.summary.length > LIMITS.ideaSummary.max)
+  if (c.summary.length > LIMITS.ideaSummary.max || weightedLength(c.summary) < LIMITS.ideaSummary.min)
     fail("idea_summary_length", LIMITS.ideaSummary);
   if (c.topics.length < LIMITS.topicsPerIdea.min || c.topics.length > LIMITS.topicsPerIdea.max)
     fail("idea_topic_count", LIMITS.topicsPerIdea);

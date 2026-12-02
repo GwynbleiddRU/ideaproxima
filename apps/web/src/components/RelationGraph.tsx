@@ -1,3 +1,4 @@
+import { contentAttrs } from "@/lib/content-language";
 import { useMessage } from "@/locales/react";
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -109,6 +110,7 @@ export function RelationGraph({ graph, showEnables = true }: { graph: GraphDto; 
         {nodes.map((node) => {
           const p = position.get(node.id)!;
           const focus = node.id === graph.focusId;
+          const attrs = contentAttrs(node.language);
           return (
             <Link key={node.id} to="/ideas/$idea/connections" params={{ idea: node.slug }}>
               <g
@@ -117,10 +119,17 @@ export function RelationGraph({ graph, showEnables = true }: { graph: GraphDto; 
                 onMouseEnter={() => setHover(node.id)}
                 onMouseLeave={() => setHover(null)}
               >
-                <title>{node.title}</title>
+                <title {...attrs}>{node.title}</title>
                 <rect width={NODE_W} height={NODE_H} rx={10} />
                 {wrap(node.title).map((line, i) => (
-                  <text key={i} x={14} y={24 + i * 18} className={styles.nodeTitle}>
+                  <text
+                    {...attrs}
+                    key={i}
+                    x={attrs.dir === "rtl" ? NODE_W - 14 : 14}
+                    direction={attrs.dir === "rtl" ? "rtl" : "ltr"}
+                    y={24 + i * 18}
+                    className={styles.nodeTitle}
+                  >
                     {line}
                   </text>
                 ))}

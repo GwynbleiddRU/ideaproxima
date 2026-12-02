@@ -1611,6 +1611,7 @@ Named request and response shapes. Nested inline objects are listed with dotted 
 | `subject.id` | string (uuid) | yes |  |
 | `subject.hidden` | boolean | yes |  |
 | `subject.label` | string \| null | yes |  |
+| `subject.language` | string | no | BCP 47 content language, or und when undetermined. |
 | `note` | string | no |  |
 | `redacted` | `true` | no |  |
 | `payload` | map (string → any) | yes |  |
@@ -1630,7 +1631,7 @@ Provide exactly one of `claimId` (link an existing claim) or `statement` (state 
 | --- | --- | --- | --- |
 | `language` | string | no | BCP 47 content language, or und when undetermined. |
 | `claimId` | string (uuid) | no |  |
-| `statement` | string | no | length 10–600 |
+| `statement` | string | no | Minimum 10 weighted characters (Han, Kana and Hangul count double). Maximum 600 UTF-16 units. — length 0–600 |
 | `role` | `premise` \| `mechanism` \| `prerequisite` \| `consequence` \| `risk` | yes |  |
 | `depth` | integer | no | 1–4 |
 | `assessment` | [`ClaimAssessmentInput`](#schema-claimassessmentinput) | no |  |
@@ -1721,7 +1722,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `source` | [`SourceInput`](#schema-sourceinput) | no |  |
 | `outcomeId` | string (uuid) | no |  |
 | `stance` | `supports` \| `challenges` \| `mixed` | yes |  |
-| `summary` | string | yes | length 10–2000 |
+| `summary` | string | yes | Minimum 10 weighted characters (Han, Kana and Hangul count double). Maximum 2000 UTF-16 units. — length 0–2000 |
 | `limitations` | string | no | length 0–2000 |
 | `locator` | string | no | length 0–200 |
 
@@ -1732,6 +1733,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `person` | [`Person`](#schema-person) | yes |  |
 | `preferences` | object | yes |  |
 | `preferences.locale` | string \| null | yes (nullable) | length 0–35 |
+| `preferences.contentLanguages` | string[] \| null | yes (nullable) |  |
 | `emailVerified` | boolean | yes |  |
 | `token` | string | yes | Session token. Also set as the HttpOnly `ip_session` cookie. |
 | `expiresAt` | string (date-time) | yes |  |
@@ -1829,8 +1831,8 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `language` | string | no | BCP 47 content language, or und when undetermined. |
 | `target` | [`ArgumentTarget`](#schema-argumenttarget) | yes |  |
 | `stance` | `supports` \| `opposes` \| `qualifies` | yes |  |
-| `title` | string | yes | length 5–200 |
-| `body` | string | yes | length 20–10000 |
+| `title` | string | yes | Minimum 5 weighted characters (Han, Kana and Hangul count double). Maximum 200 UTF-16 units. — length 0–200 |
+| `body` | string | yes | Minimum 20 weighted characters (Han, Kana and Hangul count double). Maximum 10000 UTF-16 units. — length 0–10000 |
 
 ### <a id="schema-createinitiativerequest"></a>CreateInitiativeRequest
 
@@ -1838,8 +1840,8 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | --- | --- | --- | --- |
 | `language` | string | no | BCP 47 content language, or und when undetermined. |
 | `kind` | `research` \| `experiment` \| `prototype` \| `pilot` \| `deployment` \| `policy` \| `funding` \| `other` | yes |  |
-| `title` | string | yes | length 5–200 |
-| `description` | string | yes | length 20–10000 |
+| `title` | string | yes | Minimum 5 weighted characters (Han, Kana and Hangul count double). Maximum 200 UTF-16 units. — length 0–200 |
+| `description` | string | yes | Minimum 20 weighted characters (Han, Kana and Hangul count double). Maximum 10000 UTF-16 units. — length 0–10000 |
 | `organization` | string | no | length 0–200 |
 | `url` | string (uri) | no | length 0–2000 |
 | `status` | `planned` \| `active` \| `completed` \| `discontinued` | no | default `"planned"` |
@@ -1850,7 +1852,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `name` | string | yes | length 2–80 |
+| `name` | string | yes | Minimum 2 weighted characters (Han, Kana and Hangul count double). Maximum 80 UTF-16 units. — length 0–80 |
 | `description` | string | no | length 0–1000 |
 | `parentSlug` | string | no | length 0–80 |
 | `slug` | string | no |  |
@@ -2031,8 +2033,8 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `language` | string | no | BCP 47 content language, or und when undetermined. |
-| `title` | string | yes | length 5–160 |
-| `summary` | string | yes | length 20–600 |
+| `title` | string | yes | Minimum 5 weighted characters (Han, Kana and Hangul count double). Maximum 160 UTF-16 units. — length 0–160 |
+| `summary` | string | yes | Minimum 20 weighted characters (Han, Kana and Hangul count double). Maximum 600 UTF-16 units. — length 0–600 |
 | `sections` | map (overview \| motivation \| mechanism \| prerequisites \| uncertainties \| challenges \| consequences \| origins → string) | no | default `{}` |
 | `topics` | string[] | yes | 1–4 items |
 | `tags` | string[] | no | 0–12 items; default `[]` |
@@ -2196,6 +2198,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `emailVerified` | boolean | yes |  |
 | `preferences` | object | yes |  |
 | `preferences.locale` | string \| null | yes (nullable) | length 0–35 |
+| `preferences.contentLanguages` | string[] \| null | yes (nullable) |  |
 | `trustTier` | `anonymous` \| `restricted` \| `new` \| `member` \| `established` \| `staff` | yes |  |
 | `trustNextStep` | `verify_email` \| `wait_72_hours` \| `establish_history` \| null | yes (nullable) |  |
 | `termsAcceptanceRequired` | boolean | yes |  |
@@ -2210,7 +2213,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `target.id` | string (uuid) | yes |  |
 | `target.field` | string | no | length 1–64 |
 | `action` | `hide` \| `restore` | yes |  |
-| `reason` | string | yes | length 3–4000 |
+| `reason` | string | yes | Minimum 3 weighted characters (Han, Kana and Hangul count double). Maximum 4000 UTF-16 units. — length 0–4000 |
 
 ### <a id="schema-moderationresult"></a>ModerationResult
 
@@ -2258,7 +2261,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `reason` | string | yes | length 3–4000 |
+| `reason` | string | yes | Minimum 3 weighted characters (Han, Kana and Hangul count double). Maximum 4000 UTF-16 units. — length 0–4000 |
 
 ### <a id="schema-personref"></a>PersonRef
 
@@ -2275,7 +2278,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | --- | --- | --- | --- |
 | `language` | string | no | BCP 47 content language, or und when undetermined. |
 | `kind` | `comment` \| `question` \| `suggestion` | no | default `"comment"` |
-| `body` | string | yes | length 2–10000 |
+| `body` | string | yes | Minimum 2 weighted characters (Han, Kana and Hangul count double). Maximum 10000 UTF-16 units. — length 0–10000 |
 | `parentId` | string (uuid) | no |  |
 | `anchor` | object | no |  |
 | `anchor.kind` | `claim` \| `evidence` \| `argument` | yes |  |
@@ -2309,8 +2312,8 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `language` | string | no | BCP 47 content language, or und when undetermined. |
-| `title` | string | yes | length 5–160 |
-| `summary` | string | yes | length 20–600 |
+| `title` | string | yes | Minimum 5 weighted characters (Han, Kana and Hangul count double). Maximum 160 UTF-16 units. — length 0–160 |
+| `summary` | string | yes | Minimum 20 weighted characters (Han, Kana and Hangul count double). Maximum 600 UTF-16 units. — length 0–600 |
 | `sections` | map (overview \| motivation \| mechanism \| prerequisites \| uncertainties \| challenges \| consequences \| origins → string) | no | default `{}` |
 | `topics` | string[] | yes | 1–4 items |
 | `tags` | string[] | no | 0–12 items; default `[]` |
@@ -2355,7 +2358,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | --- | --- | --- | --- |
 | `language` | string | no | BCP 47 content language, or und when undetermined. |
 | `result` | `succeeded` \| `partially_succeeded` \| `failed` \| `inconclusive` | yes |  |
-| `summary` | string | yes | length 20–10000 |
+| `summary` | string | yes | Minimum 20 weighted characters (Han, Kana and Hangul count double). Maximum 10000 UTF-16 units. — length 0–10000 |
 | `lessons` | string | no | length 0–10000 |
 | `sourceId` | string (uuid) | no |  |
 
@@ -2376,7 +2379,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `challenge.expiresAt` | string (date-time) | yes |  |
 | `challenge.number` | integer | yes | 0–∞ |
 | `handle` | string | yes | length 3–32 |
-| `displayName` | string | yes | length 2–80 |
+| `displayName` | string | yes | Minimum 2 weighted characters (Han, Kana and Hangul count double). Maximum 80 UTF-16 units. — length 0–80 |
 | `email` | string (email) | yes |  |
 | `password` | string | yes | length 10–200 |
 | `locale` | string | no | A supported locale tag from GET /v1/locales. — length 0–35 |
@@ -2560,7 +2563,7 @@ Type: object
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `kind` | `peer_reviewed_article` \| `preprint` \| `book` \| `report` \| `dataset` \| `patent` \| `standard` \| `thesis` \| `web_page` \| `news` \| `expert_statement` \| `other` | yes |  |
-| `title` | string | yes | length 3–500 |
+| `title` | string | yes | Minimum 3 weighted characters (Han, Kana and Hangul count double). Maximum 500 UTF-16 units. — length 0–500 |
 | `authors` | string | no | length 0–1000 |
 | `venue` | string | no | length 0–300 |
 | `year` | integer | no | 1000–2200 |
@@ -2593,7 +2596,7 @@ Type: object
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `to` | `imagined` \| `developed` \| `examined` \| `tested` \| `implemented` \| `learned_from` | yes |  |
-| `rationale` | string | yes | length 1–4000 |
+| `rationale` | string | yes | Minimum 1 weighted characters (Han, Kana and Hangul count double). Maximum 4000 UTF-16 units. — length 0–4000 |
 | `initiativeId` | string (uuid) | no |  |
 
 ### <a id="schema-stances"></a>Stances
@@ -2635,7 +2638,7 @@ Type: object
 | --- | --- | --- | --- |
 | `baseRevisionId` | string (uuid) | yes |  |
 | `content` | [`IdeaContentInput`](#schema-ideacontentinput) | yes |  |
-| `changeNote` | string | yes | length 3–500 |
+| `changeNote` | string | yes | Minimum 3 weighted characters (Han, Kana and Hangul count double). Maximum 500 UTF-16 units. — length 0–500 |
 | `intent` | `auto` \| `publish` \| `propose` | no | default `"auto"` |
 
 ### <a id="schema-topic"></a>Topic
@@ -2683,8 +2686,8 @@ Type: object
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `name` | string | yes | length 1–80 |
-| `description` | string | yes | length 0–500 |
+| `name` | string | yes | Minimum 1 weighted characters (Han, Kana and Hangul count double). Maximum 80 UTF-16 units. — length 0–80 |
+| `description` | string | yes | Minimum 0 weighted characters (Han, Kana and Hangul count double). Maximum 500 UTF-16 units. — length 0–500 |
 
 ### <a id="schema-updateinitiativestatusrequest"></a>UpdateInitiativeStatusRequest
 
@@ -2698,11 +2701,12 @@ Type: object
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `displayName` | string | no | length 2–80 |
+| `displayName` | string | no | Minimum 2 weighted characters (Han, Kana and Hangul count double). Maximum 80 UTF-16 units. — length 0–80 |
 | `bio` | string | no | length 0–2000 |
 | `affiliation` | string | no | length 0–200 |
 | `capacities` | `research` \| `engineering` \| `funding` \| `entrepreneurship` \| `policy` \| `organizing` \| `communication`[] | no | 0–7 items |
 | `locale` | string \| null | no | A supported locale tag, or null to resume negotiation. — length 0–35 |
+| `contentLanguages` | string[] \| null | no | Preferred content languages, or null to use the interface language and English. — 1–32 items |
 
 ### <a id="schema-validationissue"></a>ValidationIssue
 
@@ -2832,5 +2836,5 @@ Type: object
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `reason` | string | yes | length 3–4000 |
+| `reason` | string | yes | Minimum 3 weighted characters (Han, Kana and Hangul count double). Maximum 4000 UTF-16 units. — length 0–4000 |
 

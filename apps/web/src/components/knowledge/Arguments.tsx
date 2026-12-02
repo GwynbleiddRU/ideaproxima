@@ -1,3 +1,4 @@
+import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
 import { useMessage } from "@/locales/react";
 import { useQuery } from "@tanstack/react-query";
@@ -86,8 +87,12 @@ export function ArgumentCard({
         {withdrawn && <Badge tone="danger">{t("common.withdrawn")}</Badge>}
         {argument.hidden && <Badge tone="warning">{t("common.hidden")}</Badge>}
       </header>
-      <h3 className={styles.argumentTitle}>{argument.title}</h3>
-      <p className={styles.argumentBody}>{argument.body}</p>
+      <h3 {...contentAttrs(argument.language)} className={styles.argumentTitle}>
+        {argument.title}
+      </h3>
+      <p {...contentAttrs(argument.language)} className={styles.argumentBody}>
+        {argument.body}
+      </p>
       {argument.derived.strength && (
         <div className={styles.argumentMeter}>
           <RatingMeter dimension="strength" summary={argument.derived.strength} size="sm" />
@@ -150,7 +155,7 @@ export function ArgumentCard({
         open={dialog === "assess"}
         onClose={() => setDialog(null)}
         target={{ kind: "argument", id: argument.id }}
-        subject={argument.title}
+        subject={<bdi {...contentAttrs(argument.language)}>{argument.title}</bdi>}
         invalidate={invalidate}
       />
       <ReasonDialog
@@ -250,7 +255,6 @@ export function ArgumentComposer({
             className={control}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            minLength={LIMITS.argumentTitle.min}
             maxLength={LIMITS.argumentTitle.max}
             required
           />
@@ -263,7 +267,6 @@ export function ArgumentComposer({
             className={control}
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            minLength={LIMITS.argumentBody.min}
             maxLength={LIMITS.argumentBody.max}
             required
             rows={compact ? 3 : 5}

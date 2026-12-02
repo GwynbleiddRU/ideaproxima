@@ -58,7 +58,6 @@ export function ReasonDialog({
               className={control}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              minLength={3}
               maxLength={LIMITS.rationale.max}
               required
               rows={3}

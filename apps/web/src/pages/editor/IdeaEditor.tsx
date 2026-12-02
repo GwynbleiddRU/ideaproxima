@@ -1,6 +1,8 @@
 import { formatNumber } from "@/lib/format";
 import { vocabularyField } from "@/lib/vocabulary";
 import { LocalizedText, useMessage } from "@/locales/react";
+import { Declaration } from "./Declaration";
+import { contentAttrs } from "@/lib/content-language";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { Check, ChevronDown, CircleCheck, CircleDashed, X } from "lucide-react";
@@ -9,6 +11,7 @@ import {
   IDEA_SECTIONS,
   LIMITS,
   normalizeTag,
+  weightedLength,
   type IdeaSectionKey,
 } from "@ideaproxima/domain";
 import { useTopicsQueryOptions } from "@/api/catalog";
@@ -22,6 +25,7 @@ import { FormError } from "@/ui/Feedback";
 import styles from "./IdeaEditor.module.scss";
 
 export interface IdeaDraft {
+  language: string;
   title: string;
   summary: string;
   sections: Partial<Record<IdeaSectionKey, string>>;
@@ -29,7 +33,14 @@ export interface IdeaDraft {
   tags: string[];
 }
 
-export const emptyDraft: IdeaDraft = { title: "", summary: "", sections: {}, topics: [], tags: [] };
+export const emptyDraft: IdeaDraft = {
+  language: "und",
+  title: "",
+  summary: "",
+  sections: {},
+  topics: [],
+  tags: [],
+};
 
 /**
  * The idea editor, shared by "propose" and "edit". Progressive and forgiving: only a title, a summary and a
@@ -58,7 +69,7 @@ export function IdeaEditor({
   onSubmit: (draft: IdeaDraft) => void;
 }) {
   const t = useMessage();
-  const [draft, setDraft] = useState<IdeaDraft>(() => restore(draftKey) ?? initial);
+  const [draft, setDraft] = useState<IdeaDraft>(() => restore(draftKey, initial) ?? initial);
   const topics = useQuery(useTopicsQueryOptions());
   const [tagInput, setTagInput] = useState("");
   const [openSections, setOpenSections] = useState<Set<IdeaSectionKey>>(
@@ -110,12 +121,12 @@ export function IdeaEditor({
     {
       label: "editor.aTitle" as const,
       missing: "editor.requirement.aTitle" as const,
-      done: draft.title.trim().length >= LIMITS.ideaTitle.min,
+      done: weightedLength(draft.title.trim()) >= LIMITS.ideaTitle.min,
     },
     {
       label: "editor.aShortSummary" as const,
       missing: "editor.requirement.aShortSummary" as const,
-      done: draft.summary.trim().length >= LIMITS.ideaSummary.min,
+      done: weightedLength(draft.summary.trim()) >= LIMITS.ideaSummary.min,
     },
     {
       label: "editor.atLeastOneTopic" as const,
@@ -147,9 +158,9 @@ export function IdeaEditor({
                 {...p}
                 className={controlLarge}
                 value={draft.title}
+                {...contentAttrs(draft.language)}
                 onChange={(e) => patch({ title: e.target.value })}
                 placeholder={t("editor.nameTheIdea")}
-                minLength={LIMITS.ideaTitle.min}
                 maxLength={LIMITS.ideaTitle.max}
                 required
               />
@@ -166,14 +177,19 @@ export function IdeaEditor({
                 {...p}
                 className={control}
                 value={draft.summary}
+                {...contentAttrs(draft.language)}
                 onChange={(e) => patch({ summary: e.target.value })}
-                minLength={LIMITS.ideaSummary.min}
                 maxLength={LIMITS.ideaSummary.max}
                 required
                 rows={3}
               />
             )}
           </Field>
+          <Declaration
+            language={draft.language}
+            sample={(draft.title + " " + draft.summary).trim()}
+            onChange={(language) => patch({ language })}
+          />
         </section>
 
         <section className={styles.step}>
@@ -356,10 +372,16 @@ function PreviewCard({ draft, topicNames }: { draft: IdeaDraft; topicNames: Map<
         </span>
         <StageBadge stage="imagined" />
       </div>
-      <p className={cx(styles.previewTitle, !draft.title.trim() && styles.placeholder)}>
+      <p
+        {...(draft.title.trim() && contentAttrs(draft.language))}
+        className={cx(styles.previewTitle, !draft.title.trim() && styles.placeholder)}
+      >
         {draft.title.trim() || t("editor.yourTitle")}
       </p>
-      <p className={cx(styles.previewSummary, !draft.summary.trim() && styles.placeholder)}>
+      <p
+        {...(draft.summary.trim() && contentAttrs(draft.language))}
+        className={cx(styles.previewSummary, !draft.summary.trim() && styles.placeholder)}
+      >
         {draft.summary.trim() || t("editor.previewSummary")}
       </p>
     </div>
@@ -377,14 +399,14 @@ function fieldErrors(error: unknown): Record<string, string> {
   );
 }
 
-function restore(key: string | undefined): IdeaDraft | null {
+function restore(key: string | undefined, initial: IdeaDraft): IdeaDraft | null {
   if (!key) return null;
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<IdeaDraft>;
     return {
-      ...emptyDraft,
+      ...initial,
       ...parsed,
       sections: { ...parsed.sections },
       topics: parsed.topics ?? [],

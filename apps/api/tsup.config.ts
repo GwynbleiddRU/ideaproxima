@@ -21,4 +21,5 @@ export default defineConfig({
   clean: true,
   sourcemap: true,
   noExternal: [/^@ideaproxima\//],
+  external: ["tinyld"], // Runtime dependency of the shared content-language detector.
 });

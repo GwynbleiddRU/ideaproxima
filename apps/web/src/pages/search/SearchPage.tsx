@@ -1,3 +1,4 @@
+import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
 import { LocalizedText, useMessage } from "@/locales/react";
 import { useQuery } from "@tanstack/react-query";
@@ -187,7 +188,12 @@ function Results({
                   <span className={styles.resultIcon} aria-hidden>
                     <FileText />
                   </span>
-                  <Link to="/claims/$claim" params={{ claim: c.id }} className={styles.resultTitle}>
+                  <Link
+                    {...contentAttrs(c.language)}
+                    to="/claims/$claim"
+                    params={{ claim: c.id }}
+                    className={styles.resultTitle}
+                  >
                     {highlight(c.statement, q)}
                   </Link>
                   <span className={styles.resultMeta}>
@@ -211,7 +217,13 @@ function Results({
                   <span className={styles.resultIcon} aria-hidden>
                     <BookOpen />
                   </span>
-                  <Link to="/sources/$source" params={{ source: s.id }} className={styles.resultTitle}>
+                  <Link
+                    lang="und"
+                    dir="auto"
+                    to="/sources/$source"
+                    params={{ source: s.id }}
+                    className={styles.resultTitle}
+                  >
                     {highlight(s.title, q)}
                   </Link>
                   <span className={styles.resultMeta}>
@@ -238,7 +250,13 @@ function Results({
               {data.people.map((p) => (
                 <li key={p.id} className={styles.result}>
                   <Avatar name={p.displayName} seed={p.handle} size={36} />
-                  <Link to="/people/$handle" params={{ handle: p.handle }} className={styles.resultTitle}>
+                  <Link
+                    lang="und"
+                    dir="auto"
+                    to="/people/$handle"
+                    params={{ handle: p.handle }}
+                    className={styles.resultTitle}
+                  >
                     {highlight(p.displayName, q)}
                   </Link>
                   <span className={styles.resultMeta}>@{p.handle}</span>

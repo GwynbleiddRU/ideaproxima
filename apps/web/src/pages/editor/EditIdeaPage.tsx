@@ -1,3 +1,4 @@
+import { contentAttrs } from "@/lib/content-language";
 import { LocalizedText, useMessage } from "@/locales/react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
@@ -33,6 +34,7 @@ export function EditIdeaPage() {
   const conflict = isApiError(submit.error, 409);
 
   const initial: IdeaDraft = {
+    language: idea.language,
     title: idea.title,
     summary: idea.summary,
     sections: { ...idea.sections },
@@ -61,7 +63,7 @@ export function EditIdeaPage() {
       <title>{t("common.pageTitle", { title: t("editor.edit.title", { idea: idea.title }) })}</title>
       <PageHeader
         eyebrow={publishes ? t("editor.edit.edit") : t("editor.edit.suggestAnEdit")}
-        title={idea.title}
+        title={<bdi {...contentAttrs(idea.language)}>{idea.title}</bdi>}
         lede={publishes ? t("editor.edit.publishLede") : t("editor.edit.proposalLede")}
       />
       {conflict && (
@@ -114,7 +116,6 @@ export function EditIdeaPage() {
                 className={control}
                 value={changeNote}
                 onChange={(e) => setChangeNote(e.target.value)}
-                minLength={3}
                 maxLength={LIMITS.changeNote.max}
                 required
                 rows={3}

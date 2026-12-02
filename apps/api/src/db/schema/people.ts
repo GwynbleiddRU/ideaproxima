@@ -72,6 +72,7 @@ export const accounts = pgTable(
     confirmedMinimumAge: integer("confirmed_minimum_age"),
     ageConfirmedAt: tstz("age_confirmed_at"),
     locale: text("locale"),
+    contentLanguages: text("content_languages").array(),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("accounts_email_key").on(t.email)],

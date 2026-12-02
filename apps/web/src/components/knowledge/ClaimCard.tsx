@@ -1,3 +1,4 @@
+import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
 import { LocalizedText, useMessage } from "@/locales/react";
 import { useQuery } from "@tanstack/react-query";
@@ -82,7 +83,7 @@ export function ClaimCard({
         )}
         {claim.hidden && <Badge tone="warning">{t("common.hidden")}</Badge>}
       </header>
-      <p className={styles.claimStatement} dir="auto">
+      <p className={styles.claimStatement} {...contentAttrs(claim.language)}>
         {claim.statement}
       </p>
       <div className={styles.claimMeters}>
@@ -157,6 +158,7 @@ export function ClaimCard({
         }}
         claimId={claim.id}
         claimStatement={claim.statement}
+        claimLanguage={claim.language}
         ideaSlug={ideaSlug}
       />
       <EvaluateDialog

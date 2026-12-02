@@ -67,6 +67,9 @@
 }
 
 .meta {
+  margin-block-start: var(--space-3);
+  padding-block: var(--space-3);
+  border-block: 1px solid var(--border);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -79,6 +82,40 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.4rem;
+  }
+}
+
+.share {
+  margin-inline-start: auto;
+  button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    background: var(--bg-raised);
+    color: var(--fg-muted);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  button:hover,
+  button:focus-visible,
+  button[data-copied] {
+    color: var(--primary);
+    background: var(--primary-soft);
+    border-color: var(--primary);
+  }
+  svg {
+    width: 19px;
+    height: 19px;
+  }
+}
+.copyStatus {
+  color: var(--primary);
+  font-size: var(--text-xs);
+  @include down(sm) {
+    @include visually-hidden;
   }
 }
 

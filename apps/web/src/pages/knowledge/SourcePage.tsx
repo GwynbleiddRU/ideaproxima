@@ -32,14 +32,18 @@ export function SourcePage() {
           </Badge>
           <Badge tone="primary">{t("sourcePage.citationCount", { count: source.citedBy })}</Badge>
         </div>
-        <h1 className={styles.statement}>{source.title}</h1>
+        <h1 lang="und" dir="auto" className={styles.statement}>
+          {source.title}
+        </h1>
         <dl className={styles.details}>
           {details
             .filter(([, v]) => v)
             .map(([label, value]) => (
               <div key={label}>
                 <dt>{label}</dt>
-                <dd>{value}</dd>
+                <dd lang="und" dir="auto">
+                  {value}
+                </dd>
               </div>
             ))}
           {source.doi && (

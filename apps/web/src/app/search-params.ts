@@ -21,6 +21,7 @@ const oneOf = <T extends string>(v: unknown, values: readonly T[]): T | undefine
   typeof v === "string" && (values as readonly string[]).includes(v) ? (v as T) : undefined;
 
 export interface ExploreSearch {
+  languages?: "all";
   lens?: LensKey;
   topic?: string;
   stage?: IdeaStage;
@@ -29,6 +30,7 @@ export interface ExploreSearch {
 }
 
 export const parseExploreSearch = (s: Raw): ExploreSearch => ({
+  languages: s.languages === "all" ? "all" : undefined,
   lens: isLensKey(s.lens) ? s.lens : undefined,
   topic: text(s.topic, 80),
   stage: oneOf(s.stage, IDEA_STAGES),
@@ -37,9 +39,13 @@ export const parseExploreSearch = (s: Raw): ExploreSearch => ({
 });
 
 export interface TopicSearch {
+  languages?: "all";
   lens?: LensKey;
 }
-export const parseTopicSearch = (s: Raw): TopicSearch => ({ lens: isLensKey(s.lens) ? s.lens : undefined });
+export const parseTopicSearch = (s: Raw): TopicSearch => ({
+  languages: s.languages === "all" ? "all" : undefined,
+  lens: isLensKey(s.lens) ? s.lens : undefined,
+});
 
 export interface QuerySearch {
   q?: string;

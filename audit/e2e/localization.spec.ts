@@ -25,7 +25,8 @@ test("an anonymous reader can switch language on a canonical idea URL", async ({
   await expect(picker).toHaveCount(0, { timeout: 5000 });
   await expect(page).toHaveURL(new RegExp(`${ideaPath}$`));
   const heading = page.getByRole("heading", { name: IDEA.title, exact: true });
-  await expect(heading).toHaveAttribute("dir", "auto");
+  await expect(heading).toHaveAttribute("lang", "en");
+  await expect(heading).toHaveAttribute("dir", "ltr");
   expect(await heading.evaluate((el) => getComputedStyle(el).direction)).toBe("ltr");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
@@ -39,6 +40,73 @@ test("an anonymous reader can switch language on a canonical idea URL", async ({
   await expect(page).toHaveURL(/\?hl=ja$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
   expect(errors).toEqual([]);
+});
+
+test("publishes at the weighted minimum, filters by saved languages and copies a stable idea link", async ({
+  page,
+  context,
+}) => {
+  const handle = "reader-" + Date.now().toString(36);
+  const registered = await page.request.post("/v1/auth/register", {
+    data: {
+      displayName: "Language Reader",
+      handle,
+      email: handle + "@example.test",
+      password: "reading-languages",
+      confirmAge: true,
+    },
+  });
+  expect(registered.ok()).toBe(true);
+  await page.setViewportSize({ width: 375, height: 850 });
+  await page.goto("/new");
+  await page.getByLabel("What possibility do you want humanity to remember?").fill("雨水池");
+  const summary = page.getByLabel("In two or three sentences");
+  await summary.fill("地域の工場から出る余熱を利用して、冬の温室を暖めます。");
+  await page.getByRole("button", { name: "Use Japanese", exact: true }).click();
+  await expect(page.getByLabel("Language of this idea")).toHaveValue("ja");
+  await page.getByRole("group", { name: "Topics" }).getByRole("button", { name: "Energy" }).click();
+  const publish = page.getByRole("button", { name: "Add to the archive" });
+  await summary.fill("雨水".repeat(4) + "池");
+  await expect(publish).toBeDisabled();
+  await summary.fill("雨水".repeat(5));
+  await publish.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAttribute("lang", "ja");
+  const canonical = page.url();
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+    origin: new URL(canonical).origin,
+  });
+  await page.getByRole("button", { name: "Copy short link" }).click();
+  await expect(page.getByText("Link copied", { exact: true })).toBeAttached();
+  const shortLink = await page.evaluate(() => navigator.clipboard.readText());
+  expect(new URL(shortLink).pathname).toMatch(/^\/ideas\/[a-f0-9-]{36}$/);
+  await page.goto(shortLink);
+  await expect(page).toHaveURL(canonical);
+  const body = "GPS يساعد في تحديد مواقع تجميع المياه";
+  const comment = await page.request.post("/v1" + new URL(shortLink).pathname + "/comments", {
+    data: { body, language: "ar" },
+  });
+  expect(comment.ok()).toBe(true);
+  await page.goto(canonical + "/discussion");
+  await expect(page.getByText(body, { exact: true })).toHaveAttribute("lang", "ar");
+  await expect(page.getByText(body, { exact: true })).toHaveCSS("direction", "rtl");
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  await page.goto("/explore");
+  const idea = page.getByRole("heading", { name: "雨水池", exact: true });
+  await expect(page.getByRole("heading", { name: IDEA.title, exact: true })).toBeVisible();
+  await expect(idea).toHaveCount(0);
+  await page.getByText("All languages", { exact: true }).click();
+  await expect(idea).toBeVisible();
+  await expect(idea.locator("..").getByText("Japanese", { exact: true })).toBeVisible();
+  await page.goto("/account");
+  await page.getByRole("checkbox", { name: "日本語" }).check();
+  await page.getByRole("checkbox", { name: "English" }).uncheck();
+  await page.getByRole("button", { name: "Save languages" }).click();
+  await expect
+    .poll(async () => (await (await page.request.get("/v1/me")).json()).preferences.contentLanguages)
+    .toEqual(["ja"]);
+  await page.goto("/explore");
+  await expect(idea).toBeVisible();
+  await expect(page.getByRole("heading", { name: IDEA.title, exact: true })).toHaveCount(0);
 });
 
 test("the account picker saves its preference and an explicit URL overrides it", async ({ page }) => {

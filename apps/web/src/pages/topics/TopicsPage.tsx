@@ -1,3 +1,4 @@
+import { contentAttrs } from "@/lib/content-language";
 import { useMessage } from "@/locales/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -81,6 +82,7 @@ export function TopicsPage() {
                         key={idea.id}
                         to="/ideas/$idea"
                         params={{ idea: idea.slug }}
+                        {...contentAttrs(idea.language)}
                         className={styles.latestIdea}
                       >
                         {idea.title}
@@ -146,7 +148,6 @@ function CreateTopicDialog({
               className={control}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              minLength={2}
               maxLength={80}
               required
             />

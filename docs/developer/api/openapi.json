@@ -5296,6 +5296,10 @@
                   "string",
                   "null"
                 ]
+              },
+              "language": {
+                "type": "string",
+                "description": "BCP 47 content language, or und when undetermined."
               }
             },
             "required": [
@@ -5368,8 +5372,8 @@
           },
           "statement": {
             "type": "string",
-            "minLength": 10,
-            "maxLength": 600
+            "maxLength": 600,
+            "description": "Minimum 10 weighted characters (Han, Kana and Hangul count double). Maximum 600 UTF-16 units."
           },
           "role": {
             "type": "string",
@@ -5756,8 +5760,8 @@
           },
           "summary": {
             "type": "string",
-            "minLength": 10,
-            "maxLength": 2000
+            "maxLength": 2000,
+            "description": "Minimum 10 weighted characters (Han, Kana and Hangul count double). Maximum 2000 UTF-16 units."
           },
           "limitations": {
             "type": "string",
@@ -5794,10 +5798,25 @@
                     "type": "null"
                   }
                 ]
+              },
+              "contentLanguages": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "description": "BCP 47 content language, or und when undetermined."
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
-              "locale"
+              "locale",
+              "contentLanguages"
             ],
             "additionalProperties": false
           },
@@ -6296,13 +6315,13 @@
           },
           "title": {
             "type": "string",
-            "minLength": 5,
-            "maxLength": 200
+            "maxLength": 200,
+            "description": "Minimum 5 weighted characters (Han, Kana and Hangul count double). Maximum 200 UTF-16 units."
           },
           "body": {
             "type": "string",
-            "minLength": 20,
-            "maxLength": 10000
+            "maxLength": 10000,
+            "description": "Minimum 20 weighted characters (Han, Kana and Hangul count double). Maximum 10000 UTF-16 units."
           }
         },
         "required": [
@@ -6334,13 +6353,13 @@
           },
           "title": {
             "type": "string",
-            "minLength": 5,
-            "maxLength": 200
+            "maxLength": 200,
+            "description": "Minimum 5 weighted characters (Han, Kana and Hangul count double). Maximum 200 UTF-16 units."
           },
           "description": {
             "type": "string",
-            "minLength": 20,
-            "maxLength": 10000
+            "maxLength": 10000,
+            "description": "Minimum 20 weighted characters (Han, Kana and Hangul count double). Maximum 10000 UTF-16 units."
           },
           "organization": {
             "type": "string",
@@ -6381,8 +6400,8 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 2,
-            "maxLength": 80
+            "maxLength": 80,
+            "description": "Minimum 2 weighted characters (Han, Kana and Hangul count double). Maximum 80 UTF-16 units."
           },
           "description": {
             "type": "string",
@@ -7204,13 +7223,13 @@
           },
           "title": {
             "type": "string",
-            "minLength": 5,
-            "maxLength": 160
+            "maxLength": 160,
+            "description": "Minimum 5 weighted characters (Han, Kana and Hangul count double). Maximum 160 UTF-16 units."
           },
           "summary": {
             "type": "string",
-            "minLength": 20,
-            "maxLength": 600
+            "maxLength": 600,
+            "description": "Minimum 20 weighted characters (Han, Kana and Hangul count double). Maximum 600 UTF-16 units."
           },
           "sections": {
             "default": {},
@@ -8022,10 +8041,25 @@
                     "type": "null"
                   }
                 ]
+              },
+              "contentLanguages": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "description": "BCP 47 content language, or und when undetermined."
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
-              "locale"
+              "locale",
+              "contentLanguages"
             ],
             "additionalProperties": false
           },
@@ -8128,8 +8162,8 @@
           },
           "reason": {
             "type": "string",
-            "minLength": 3,
-            "maxLength": 4000
+            "maxLength": 4000,
+            "description": "Minimum 3 weighted characters (Han, Kana and Hangul count double). Maximum 4000 UTF-16 units."
           }
         },
         "required": [
@@ -8301,8 +8335,8 @@
         "properties": {
           "reason": {
             "type": "string",
-            "minLength": 3,
-            "maxLength": 4000
+            "maxLength": 4000,
+            "description": "Minimum 3 weighted characters (Han, Kana and Hangul count double). Maximum 4000 UTF-16 units."
           }
         },
         "required": [
@@ -8352,8 +8386,8 @@
           },
           "body": {
             "type": "string",
-            "minLength": 2,
-            "maxLength": 10000
+            "maxLength": 10000,
+            "description": "Minimum 2 weighted characters (Han, Kana and Hangul count double). Maximum 10000 UTF-16 units."
           },
           "parentId": {
             "type": "string",
@@ -8509,13 +8543,13 @@
           },
           "title": {
             "type": "string",
-            "minLength": 5,
-            "maxLength": 160
+            "maxLength": 160,
+            "description": "Minimum 5 weighted characters (Han, Kana and Hangul count double). Maximum 160 UTF-16 units."
           },
           "summary": {
             "type": "string",
-            "minLength": 20,
-            "maxLength": 600
+            "maxLength": 600,
+            "description": "Minimum 20 weighted characters (Han, Kana and Hangul count double). Maximum 600 UTF-16 units."
           },
           "sections": {
             "default": {},
@@ -8731,8 +8765,8 @@
           },
           "summary": {
             "type": "string",
-            "minLength": 20,
-            "maxLength": 10000
+            "maxLength": 10000,
+            "description": "Minimum 20 weighted characters (Han, Kana and Hangul count double). Maximum 10000 UTF-16 units."
           },
           "lessons": {
             "type": "string",
@@ -8825,8 +8859,8 @@
           },
           "displayName": {
             "type": "string",
-            "minLength": 2,
-            "maxLength": 80
+            "maxLength": 80,
+            "description": "Minimum 2 weighted characters (Han, Kana and Hangul count double). Maximum 80 UTF-16 units."
           },
           "email": {
             "type": "string",
@@ -9637,8 +9671,8 @@
           },
           "title": {
             "type": "string",
-            "minLength": 3,
-            "maxLength": 500
+            "maxLength": 500,
+            "description": "Minimum 3 weighted characters (Han, Kana and Hangul count double). Maximum 500 UTF-16 units."
           },
           "authors": {
             "type": "string",
@@ -9785,8 +9819,8 @@
           },
           "rationale": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 4000
+            "maxLength": 4000,
+            "description": "Minimum 1 weighted characters (Han, Kana and Hangul count double). Maximum 4000 UTF-16 units."
           },
           "initiativeId": {
             "type": "string",
@@ -9931,8 +9965,8 @@
           },
           "changeNote": {
             "type": "string",
-            "minLength": 3,
-            "maxLength": 500
+            "maxLength": 500,
+            "description": "Minimum 3 weighted characters (Han, Kana and Hangul count double). Maximum 500 UTF-16 units."
           },
           "intent": {
             "default": "auto",
@@ -10105,13 +10139,13 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 80
+            "maxLength": 80,
+            "description": "Minimum 1 weighted characters (Han, Kana and Hangul count double). Maximum 80 UTF-16 units."
           },
           "description": {
             "type": "string",
-            "minLength": 0,
-            "maxLength": 500
+            "maxLength": 500,
+            "description": "Minimum 0 weighted characters (Han, Kana and Hangul count double). Maximum 500 UTF-16 units."
           }
         },
         "required": [
@@ -10149,8 +10183,8 @@
         "properties": {
           "displayName": {
             "type": "string",
-            "minLength": 2,
-            "maxLength": 80
+            "maxLength": 80,
+            "description": "Minimum 2 weighted characters (Han, Kana and Hangul count double). Maximum 80 UTF-16 units."
           },
           "bio": {
             "type": "string",
@@ -10183,6 +10217,23 @@
                 "type": "string",
                 "maxLength": 35,
                 "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contentLanguages": {
+            "description": "Preferred content languages, or null to use the interface language and English.",
+            "anyOf": [
+              {
+                "minItems": 1,
+                "maxItems": 32,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "BCP 47 content language, or und when undetermined."
+                }
               },
               {
                 "type": "null"
@@ -10918,8 +10969,8 @@
         "properties": {
           "reason": {
             "type": "string",
-            "minLength": 3,
-            "maxLength": 4000
+            "maxLength": 4000,
+            "description": "Minimum 3 weighted characters (Han, Kana and Hangul count double). Maximum 4000 UTF-16 units."
           }
         },
         "required": [

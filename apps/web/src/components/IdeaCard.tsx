@@ -12,6 +12,8 @@ import { RatingMeter } from "./Ratings";
 import { StageBadge } from "./Stage";
 import { PersonLink, TimeAgo, TopicLinks } from "./meta";
 import styles from "./IdeaCard.module.scss";
+import { LanguageLabel } from "./ContentLanguages";
+import { contentAttrs } from "@/lib/content-language";
 
 /**
  * An idea in a list. Attention (a count of people) and assessed quality (rating meters with n) are shown apart
@@ -61,14 +63,15 @@ export function IdeaCard({
       <div className={styles.main}>
         <div className={styles.top}>
           <TopicLinks topics={topics} limit={2} topicNames={topicNames} />
+          <LanguageLabel language={idea.language} />
           {layout === "card" && <StageBadge stage={idea.stage} />}
         </div>
-        <h3 className={styles.title} dir="auto">
+        <h3 className={styles.title} {...contentAttrs(idea.language)}>
           <Link to="/ideas/$idea" params={{ idea: idea.slug }} className={styles.link}>
             {idea.title}
           </Link>
         </h3>
-        <p className={styles.summary} dir="auto">
+        <p className={styles.summary} {...contentAttrs(idea.language)}>
           {idea.summary}
         </p>
       </div>

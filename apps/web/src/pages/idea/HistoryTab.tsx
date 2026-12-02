@@ -1,3 +1,4 @@
+import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
 import { LocalizedText, useMessage } from "@/locales/react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -75,7 +76,11 @@ export function HistoryTab() {
                       components={{ 0: <strong /> }}
                     />
                   </p>
-                  {t.rationale && <p className={tabs.muted}>{t.rationale}</p>}
+                  {t.rationale && (
+                    <p lang="und" dir="auto" className={tabs.muted}>
+                      {t.rationale}
+                    </p>
+                  )}
                   <MetaLine>
                     <span>
                       <PersonLink person={t.decidedBy} />
@@ -153,7 +158,15 @@ function RevisionRow({
         >
           {current ? t("idea.history.current") : status}
         </Badge>
-        <p className={styles.changeNote}>{revision.changeNote || t("idea.history.initial")}</p>
+        <p className={styles.changeNote}>
+          {revision.changeNote ? (
+            <bdi lang="und" dir="auto">
+              {revision.changeNote}
+            </bdi>
+          ) : (
+            t("idea.history.initial")
+          )}
+        </p>
       </div>
       <MetaLine>
         <span>
@@ -167,7 +180,11 @@ function RevisionRow({
               values={{ status }}
               components={{
                 0: <PersonLink person={revision.decidedBy} />,
-                1: <bdi>{revision.decisionNote}</bdi>,
+                1: (
+                  <bdi lang="und" dir="auto">
+                    {revision.decisionNote}
+                  </bdi>
+                ),
               }}
             />
           </span>
@@ -231,7 +248,11 @@ function DecisionDialog({
       onClose={onClose}
       size="sm"
       title={t("idea.history.revisionTitle", { number: revision.number })}
-      description={revision.changeNote}
+      description={
+        <bdi lang="und" dir="auto">
+          {revision.changeNote}
+        </bdi>
+      }
     >
       <form onSubmit={submit("accept")} className={forms.form}>
         <p className={forms.note}>{t("idea.history.decisionHelp")}</p>
@@ -282,7 +303,13 @@ function RevisionDialog({
       onClose={onClose}
       size="lg"
       title={revision ? t("idea.history.revisionTitle", { number: revision.number }) : ""}
-      description={revision?.changeNote}
+      description={
+        revision?.changeNote && (
+          <bdi lang="und" dir="auto">
+            {revision.changeNote}
+          </bdi>
+        )
+      }
     >
       {revision && <RevisionDiff revision={revision} idea={idea} />}
     </Dialog>
@@ -301,6 +328,7 @@ function RevisionDiff({ revision, idea }: { revision: RevisionSummaryDto; idea: 
   const a = before.data?.content;
   const b = after.data.content;
   const fields: { label: string; before: string; after: string }[] = [
+    { label: t("content.declare"), before: a?.language ?? "", after: b.language },
     { label: t("common.title"), before: a?.title ?? "", after: b.title },
     { label: t("idea.history.summary"), before: a?.summary ?? "", after: b.summary },
     ...IDEA_SECTIONS.map((key) => ({
@@ -327,7 +355,11 @@ function RevisionDiff({ revision, idea }: { revision: RevisionSummaryDto; idea: 
             <h3 className="eyebrow">{f.label}</h3>
             <pre className={styles.lines}>
               {f.lines.map((l, i) => (
-                <span key={i} className={cx(styles.line, styles[l.kind])}>
+                <span
+                  {...contentAttrs(l.kind === "removed" ? a?.language : b.language)}
+                  key={i}
+                  className={cx(styles.line, styles[l.kind])}
+                >
                   <span aria-hidden>{l.kind === "added" ? "+" : l.kind === "removed" ? "−" : " "}</span>
                   {l.text || " "}
                   {"\n"}

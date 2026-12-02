@@ -1,3 +1,4 @@
+import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
 import { useMessage } from "@/locales/react";
 import { useQuery } from "@tanstack/react-query";
@@ -110,7 +111,6 @@ function ClaimForm({ idea, onDone }: { idea: IdeaDetail; onDone: () => void }) {
               className={control}
               value={statement}
               onChange={(e) => setStatement(e.target.value)}
-              minLength={LIMITS.claimStatement.min}
               maxLength={LIMITS.claimStatement.max}
               required
               rows={3}
@@ -137,7 +137,7 @@ function ClaimForm({ idea, onDone }: { idea: IdeaDetail; onDone: () => void }) {
                   onChange={() => setClaimId(c.id)}
                   required
                 />
-                <strong>{c.statement}</strong>
+                <strong {...contentAttrs(c.language)}>{c.statement}</strong>
                 <span>{t("addClaim.usage", { count: c.ideaCount })}</span>
               </label>
             ))}

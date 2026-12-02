@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import { eq, sql } from "drizzle-orm";
 import type { IdeaListItem, Page } from "@ideaproxima/contracts";
 import { ideaRevisions, ideas } from "../src/db/schema";
-import { detectLanguage } from "../src/modules/search/language";
+import { detectLanguage } from "@ideaproxima/i18n/detect";
 import { createHarness, type Harness } from "./harness";
 import fixture from "./fixtures/content-languages.json";
 
@@ -13,6 +13,42 @@ beforeAll(async () => {
   author = await h.user("writer");
 });
 afterAll(() => h.close());
+
+it("applies weighted minimums to a multilingual publication and preserves UTF-16 maximums", async () => {
+  const content = { title: "雨水池", summary: "雨水".repeat(5), language: "zh", topics: ["technology"] };
+  const publish = (summary: string) =>
+    h.call("POST", "/ideas", {
+      token: author.token,
+      body: { ...content, summary },
+    });
+  expect((await publish(content.summary.slice(1))).status).toBe(400);
+  expect((await publish("😀".repeat(301))).status).toBe(400);
+  const idea = await publish(content.summary);
+  expect(idea.status).toBe(201);
+  const comment = (body: string) =>
+    h.call("POST", `/ideas/${idea.body.id}/comments`, { token: author.token, body: { body } });
+  expect((await comment("한")).status).toBe(201);
+  expect((await comment("😀")).status).toBe(400);
+});
+
+it("saves canonical reading preferences privately and keeps unfiltered API lenses multilingual", async () => {
+  const reader = await h.user("language-reader");
+  const token = reader.token;
+  const preferences = async () => (await h.call("GET", "/me", { token })).body.preferences;
+  const save = (contentLanguages: unknown) => h.call("PATCH", "/me", { token, body: { contentLanguages } });
+  expect((await preferences()).contentLanguages).toBeNull();
+  expect((await save(["JA", "en", "ja"])).status).toBe(200);
+  expect((await preferences()).contentLanguages).toEqual(["ja", "en"]);
+  expect((await save(["bad_tag"])).status).toBe(400);
+  expect((await preferences()).contentLanguages).toEqual(["ja", "en"]);
+  const idea = await h.idea(author.token, { language: "ar" });
+  const list = async (query: string) =>
+    (await h.call<Page<IdeaListItem>>("GET", "/ideas" + query, { token })).body.items.map((item) => item.id);
+  expect(await list("")).toContain(idea.id);
+  expect(await list("?language=ja,en")).not.toContain(idea.id);
+  expect((await save(null)).status).toBe(200);
+  expect((await preferences()).contentLanguages).toBeNull();
+});
 
 it.each(fixture)("detects long $language prose and abstains on short titles", ({ language, short, long }) => {
   expect([...long].length).toBeGreaterThan(100);
@@ -126,6 +162,13 @@ it("records each contribution language once, with declaration, detection and inh
   };
   const claim = await post(path + "/claims", { statement: "Short claim", role: "premise" });
   expect(claim.language).toBe("x-garden");
+  const timeline = await h.call("GET", path + "/timeline");
+  expect(timeline.body.items).toContainEqual(
+    expect.objectContaining({
+      action: "claim.stated",
+      subject: expect.objectContaining({ label: "Short claim", language: "x-garden" }),
+    }),
+  );
   const french = fixture.find((row) => row.language === "fr")!.long;
   const comment = await post(path + "/comments", { body: french });
   expect(comment.language).toBe("fr");

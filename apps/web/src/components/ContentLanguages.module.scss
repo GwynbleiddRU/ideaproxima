@@ -1,0 +1,34 @@
+.filter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  margin-block: var(--space-3);
+  border-block: 1px solid var(--border);
+  small {
+    display: block;
+    color: var(--fg-muted);
+    margin-top: 0.15rem;
+  }
+  strong {
+    font-size: var(--text-sm);
+  }
+}
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-raised);
+  color: var(--fg-muted);
+  padding: 0.12rem 0.55rem;
+  font-size: var(--text-xs);
+  svg {
+    width: 0.85rem;
+    height: 0.85rem;
+    color: var(--primary);
+  }
+}

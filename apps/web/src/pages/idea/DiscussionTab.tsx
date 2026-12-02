@@ -1,3 +1,4 @@
+import { contentAttrs } from "@/lib/content-language";
 import { useMessage } from "@/locales/react";
 import { vocabularyField } from "@/lib/vocabulary";
 import { formatNumber } from "@/lib/format";
@@ -268,7 +269,6 @@ function CommentComposer({
         }
         aria-label={t(parentId ? "idea.discussion.reply" : "idea.discussion.kind.comment")}
         aria-invalid={errors.body ? true : undefined}
-        minLength={LIMITS.commentBody.min}
         maxLength={LIMITS.commentBody.max}
         rows={parentId ? 2 : 3}
         autoFocus={autoFocus}
@@ -325,7 +325,9 @@ function CommentItem({
       {comment.hidden ? (
         <p className={styles.hidden}>{t("idea.discussion.hidden")}</p>
       ) : (
-        <p className={styles.body}>{comment.body}</p>
+        <p {...contentAttrs(comment.language)} className={styles.body}>
+          {comment.body}
+        </p>
       )}
       <div className={styles.commentActions}>
         {depth < 4 && (

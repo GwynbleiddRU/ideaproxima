@@ -16,9 +16,16 @@ import {
   stageRequirements,
   stancesDisplacedBy,
   validateRatings,
+  weightedLength,
   type Actor,
   type StageEvidenceFacts,
 } from "../src";
+
+it("counts mixed scripts by code point for content minimums", () => {
+  expect(weightedLength("漢𠀀あアー한")).toBe(12);
+  expect(weightedLength("aبя😀")).toBe(4);
+  expect(weightedLength("水A🚀")).toBe(4);
+});
 
 const noFacts: StageEvidenceFacts = {
   independentReviewers: 0,

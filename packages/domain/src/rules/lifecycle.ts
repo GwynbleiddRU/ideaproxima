@@ -1,4 +1,5 @@
 import { DomainError } from "../errors";
+import { weightedLength } from "./content";
 import { ERROR_MESSAGES, type ErrorReason } from "../errors.en";
 import type { IdeaStage, InitiativeStatus } from "../vocabulary/lifecycle";
 
@@ -79,7 +80,7 @@ export function assertStageTransition(input: {
   if (from === to) {
     throw new DomainError("invariant_violated", "stage_unchanged", { stage: to });
   }
-  if (rationale.trim().length < MIN_TRANSITION_RATIONALE) {
+  if (weightedLength(rationale.trim()) < MIN_TRANSITION_RATIONALE) {
     throw new DomainError("invariant_violated", "stage_rationale_too_short", {
       minimum: MIN_TRANSITION_RATIONALE,
     });

@@ -1,3 +1,4 @@
+import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
 import { useLocale } from "@/locales/react";
 import { useNavigate } from "@tanstack/react-router";
@@ -18,11 +19,13 @@ const escapeAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;
  */
 export function Markdown({
   source,
+  language,
   claims,
   ideaSlug,
   className,
 }: {
   source: string;
+  language?: string;
   claims?: Map<string, IdeaClaimDto>;
   ideaSlug?: string;
   className?: string;
@@ -65,7 +68,7 @@ export function Markdown({
   return (
     <div
       className={cx(styles.prose, className)}
-      dir="auto"
+      {...contentAttrs(language)}
       onClick={onClick}
       dangerouslySetInnerHTML={{ __html: html }}
     />

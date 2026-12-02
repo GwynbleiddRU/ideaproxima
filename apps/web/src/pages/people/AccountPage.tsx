@@ -18,6 +18,8 @@ import {
 import { useLogout, useSession } from "@/api/session";
 import forms from "@/components/forms.module.scss";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { useReadingLanguages } from "@/components/ContentLanguages";
+import { LOCALES } from "@ideaproxima/i18n/locales";
 import { PageHeader, SectionHeading } from "@/components/PageHeader";
 import { Badge } from "@/ui/Badge";
 import { Button, ButtonLink } from "@/ui/Button";
@@ -57,6 +59,7 @@ export function AccountPage() {
         <section className={styles.panel}>
           <LanguageSwitcher settings />
         </section>
+        <ReadingPreferences handle={me.handle} />
         <AccountEmail />
         {account && <AccountSecurity account={account} />}
         <ProfileForm me={me} />
@@ -64,6 +67,52 @@ export function AccountPage() {
         <PasswordForm personId={me.id} />
       </div>
     </div>
+  );
+}
+
+function ReadingPreferences({ handle }: { handle: string }) {
+  const t = useMessage();
+  const saved = useReadingLanguages();
+  const [draft, setDraft] = useState<string[]>();
+  const selected = draft ?? saved;
+  const update = useUpdateProfile(handle);
+  const choices = [...new Set([...LOCALES.map((l) => l.tag), ...saved])];
+  const save = (contentLanguages: string[] | null) =>
+    update.mutate({ contentLanguages }, { onSuccess: () => setDraft(undefined) });
+  return (
+    <section className={styles.panel}>
+      <h2>{t("content.languages")}</h2>
+      <p className={styles.muted}>{t("content.hint")}</p>
+      <fieldset className={styles.readingChoices} disabled={update.isPending}>
+        <legend className="visually-hidden">{t("content.languages")}</legend>
+        {choices.map((tag) => (
+          <label key={tag}>
+            <input
+              type="checkbox"
+              checked={selected.includes(tag)}
+              onChange={(event) =>
+                setDraft(event.target.checked ? [...selected, tag] : selected.filter((s) => s !== tag))
+              }
+            />
+            <bdi lang={tag}>{LOCALES.find((l) => l.tag === tag)?.name ?? tag}</bdi>
+          </label>
+        ))}
+      </fieldset>
+      <FormError error={update.error} />
+      <div className={forms.actions}>
+        <Button
+          variant="primary"
+          loading={update.isPending}
+          disabled={!selected.length || !draft}
+          onClick={() => save(selected)}
+        >
+          {t("content.save")}
+        </Button>
+        <Button variant="quiet" disabled={update.isPending} onClick={() => save(null)}>
+          {t("content.default")}
+        </Button>
+      </div>
+    </section>
   );
 }
 
@@ -127,7 +176,6 @@ function ProfileForm({ me }: { me: PersonDto }) {
                 className={control}
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                minLength={LIMITS.displayName.min}
                 maxLength={LIMITS.displayName.max}
                 required
               />

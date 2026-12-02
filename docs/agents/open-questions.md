@@ -29,8 +29,7 @@ default is fine; record the decision here and in the relevant document.
 10. **Topic limits and hierarchy depth.** _Default:_ 1–4 topics per idea; hierarchy of any depth, but filters include
     only direct children.
 11. **Idea language and translation.** Product-language negotiation and API catalogues are implemented in
-    [plan 05](production/05-localization.md). Ideas and contributions record their language, and search can filter on it. Decision 11
-    covers the reader's default language filter in step 18. Machine translation remains open.
+    [plan 05](production/05-localization.md). Ideas and contributions record their language, and search can filter on it. The owner confirmed that lenses should open in the reader's content languages, initially the interface language plus English, with one click to show all. Machine translation remains open.
     [Content and search plan](production/06-multilingual-content-and-search.md)
 12. **Licensing of contributions.** Data dumps for researchers (a public good) need an explicit licence (e.g.
     CC BY-SA). _Default:_ unspecified. Decide before public launch, and record acceptance per account.

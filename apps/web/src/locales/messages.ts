@@ -3,6 +3,20 @@ import { STEWARD_ROLE_INFO } from "../../../../packages/domain/src/vocabulary/pe
 // Shell labels appear in navigation and accessible names. Reuse the same ID across entry points.
 export const englishMessages = {
   "brand.name": "ideaproxima",
+  "content.languages": "Content languages",
+  "content.unknown": "Language undetermined",
+  "content.showingAll": "Showing every language",
+  "content.mine": "My languages",
+  "content.all": "All languages",
+  "content.save": "Save languages",
+  "content.hint": "Choose the languages you want to read in idea lenses.",
+  "content.default": "Use the interface language and English",
+  "content.copy": "Copy short link",
+  "content.copied": "Link copied",
+  "content.copyFailed": "Could not copy the short link.",
+  "content.declare": "Language of this idea",
+  "content.suggest": "This text may be {language}.",
+  "content.use": "Use {language}",
   "bootstrap.noScript": "ideaproxima needs JavaScript. The archive is also available as an API at /v1.",
   "nav.explore": "Explore",
   "nav.topics": "Topics",
@@ -452,7 +466,7 @@ export const englishMessages = {
   "idea.connections.depth": "Depth",
   "idea.connections.steps": "{count, plural, one {# step} other {# steps}}",
   "idea.connections.group": "This idea {relation}",
-  "idea.connections.sentence": "“{from}” {relation} “{to}”",
+  "idea.connections.sentence": "“<0/>” {relation} “<1/>”",
   "idea.connections.forward": "This idea {relation} the other",
   "idea.connections.reverse": "The other {relation} this idea",
   "idea.connections.why": "Why",
@@ -600,7 +614,7 @@ export const englishMessages = {
   "idea.claim.evidenceCount": "Evidence ({count, number})",
   "idea.claim.addedBy": "Added by <0/>", // 0 links to the contributor.
   "idea.claim.outcomeSource": "From an outcome recorded on the platform: {result}.", // A vocabulary label.
-  "idea.claim.withdrawnReason": "Withdrawn: {reason}", // The contributor's recorded reason.
+  "idea.claim.withdrawnReason": "Withdrawn: <0/>", // The contributor's recorded reason.
   "idea.claim.citationDetail": " · {detail}", // Bibliographic metadata or a locator after a source title.
 
   // Principles page and its vocabulary examples.
@@ -805,7 +819,7 @@ export const englishMessages = {
   "addEvidence.limitationsHint": "Scope, sample, conditions, open questions. Strongly encouraged.",
   "addEvidence.locator": "Where in the source",
   "addEvidence.locatorHint": "Page, figure, table, section…",
-  "addEvidence.forClaim": "For the claim: “{claim}”",
+  "addEvidence.forClaim": "For the claim: “<0/>”",
 
   // Standalone claim page. The statedByPerson placeholder links to a contributor.
   "claimPage.claim": "Claim",
@@ -903,7 +917,7 @@ export const englishMessages = {
   "evaluate.withdrawMine": "Withdraw mine",
   "evaluate.updateEvaluation": "Update evaluation",
   "evaluate.saveEvaluation": "Save evaluation",
-  "evaluate.title": "Evaluate “{subject}”",
+  "evaluate.title": "Evaluate “<0/>”",
   "evaluate.confidenceLabel": "Confidence in your {dimension} rating",
   "evaluate.progress":
     "<0>{count, number} of {total, number}</0> rated{remaining, select, yes { · the rest stay “I don't know”} other {}}",
@@ -1122,7 +1136,7 @@ export const translatedMessages = {
     "editor.new.title": "دوّنها قبل أن تضيع",
     "error.signIn": "سجّل الدخول للقيام بذلك.",
     "error.requestId": "{detail} اذكر هذا المعرّف عند الإبلاغ عن المشكلة: {requestId}",
-    "evaluate.title": "قيّم «{subject}»",
+    "evaluate.title": "قيّم «<0/>»",
     "feedback.tryAgain": "حاول مجددًا",
     "notFound.heading": "لا يوجد شيء في الأرشيف هنا.",
     "person.recordedContributions": "المساهمات المسجلة",

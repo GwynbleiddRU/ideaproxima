@@ -1,3 +1,4 @@
+import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
 import { LocalizedText, useMessage } from "@/locales/react";
 import { useQuery } from "@tanstack/react-query";
@@ -99,7 +100,11 @@ function People({ idea }: { idea: IdeaDetail }) {
                       <Badge tone="primary">
                         {vocabularyField("capacities", i.capacity, "label", CAPACITY_INFO[i.capacity].label)}
                       </Badge>
-                      {i.note && <p className={styles.note}>{i.note}</p>}
+                      {i.note && (
+                        <p lang="und" dir="auto" className={styles.note}>
+                          {i.note}
+                        </p>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -190,9 +195,13 @@ function InitiativeCard({ initiative, idea }: { initiative: InitiativeDto; idea:
         </Badge>
         {initiative.hidden && <Badge tone="warning">{t("common.hidden")}</Badge>}
       </header>
-      <h3 className={styles.initiativeTitle}>{initiative.title}</h3>
+      <h3 {...contentAttrs(initiative.language)} className={styles.initiativeTitle}>
+        {initiative.title}
+      </h3>
       <MetaLine>
-        {initiative.organization && <span>{initiative.organization}</span>}
+        {initiative.organization && (
+          <span {...contentAttrs(initiative.language)}>{initiative.organization}</span>
+        )}
         {dates && <span>{dates}</span>}
         {initiative.url && (
           <a href={initiative.url} target="_blank" rel="noopener noreferrer nofollow ugc" className="link">
@@ -200,7 +209,9 @@ function InitiativeCard({ initiative, idea }: { initiative: InitiativeDto; idea:
           </a>
         )}
       </MetaLine>
-      <p className={styles.description}>{initiative.description}</p>
+      <p {...contentAttrs(initiative.language)} className={styles.description}>
+        {initiative.description}
+      </p>
       {initiative.outcomes.length > 0 && (
         <div className={styles.outcomes}>
           {initiative.outcomes.map((o) => (
@@ -217,12 +228,13 @@ function InitiativeCard({ initiative, idea }: { initiative: InitiativeDto; idea:
                   />
                 </span>
               </div>
-              <p>{o.summary}</p>
+              <p {...contentAttrs(o.language)}>{o.summary}</p>
               {o.lessons && (
                 <p className={styles.lessons}>
                   <Lightbulb size={16} aria-hidden />
                   <span>
-                    <strong>{t("idea.practice.lessonsLabel")}</strong> {o.lessons}
+                    <strong>{t("idea.practice.lessonsLabel")}</strong>{" "}
+                    <bdi {...contentAttrs(o.language)}>{o.lessons}</bdi>
                   </span>
                 </p>
               )}
@@ -343,7 +355,6 @@ function CreateInitiativeDialog({
               className={control}
               value={form.title}
               onChange={set("title")}
-              minLength={5}
               maxLength={200}
               required
             />
@@ -356,7 +367,6 @@ function CreateInitiativeDialog({
               className={control}
               value={form.description}
               onChange={set("description")}
-              minLength={20}
               maxLength={10000}
               required
               rows={4}
@@ -463,7 +473,7 @@ function StatusDialog({
       onClose={onClose}
       size="sm"
       title={t("idea.practice.updateStatus")}
-      description={initiative.title}
+      description={<bdi {...contentAttrs(initiative.language)}>{initiative.title}</bdi>}
     >
       <form onSubmit={submit} className={forms.form}>
         <Fieldset legend={t("common.status")}>
@@ -550,7 +560,7 @@ function OutcomeDialog({
       open={open}
       onClose={onClose}
       title={t("idea.practice.outcomeTitle")}
-      description={initiative.title}
+      description={<bdi {...contentAttrs(initiative.language)}>{initiative.title}</bdi>}
     >
       <form onSubmit={submit} className={forms.form}>
         <Fieldset legend={t("idea.practice.result")}>
@@ -573,7 +583,6 @@ function OutcomeDialog({
               className={control}
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
-              minLength={20}
               maxLength={10000}
               required
               rows={4}

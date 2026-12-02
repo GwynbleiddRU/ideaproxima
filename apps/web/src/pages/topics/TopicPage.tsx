@@ -8,6 +8,7 @@ import { LENS_INFO, type LensKey } from "@ideaproxima/domain";
 import { useTopicNames, useTopicQueryOptions } from "@/api/catalog";
 import { ideaQueries } from "@/api/ideas";
 import { IdeaCard } from "@/components/IdeaCard";
+import { LanguageFilter, useReadingLanguages } from "@/components/ContentLanguages";
 import { formatCount } from "@/locales/runtime";
 import { topicIcon } from "@/lib/topic-icons";
 import { DEFAULT_CARD_DIMENSIONS, LENS_DIMENSIONS } from "@/lib/vocabulary";
@@ -31,11 +32,16 @@ function relatedTopics(ideas: IdeaListItem[], exclude: Set<string>): (TopicRef &
 export function TopicPage() {
   const t = useMessage();
   const { slug } = route.useParams();
-  const { lens: lensParam } = route.useSearch();
+  const { lens: lensParam, languages: scope } = route.useSearch();
+  const navigate = route.useNavigate();
+  const languages = useReadingLanguages();
+  const all = scope === "all";
   const lens = lensParam ?? "newest";
   const topic = useSuspenseQuery(useTopicQueryOptions(slug)).data;
   const topicNames = useTopicNames();
-  const ideas = useInfiniteQuery(ideaQueries.list({ topic: slug, lens, limit: 12 }));
+  const ideas = useInfiniteQuery(
+    ideaQueries.list({ topic: slug, lens, limit: 12, language: all ? undefined : languages.join(",") }),
+  );
   const list = ideas.data?.pages.flatMap((p) => p.items) ?? [];
   const Icon = topicIcon(topic.slug);
   const related = relatedTopics(list, new Set([slug, ...topic.children.map((c) => c.slug)]));
@@ -72,13 +78,23 @@ export function TopicPage() {
 
       <div className={styles.layout}>
         <section aria-label={t("topic.ideasIn", { topic: topic.name })}>
+          <LanguageFilter
+            languages={languages}
+            all={all}
+            onChange={(value) =>
+              void navigate({
+                search: (prev) => ({ ...prev, languages: value ? "all" : undefined }),
+                resetScroll: false,
+              })
+            }
+          />
           <nav className={styles.lensTabs} aria-label={t("topic.order")}>
             {TOPIC_LENSES.map((key) => (
               <Link
                 key={key}
                 to="/topics/$slug"
                 params={{ slug }}
-                search={{ lens: key === "newest" ? undefined : key }}
+                search={{ lens: key === "newest" ? undefined : key, languages: scope }}
                 // The list below changes in place; the reader stays where the tabs are.
                 resetScroll={false}
                 activeOptions={{ includeSearch: true }}

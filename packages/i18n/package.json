@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./locales": "./src/locales.ts",
+    "./detect": "./src/detect.ts",
     "./negotiate": "./src/negotiate.ts"
   },
   "scripts": {
@@ -14,6 +15,7 @@
   },
   "dependencies": {
     "@ideaproxima/domain": "0.1.0",
-    "@lingui/core": "6.12.0"
+    "@lingui/core": "6.12.0",
+    "tinyld": "1.3.4"
   }
 }

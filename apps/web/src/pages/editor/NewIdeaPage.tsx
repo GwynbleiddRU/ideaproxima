@@ -1,4 +1,4 @@
-import { useMessage } from "@/locales/react";
+import { useMessage, useLocale } from "@/locales/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useProposeIdea } from "@/api/ideas";
 import { PageHeader } from "@/components/PageHeader";
@@ -11,6 +11,7 @@ export function NewIdeaPage() {
   const t = useMessage();
   const navigate = useNavigate();
   const propose = useProposeIdea();
+  const locale = useLocale();
   return (
     <div className="container">
       <title>{t("common.pageTitle", { title: t("nav.propose") })}</title>
@@ -20,7 +21,7 @@ export function NewIdeaPage() {
         lede={t("editor.new.lede")}
       />
       <IdeaEditor
-        initial={emptyDraft}
+        initial={{ ...emptyDraft, language: locale }}
         draftKey={DRAFT_KEY}
         submitLabel={t("editor.new.addToTheArchive")}
         pending={propose.isPending}

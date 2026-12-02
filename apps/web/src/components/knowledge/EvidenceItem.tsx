@@ -1,5 +1,6 @@
+import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
-import { useMessage } from "@/locales/react";
+import { LocalizedText, useMessage } from "@/locales/react";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ExternalLink } from "lucide-react";
@@ -46,19 +47,30 @@ export function EvidenceItem({ evidence, ideaSlug }: { evidence: EvidenceDto; id
         {withdrawn && <Badge tone="danger">{t("common.withdrawn")}</Badge>}
         {evidence.hidden && <Badge tone="warning">{t("common.hidden")}</Badge>}
       </header>
-      <p className={styles.evidenceSummary}>{evidence.summary}</p>
+      <p {...contentAttrs(evidence.language)} className={styles.evidenceSummary}>
+        {evidence.summary}
+      </p>
       {evidence.limitations && (
         <p className={styles.limitations}>
-          <strong>{t("idea.claim.limitations")}</strong> {evidence.limitations}
+          <strong>{t("idea.claim.limitations")}</strong>{" "}
+          <bdi {...contentAttrs(evidence.language)}>{evidence.limitations}</bdi>
         </p>
       )}
       {source && (
         <p className={styles.source}>
-          <Link to="/sources/$source" params={{ source: source.id }} className="link">
+          <Link lang="und" dir="auto" to="/sources/$source" params={{ source: source.id }} className="link">
             {source.title}
           </Link>
-          {citation && <span>{t("idea.claim.citationDetail", { detail: citation })}</span>}
-          {evidence.locator && <span>{t("idea.claim.citationDetail", { detail: evidence.locator })}</span>}
+          {citation && (
+            <span lang="und" dir="auto">
+              {t("idea.claim.citationDetail", { detail: citation })}
+            </span>
+          )}
+          {evidence.locator && (
+            <span {...contentAttrs(evidence.language)}>
+              {t("idea.claim.citationDetail", { detail: evidence.locator })}
+            </span>
+          )}
           {source.doi && (
             <a
               href={`https://doi.org/${source.doi}`}
@@ -95,7 +107,16 @@ export function EvidenceItem({ evidence, ideaSlug }: { evidence: EvidenceDto; id
       )}
       {withdrawn && evidence.withdrawnReason && (
         <p className={styles.withdrawnReason}>
-          {t("idea.claim.withdrawnReason", { reason: evidence.withdrawnReason })}
+          <LocalizedText
+            id="idea.claim.withdrawnReason"
+            components={{
+              0: (
+                <bdi lang="und" dir="auto">
+                  {evidence.withdrawnReason}
+                </bdi>
+              ),
+            }}
+          />
         </p>
       )}
       <div className={styles.evidenceMeters}>

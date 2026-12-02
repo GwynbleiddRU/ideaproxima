@@ -1,5 +1,6 @@
 import { vocabularyField } from "@/lib/vocabulary";
-import { useMessage } from "@/locales/react";
+import { LocalizedText, useMessage } from "@/locales/react";
+import { contentAttrs } from "@/lib/content-language";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import type { AttachEvidenceRequest } from "@ideaproxima/contracts";
@@ -32,12 +33,14 @@ export function AddEvidenceDialog({
   onClose,
   claimId,
   claimStatement,
+  claimLanguage,
   ideaSlug,
 }: {
   open: boolean;
   onClose: () => void;
   claimId: string;
   claimStatement: string;
+  claimLanguage: string;
   ideaSlug?: string;
 }) {
   const t = useMessage();
@@ -47,7 +50,12 @@ export function AddEvidenceDialog({
       onClose={onClose}
       size="lg"
       title={t("idea.claim.attach")}
-      description={t("addEvidence.forClaim", { claim: claimStatement })}
+      description={
+        <LocalizedText
+          id="addEvidence.forClaim"
+          components={{ 0: <bdi {...contentAttrs(claimLanguage)}>{claimStatement}</bdi> }}
+        />
+      }
     >
       <EvidenceForm claimId={claimId} ideaSlug={ideaSlug} onDone={onClose} />
     </Dialog>
@@ -180,7 +188,6 @@ function EvidenceForm({
                 value={source.title}
                 onChange={setField("title")}
                 required
-                minLength={3}
                 maxLength={500}
               />
             )}
@@ -269,7 +276,6 @@ function EvidenceForm({
             className={control}
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
-            minLength={LIMITS.evidenceSummary.min}
             maxLength={LIMITS.evidenceSummary.max}
             required
             rows={3}

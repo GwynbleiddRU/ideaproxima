@@ -9,6 +9,7 @@ import { useTopicNames, useTopicsQueryOptions } from "@/api/catalog";
 import { ideaQueries } from "@/api/ideas";
 import type { ExploreSearch } from "@/app/search-params";
 import { IdeaCard } from "@/components/IdeaCard";
+import { LanguageFilter, useReadingLanguages } from "@/components/ContentLanguages";
 import { PageHeader } from "@/components/PageHeader";
 import { cx } from "@/lib/cx";
 import { formatNumber } from "@/lib/format";
@@ -36,6 +37,8 @@ export function ExplorePage() {
   const search = useSearch({ from: "/explore" });
   const navigate = useNavigate({ from: "/explore" });
   const lens = search.lens ?? "newest";
+  const languages = useReadingLanguages();
+  const all = search.languages === "all";
   const info = LENS_INFO[lens];
   const [sheet, setSheet] = useState(false);
   const results = useRef<HTMLElement>(null);
@@ -46,6 +49,7 @@ export function ExplorePage() {
     void navigate({ search: (prev) => ({ ...prev, ...patch }), replace, resetScroll: false });
   const query = useInfiniteQuery(
     ideaQueries.list({
+      language: all ? undefined : languages.join(","),
       lens,
       topic: search.topic,
       stage: search.stage,
@@ -121,6 +125,11 @@ export function ExplorePage() {
             <Filters search={search} onChange={setSearch} />
           </div>
 
+          <LanguageFilter
+            languages={languages}
+            all={all}
+            onChange={(value) => setSearch({ languages: value ? "all" : undefined })}
+          />
           <div className={styles.lensLine} aria-live="polite">
             <Badge
               tone={

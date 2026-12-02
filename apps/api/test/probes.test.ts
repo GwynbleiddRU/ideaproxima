@@ -7,6 +7,22 @@ import { openTestDatabase } from "./database";
 
 const config = loadConfig({ NODE_ENV: "test" });
 
+it.skipIf(!process.env.TEST_DATABASE_URL)(
+  "refuses a migrated PostgreSQL database using the libc provider",
+  async () => {
+    const database = await openTestDatabase({}, true, "libc");
+    try {
+      const app = createApp({ db: database.handle.db, config });
+      const ready = await app.request("/readyz");
+      expect(ready.status).toBe(503);
+      expect(await ready.json()).toEqual({ ok: false, check: "database_locale" });
+      expect((await app.request("/livez")).status).toBe(200);
+    } finally {
+      await database.dispose();
+    }
+  },
+);
+
 it("keeps liveness independent of the database and preserves the health 503 contract", async () => {
   const database = await openDatabase("pglite:memory");
   try {

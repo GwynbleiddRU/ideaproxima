@@ -52,7 +52,9 @@ export function useSaveLocale() {
     // Update the browser's higher-priority preferences before session subscribers resolve the locale again.
     applySelection();
     queryClient.setQueryData<MeResponse | null>(keys.me, (session) =>
-      session?.person.id === person.id ? { ...session, preferences: { locale } } : session,
+      session?.person.id === person.id
+        ? { ...session, preferences: { ...session.preferences, locale } }
+        : session,
     );
   };
 }

@@ -21,6 +21,7 @@ import { keys } from "./keys";
 import { useApiMutation } from "./mutation";
 
 export interface IdeaListParams {
+  language?: string;
   lens?: LensKey;
   topic?: string;
   stage?: IdeaStage;

@@ -1,3 +1,4 @@
+import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
 import { LocalizedText, useMessage } from "@/locales/react";
 import { useInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query";
@@ -76,7 +77,9 @@ export function PersonPage() {
         <span className={styles.avatar}>
           <Avatar name={person.displayName} seed={person.handle} size={72} />
         </span>
-        <h1 className={styles.name}>{person.displayName}</h1>
+        <h1 lang="und" dir="auto" className={styles.name}>
+          {person.displayName}
+        </h1>
         <div className={styles.headerActions}>
           {isMe && (
             <ButtonLink to="/account" size="sm">
@@ -87,7 +90,15 @@ export function PersonPage() {
         </div>
         <p className={styles.handle}>
           @{person.handle}
-          {person.affiliation && <> · {person.affiliation}</>}{" "}
+          {person.affiliation && (
+            <>
+              {" "}
+              ·{" "}
+              <bdi lang="und" dir="auto">
+                {person.affiliation}
+              </bdi>
+            </>
+          )}{" "}
           {t("person.joinedOn", { date: formatDate(person.createdAt) })}
           {person.role !== "member" && (
             <>
@@ -102,7 +113,11 @@ export function PersonPage() {
             </>
           )}
         </p>
-        {person.bio && <p className={styles.bio}>{person.bio}</p>}
+        {person.bio && (
+          <p lang="und" dir="auto" className={styles.bio}>
+            {person.bio}
+          </p>
+        )}
         {(person.capacities.length > 0 || profile.expertise.length > 0) && (
           <div className={styles.tags}>
             {person.capacities.length > 0 && (
@@ -193,7 +208,7 @@ export function PersonPage() {
               {profile.involvements.map((i) => (
                 <li key={`${i.idea.id}-${i.capacity}`}>
                   <Link to="/ideas/$idea/practice" params={{ idea: i.idea.slug }} className={styles.ideaLink}>
-                    {i.idea.title}
+                    <bdi {...contentAttrs(i.idea.language)}>{i.idea.title}</bdi>
                   </Link>
                   <Badge tone={i.status === "active" ? "success" : "primary"}>
                     {vocabularyField("capacities", i.capacity, "label", CAPACITY_INFO[i.capacity].label)}

@@ -56,7 +56,12 @@ export function OverviewTab() {
               <span className={styles.sectionNumber}>{formatPaddedNumber(i + 1)}</span>
               {vocabularyField("sections", key, "label", IDEA_SECTION_INFO[key].label)}
             </h2>
-            <Markdown source={idea.sections[key]!} claims={claimsById} ideaSlug={idea.slug} />
+            <Markdown
+              language={idea.language}
+              source={idea.sections[key]!}
+              claims={claimsById}
+              ideaSlug={idea.slug}
+            />
           </section>
         ))}
         {missing.length > 0 && (

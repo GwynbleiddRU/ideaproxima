@@ -249,7 +249,7 @@ export async function register(
       emailVerified: false,
       token: session.token,
       expiresAt: iso(session.expiresAt),
-      preferences: { locale },
+      preferences: { locale, contentLanguages: null },
     };
   });
 }
@@ -268,6 +268,7 @@ export async function login(
       person: people,
       passwordHash: accounts.passwordHash,
       locale: accounts.locale,
+      contentLanguages: accounts.contentLanguages,
       verified: accounts.emailVerifiedAt,
     })
     .from(accounts)
@@ -296,7 +297,7 @@ export async function login(
     emailVerified: !!row.verified,
     token: session.token,
     expiresAt: iso(session.expiresAt),
-    preferences: { locale: savedLocale(row.locale) },
+    preferences: { locale: savedLocale(row.locale), contentLanguages: row.contentLanguages },
   };
 }
 
@@ -314,6 +315,7 @@ export async function getMe(
       email: accounts.email,
       termsVersion: accounts.termsVersion,
       locale: accounts.locale,
+      contentLanguages: accounts.contentLanguages,
       verified: accounts.emailVerifiedAt,
     })
     .from(people)
@@ -335,7 +337,7 @@ export async function getMe(
     termsVersion,
     termsAcceptanceRequired: termsVersion !== null && termsVersion !== row.termsVersion,
     emailVerified: !!row.verified,
-    preferences: { locale: savedLocale(row.locale) },
+    preferences: { locale: savedLocale(row.locale), contentLanguages: row.contentLanguages },
   };
 }
 
@@ -360,8 +362,11 @@ export async function updateProfile(ctx: Ctx, input: UpdateProfileRequest): Prom
         payload: { fields: Object.keys(changes) },
       });
     }
-    if (locale !== undefined) {
-      await tx.db.update(accounts).set({ locale }).where(eq(accounts.personId, actorId));
+    if (locale !== undefined || input.contentLanguages !== undefined) {
+      await tx.db
+        .update(accounts)
+        .set({ locale, contentLanguages: input.contentLanguages })
+        .where(eq(accounts.personId, actorId));
     }
     return personDto(tx, person!);
   });

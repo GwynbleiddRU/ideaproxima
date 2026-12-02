@@ -332,3 +332,27 @@
 .securityForm {
   margin-block-start: var(--space-4);
 }
+.readingChoices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: var(--space-2);
+  margin-block: var(--space-4);
+  border: 0;
+  padding: 0;
+  label {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+  label:has(:checked) {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+  }
+  input {
+    accent-color: var(--primary);
+  }
+}

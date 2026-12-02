@@ -20,7 +20,9 @@ export function PersonLink({
   return (
     <Link to="/people/$handle" params={{ handle: person.handle }} className={styles.person}>
       {avatar && <Avatar name={person.displayName} seed={person.handle} size={size} />}
-      <bdi>{person.displayName}</bdi>
+      <bdi lang="und" dir="auto">
+        {person.displayName}
+      </bdi>
     </Link>
   );
 }

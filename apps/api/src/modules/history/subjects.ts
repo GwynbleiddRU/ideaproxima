@@ -31,34 +31,47 @@ interface LabelSource {
   table: AnyPgTable;
   id: AnyPgColumn;
   label: AnyPgColumn | SQL;
+  language?: AnyPgColumn | SQL;
   parentHidden?: SQL;
 }
 
 /** Labels follow the subject, including claim links and outcomes embedded under an initiative. */
 const labels: Record<SubjectKind, LabelSource> = {
-  idea: { table: ideas, id: ideas.id, label: ideas.title },
+  idea: { table: ideas, id: ideas.id, label: ideas.title, language: ideas.language },
   revision: {
     table: ideaRevisions,
     id: ideaRevisions.id,
     label: sql`concat('Revision ', ${ideaRevisions.number})`,
   },
-  claim: { table: claims, id: claims.id, label: claims.statement },
+  claim: { table: claims, id: claims.id, label: claims.statement, language: claims.language },
   idea_claim: {
     table: ideaClaims,
     id: ideaClaims.id,
     label: sql`(select c.statement from claims c where c.id = idea_claims.claim_id)`,
+    language: sql`(select c.language from claims c where c.id = idea_claims.claim_id)`,
     parentHidden: sql`exists(select 1 from claims c where c.id = idea_claims.claim_id and c.hidden_at is not null)`,
   },
-  evidence: { table: evidence, id: evidence.id, label: evidence.summary },
-  argument: { table: argumentsTable, id: argumentsTable.id, label: argumentsTable.title },
-  comment: { table: comments, id: comments.id, label: comments.body },
+  evidence: { table: evidence, id: evidence.id, label: evidence.summary, language: evidence.language },
+  argument: {
+    table: argumentsTable,
+    id: argumentsTable.id,
+    label: argumentsTable.title,
+    language: argumentsTable.language,
+  },
+  comment: { table: comments, id: comments.id, label: comments.body, language: comments.language },
   relation: { table: ideaRelations, id: ideaRelations.id, label: ideaRelations.type },
   source: { table: sources, id: sources.id, label: sources.title },
-  initiative: { table: initiatives, id: initiatives.id, label: initiatives.title },
+  initiative: {
+    table: initiatives,
+    id: initiatives.id,
+    label: initiatives.title,
+    language: initiatives.language,
+  },
   outcome: {
     table: outcomes,
     id: outcomes.id,
     label: outcomes.summary,
+    language: outcomes.language,
     parentHidden: sql`exists(select 1 from initiatives i where i.id = outcomes.initiative_id and i.hidden_at is not null)`,
   },
   stage_transition: { table: stageTransitions, id: stageTransitions.id, label: stageTransitions.toStage },
@@ -77,7 +90,7 @@ const labels: Record<SubjectKind, LabelSource> = {
 };
 
 export async function activitySubjects(ctx: Ctx, items: (typeof activities.$inferSelect)[]) {
-  const result = new Map<string, { label: string | null; hidden: boolean }>();
+  const result = new Map<string, { label: string | null; hidden: boolean; language?: string }>();
   const groups = new Map<string, string[]>();
   for (const item of items) {
     const ids = groups.get(item.subjectKind);
@@ -87,7 +100,7 @@ export async function activitySubjects(ctx: Ctx, items: (typeof activities.$infe
   await Promise.all(
     [...groups].map(async ([kind, ids]) => {
       if (!Object.hasOwn(labels, kind)) return;
-      const { table, id, label, parentHidden } = labels[kind as SubjectKind];
+      const { table, id, label, language, parentHidden } = labels[kind as SubjectKind];
       // Use qualified outer columns even in a single-table Drizzle select (correlated subqueries).
       const outerId = sql`${table}.${sql.identifier(id.name)}`;
       const hidden = isModerator(ctx)
@@ -98,11 +111,16 @@ export async function activitySubjects(ctx: Ctx, items: (typeof activities.$infe
           id,
           hidden: sql<boolean>`${hidden}`,
           label: sql<string | null>`left(${label}, 200)`,
+          language: sql<string | null>`${language ?? sql`null::text`}`,
         })
         .from(table)
         .where(inArray(id, ids));
       for (const row of rows)
-        result.set(kind + ":" + row.id, { label: row.hidden ? null : row.label, hidden: row.hidden });
+        result.set(kind + ":" + row.id, {
+          label: row.hidden ? null : row.label,
+          hidden: row.hidden,
+          ...(!row.hidden && row.language && { language: row.language }),
+        });
     }),
   );
   return result;

@@ -1,4 +1,5 @@
 import type { IdeaDetail } from "@ideaproxima/contracts";
+import { contentAttrs } from "@/lib/content-language";
 import { EvaluateDialog } from "@/components/EvaluateDialog";
 import { InvolveDialog } from "./InvolveDialog";
 import { StageDialog } from "./StageDialog";
@@ -19,7 +20,7 @@ export default function IdeaActionDialogs({
         open={dialog === "evaluate"}
         onClose={onClose}
         target={{ kind: "idea", id: idea.id }}
-        subject={idea.title}
+        subject={<bdi {...contentAttrs(idea.language)}>{idea.title}</bdi>}
         invalidate={ideaInvalidations(idea)}
       />
       <InvolveDialog open={dialog === "involve"} onClose={onClose} idea={idea} />

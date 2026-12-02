@@ -156,7 +156,6 @@ export function JoinPage() {
                 autoComplete="name"
                 value={form.displayName}
                 onChange={set("displayName")}
-                minLength={LIMITS.displayName.min}
                 maxLength={LIMITS.displayName.max}
                 required
                 autoFocus

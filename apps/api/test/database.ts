@@ -17,7 +17,11 @@ export interface TestDatabase {
  *    This exercises what PGlite cannot: multiple connections, row locks, advisory locks and real races.
  *    `npm run test:pg` sets the variable for you.
  */
-export async function openTestDatabase(options: DatabaseOptions = {}, migrate = true): Promise<TestDatabase> {
+export async function openTestDatabase(
+  options: DatabaseOptions = {},
+  migrate = true,
+  provider: "icu" | "libc" = "icu",
+): Promise<TestDatabase> {
   const serverUrl = process.env.TEST_DATABASE_URL;
   if (!serverUrl) {
     const handle = await openDatabase("pglite:memory", options);
@@ -30,7 +34,8 @@ export async function openTestDatabase(options: DatabaseOptions = {}, migrate = 
   const admin = () => postgres(serverUrl, { max: 1, onnotice: () => {} });
 
   const create = admin();
-  await create.unsafe(`create database "${name}"`);
+  const locale = provider === "icu" ? "locale_provider icu icu_locale 'und'" : "locale_provider libc";
+  await create.unsafe(`create database "${name}" template template0 encoding 'UTF8' ${locale} locale 'C'`);
   await create.end();
 
   const url = new URL(serverUrl);

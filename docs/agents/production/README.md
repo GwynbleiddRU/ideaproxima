@@ -187,7 +187,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 15   | 06   | A     | Content languages, language detection, Unicode slugs                                                       | —                     | Done 2026-11-27 |
 | 16   | 07   | A     | Every text can be hidden; one visibility writer; text-free activity payloads                               | —                     | Done 2026-11-28 |
 | 17   | 06   | B     | The multilingual search index                                                                              | —                     | Done 2026-11-29 |
-| 18   | 06   | C     | Fair minimum lengths, database locale check, language display and filter in the web app                    | Decision 11; mock-ups | Not started     |
+| 18   | 06   | C     | Fair minimum lengths, database locale check, language display and filter in the web app                    | Decision 11; mock-ups | Done 2026-12-02 |
 | 19   | 07   | B     | Content policy draft, reports, cases, the queue API, decisions                                             | Decisions 4, 10       | Not started     |
 | 20   | 07   | C     | Notices, appeals, restrictions, bulk clean-up, statistics, external notices                                | —                     | Not started     |
 | 21   | 07   | D     | Web: report dialog, notices and appeals, the moderator queue                                               | Mock-ups              | Not started     |
@@ -337,7 +337,7 @@ default.
 | 8   | Terms, privacy notice, and the licence for contributions (question 12)      | Undecided: the mechanism and skeletons are built, the texts are missing      | Launch; step 44  |
 | 9   | Code licence (question 25)                                                  | Undecided                                                                    | Publication      |
 | 10  | Whether moderators are named in the public moderation log                   | Named, as today                                                              | Step 19          |
-| 11  | Lenses default to the reader's languages or to all languages                | The reader's languages, with one click to all                                | Step 18          |
+| 11  | Lenses default to the reader's languages or to all languages                | Reader's languages, one click to all. Owner confirmed 2026-11-29             | Step 18          |
 | 12  | Hosting, CDN and mail providers; recovery objectives; who is on call        | One machine with compose, managed PostgreSQL; 5 min / 4 h                    | Step 33          |
 | 13  | Sign-in providers beyond ORCID                                              | ORCID first; Google and GitHub optional                                      | Step 26          |
 | 14  | The date of the `/v1` freeze                                                | Immediately before launch                                                    | Step 40          |

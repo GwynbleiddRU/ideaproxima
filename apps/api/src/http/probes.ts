@@ -1,5 +1,6 @@
 import { segmentationReady } from "../modules/search/analysis";
-import { sql } from "drizzle-orm";
+import { is, sql } from "drizzle-orm";
+import { PgliteDatabase } from "drizzle-orm/pglite";
 import { readMigrationFiles, type MigrationMeta } from "drizzle-orm/migrator";
 import type { Hono } from "hono";
 import { findMigrationsFolder, queryRows, type Database } from "../db/client";
@@ -7,22 +8,34 @@ import { sqlState } from "../db/errors";
 import type { AppEnv } from "./env";
 import { recordDatabaseError } from "./errors";
 
-type FailedCheck = "database" | "migrations" | "draining" | "segmenter";
+type FailedCheck = "database" | "migrations" | "database_locale" | "draining" | "segmenter";
 type DatabaseCheck = Exclude<FailedCheck, "draining" | "segmenter"> | null;
 const PROBE_TIMEOUT_MS = 2_000;
 let latest: MigrationMeta | undefined;
 
 async function checkDatabase(db: Database, bundled: MigrationMeta): Promise<DatabaseCheck> {
   try {
-    const [applied] = await queryRows<{ hash: string; created_at: string | number | bigint }>(
+    // PG16 has no datlocale column. Read it by key only for PG17's built-in provider.
+    // Embedded PGlite ships a fixed libc C/C.UTF-8 database for development.
+    const [applied] = await queryRows<{
+      hash: string;
+      created_at: string | number | bigint;
+      compatible: boolean;
+    }>(
       db,
-      sql`select __drizzle_migrations.hash, __drizzle_migrations.created_at
+      sql`select __drizzle_migrations.hash, __drizzle_migrations.created_at,
+        (current_setting('server_version_num')::int >= 160000
+          and pg_encoding_to_char(d.encoding) = 'UTF8'
+          and (d.datlocprovider = 'i'
+            or (d.datlocprovider = 'b' and to_jsonb(d)->>'datlocale' = 'C.UTF-8')
+            or (${is(db, PgliteDatabase)} and d.datlocprovider = 'c' and d.datcollate = 'C' and d.datctype = 'C.UTF-8'))) as compatible
         from drizzle.__drizzle_migrations
+        cross join pg_catalog.pg_database as d where d.datname = current_database()
         order by __drizzle_migrations.created_at desc, __drizzle_migrations.id desc limit 1`,
     );
-    return applied?.hash === bundled.hash && Number(applied.created_at) === bundled.folderMillis
-      ? null
-      : "migrations";
+    if (applied?.hash !== bundled.hash || Number(applied.created_at) !== bundled.folderMillis)
+      return "migrations";
+    return applied.compatible ? null : "database_locale";
   } catch (error) {
     const code = sqlState(error);
     if (code === "42P01" || code === "3F000") return "migrations";

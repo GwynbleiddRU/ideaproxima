@@ -1,7 +1,7 @@
 import { vocabularyField } from "@/lib/vocabulary";
 import { LocalizedText, useMessage } from "@/locales/react";
 import { useQuery } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import type { EvaluationTarget } from "@ideaproxima/contracts";
 import {
   CONFIDENCE_LEVELS,
@@ -40,7 +40,7 @@ export function EvaluateDialog({
   onClose: () => void;
   target: EvaluationTarget;
   /** What is being rated, shown in the title. */
-  subject: string;
+  subject: ReactNode;
   invalidate?: readonly (readonly unknown[])[];
 }) {
   const t = useMessage();
@@ -49,7 +49,7 @@ export function EvaluateDialog({
       open={open}
       onClose={onClose}
       size="lg"
-      title={t("evaluate.title", { subject })}
+      title={<LocalizedText id="evaluate.title" components={{ 0: <span>{subject}</span> }} />}
       description={t("evaluate.description")}
     >
       <EvaluateForm target={target} invalidate={invalidate} onDone={onClose} />

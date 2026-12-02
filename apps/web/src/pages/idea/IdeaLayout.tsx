@@ -1,7 +1,10 @@
 import { LocalizedText, useMessage } from "@/locales/react";
 import { Link, Outlet, useNavigate, useParams } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useRef } from "react";
-import { ChevronRight, Flag, Gauge, HandHelping, PenLine, Star } from "lucide-react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Check, ChevronRight, Flag, Gauge, HandHelping, Link as LinkIcon, PenLine, Star } from "lucide-react";
+import { LanguageLabel } from "@/components/ContentLanguages";
+import { contentAttrs } from "@/lib/content-language";
+import { toast } from "@/ui/Toast";
 import type { IdeaDetail, RatingSummaryDto } from "@ideaproxima/contracts";
 import { IDEA_STAGES, STANCE_KIND_INFO, stageOrdinal, type DimensionKey } from "@ideaproxima/domain";
 import { useTopicNames } from "@/api/catalog";
@@ -65,14 +68,15 @@ export function IdeaLayout() {
           )}
           <div className={styles.badges}>
             <StageBadge stage={idea.stage} />
+            <LanguageLabel language={idea.language} />
             {idea.pendingRevisionProposals > 0 && (
               <Badge tone="warning">{formatCount("count.revision", idea.pendingRevisionProposals)}</Badge>
             )}
           </div>
-          <h1 ref={title} className={styles.title} dir="auto">
+          <h1 ref={title} className={styles.title} {...contentAttrs(idea.language)}>
             {idea.title}
           </h1>
-          <p className={styles.summary} dir="auto">
+          <p className={styles.summary} {...contentAttrs(idea.language)}>
             {idea.summary}
           </p>
           <div className={styles.meta}>
@@ -104,11 +108,12 @@ export function IdeaLayout() {
               <span className={cx(styles.tags, styles.wide)}>
                 {idea.tags.map((tag) => (
                   <Link key={tag} to="/explore" search={{ tag }} className={styles.tag}>
-                    {`#${tag}`}
+                    <bdi {...contentAttrs(idea.language)}>{`#${tag}`}</bdi>
                   </Link>
                 ))}
               </span>
             )}
+            <ShortLink key={idea.id} id={idea.id} />
           </div>
           <Glance idea={idea} />
           <ActionBar idea={idea} />
@@ -119,6 +124,40 @@ export function IdeaLayout() {
         </div>
       </article>
     </IdeaActionsProvider>
+  );
+}
+
+function ShortLink({ id }: { id: string }) {
+  const t = useMessage();
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2500);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(new URL(`/ideas/${id}`, window.location.origin).href);
+      setCopied(true);
+    } catch {
+      toast.error(t("content.copyFailed"));
+    }
+  };
+  return (
+    <span className={styles.share}>
+      <span className={styles.copyStatus} role="status">
+        {copied && t("content.copied")}
+      </span>
+      <button
+        type="button"
+        data-copied={copied || undefined}
+        aria-label={t("content.copy")}
+        title={t("content.copy")}
+        onClick={() => void copy()}
+      >
+        {copied ? <Check aria-hidden /> : <LinkIcon aria-hidden />}
+      </button>
+    </span>
   );
 }
 
@@ -259,7 +298,7 @@ function IdeaTabs({ idea, compact }: { idea: IdeaDetail; compact: boolean }) {
     <nav className={cx(styles.tabsBar, compact && styles.compact)} aria-label={t("idea.tabs.label")}>
       <div className={cx("container", styles.tabsInner)}>
         {/* Once the page title has scrolled away, the bar names the idea and keeps its main action. */}
-        <span className={styles.miniTitle} aria-hidden>
+        <span className={styles.miniTitle} {...contentAttrs(idea.language)} aria-hidden>
           {idea.title}
         </span>
         <div className={styles.tabs}>

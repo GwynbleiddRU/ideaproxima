@@ -131,6 +131,7 @@ describe("moderation hides, never deletes, and is publicly logged", () => {
       ] as const) {
         const entry = publicPage.items.find((e) => e.subject.id === id && e.action === action);
         expect(entry?.subject.hidden).toBe(true);
+        expect(entry?.subject).not.toHaveProperty("language");
         expect(entry?.payload).toEqual({});
         expect(modPage.items.find((e) => e.id === entry!.id)).toMatchObject({
           subject: { hidden: false, label },

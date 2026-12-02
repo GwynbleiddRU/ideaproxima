@@ -1,3 +1,4 @@
+import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
 import { vocabularyText } from "@/locales/runtime";
 import { useMessage } from "@/locales/react";
@@ -113,7 +114,7 @@ function StageForm({ idea, onDone }: { idea: IdeaDetail; onDone: () => void }) {
             >
               <option value="">{t("stageDialog.none")}</option>
               {initiatives.data?.map((i) => (
-                <option key={i.id} value={i.id}>
+                <option {...contentAttrs(i.language)} key={i.id} value={i.id}>
                   {i.title}
                 </option>
               ))}

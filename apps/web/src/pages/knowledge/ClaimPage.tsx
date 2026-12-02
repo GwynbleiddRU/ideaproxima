@@ -1,3 +1,4 @@
+import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
 import { LocalizedText, useMessage } from "@/locales/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -45,7 +46,9 @@ export function ClaimPage() {
           <ClaimStatusBadge status={claim.derived.status} />
           {claim.hidden && <Badge tone="warning">{t("common.hidden")}</Badge>}
         </div>
-        <h1 className={styles.statement}>{claim.statement}</h1>
+        <h1 {...contentAttrs(claim.language)} className={styles.statement}>
+          {claim.statement}
+        </h1>
         <p className={styles.explain}>
           {vocabularyField(
             "claimStatuses",
@@ -139,6 +142,7 @@ export function ClaimPage() {
                   to="/ideas/$idea/evidence"
                   params={{ idea: idea.slug }}
                   hash={`claim-${claim.id}`}
+                  {...contentAttrs(idea.language)}
                   className={styles.idea}
                 >
                   {idea.title}
@@ -160,6 +164,7 @@ export function ClaimPage() {
         onClose={() => setDialog(null)}
         claimId={claim.id}
         claimStatement={claim.statement}
+        claimLanguage={claim.language}
       />
       <EvaluateDialog
         open={dialog === "assess"}

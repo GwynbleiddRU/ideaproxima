@@ -23,10 +23,9 @@ How to configure, deploy, run and maintain the Ideaproxima API.
   memory, brotli- or gzip-compressed: hashed assets (`/assets/*`) with `Cache-Control: immutable` for a year, the
   HTML shell with `no-cache` and a Content-Security-Policy. A CDN or reverse proxy in front may cache `/assets/*`
   indefinitely.
-- **One PostgreSQL database**, version 13 or newer (generated columns, `websearch_to_tsquery`,
-  `hashtextextended`; CI tests on 17). All state lives there: sessions are rows, and nothing is kept on local disk.
+- **One PostgreSQL database**, version 16 or newer, with UTF8 encoding and the ICU locale provider. PostgreSQL 17 also supports the built-in provider with locale `C.UTF-8`. CI tests on 17. Compose sets the required initdb flags for a fresh volume. For an existing database with an incompatible locale, provision a compatible database, restore a tested backup and verify readiness before switching traffic. Changing the Compose environment only affects new volumes.
 - **PGlite is for development and tests only.** Do not run production on `pglite:` URLs (single process, no
-  replication or backup tooling).
+  replication or backup tooling). Readiness accepts the bundled PGlite database's fixed UTF8 encoding, libc provider, `C` collation and `C.UTF-8` character type.
 
 ## Configuration
 
@@ -257,8 +256,8 @@ Every 24 hours, `search.reconcile` samples up to five facts of each searchable k
 ## Monitoring
 
 - **Probes:** `GET /livez` returns 200 without querying PostgreSQL. `GET /readyz` returns 200 when the
-  database answers, its newest migration matches the bundle and ICU segments the startup Chinese sample. A 503 response names the failed check
-  (`database`, `migrations`, `segmenter` or `draining`). Use readiness for load balancers and container orchestration.
+  database answers, its version, encoding and locale meet the requirements, its newest migration matches the bundle and ICU segments the startup Chinese sample. A 503 response names the failed check
+  (`database`, `database_locale`, `migrations`, `segmenter` or `draining`). For `database_locale`, check the server version, encoding and locale provider against the requirements above. Use readiness for load balancers and container orchestration.
   The public `GET /v1/health` contract continues to report database connectivity only.
 - **Logs:** stdout carries one completion event per request when `LOG_REQUESTS=true`. The event records
   `requestId`, `method`, `route`, `status`, `durationMs`, `actorId` and `bytesOut` (`null` when the

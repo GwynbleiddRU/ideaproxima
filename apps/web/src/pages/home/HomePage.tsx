@@ -11,6 +11,8 @@ import { http } from "@/api/http";
 import { ideaQueries } from "@/api/ideas";
 import { ActivityFeed } from "@/components/ActivityFeed";
 import { IdeaCard } from "@/components/IdeaCard";
+import { LanguageFilter, useReadingLanguages } from "@/components/ContentLanguages";
+import { contentAttrs } from "@/lib/content-language";
 import { PersonLink, TimeAgo, TopicLinks } from "@/components/meta";
 import { SectionHeading } from "@/components/PageHeader";
 import { isConfident, nearestAnchor } from "@/components/Ratings";
@@ -32,14 +34,17 @@ const SHOWCASE: LensKey[] = ["potential", "neglected", "evidence", "in_practice"
 
 export function HomePage() {
   const t = useMessage();
+  const languages = useReadingLanguages();
+  const [all, setAll] = useState(false);
+  const language = all ? undefined : languages.join(",");
   return (
     <div className={styles.page}>
       <title>{t("home.title")}</title>
       <Hero />
-      <Showcase />
+      <Showcase languages={languages} all={all} setAll={setAll} />
       <Domains />
       <Ladder />
-      <HappeningNow />
+      <HappeningNow language={language} />
       <Closing />
     </div>
   );
@@ -51,7 +56,15 @@ export function HomePage() {
  * One lens at a time: a featured idea with a line on why it is there, and three runners-up. Each tab states what
  * its lens measures; attention and assessed quality are never blended.
  */
-function Showcase() {
+function Showcase({
+  languages,
+  all,
+  setAll,
+}: {
+  languages: string[];
+  all: boolean;
+  setAll: (all: boolean) => void;
+}) {
   const t = useMessage();
   const [active, setActive] = useState<LensKey>(SHOWCASE[0]!);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -69,11 +82,17 @@ function Showcase() {
         eyebrow={t("home.showcase.eyebrow")}
         title={t("home.showcase.title")}
         action={
-          <ButtonLink to="/explore" variant="secondary" size="sm">
+          <ButtonLink
+            to="/explore"
+            search={{ languages: all ? "all" : undefined }}
+            variant="secondary"
+            size="sm"
+          >
             {t("home.showcase.allLenses")} <ArrowRight />
           </ButtonLink>
         }
       />
+      <LanguageFilter languages={languages} all={all} onChange={setAll} />
       <div className={styles.lensTabs} role="tablist" aria-label={t("explore.lenses")}>
         {SHOWCASE.map((lens, i) => (
           <button
@@ -96,16 +115,16 @@ function Showcase() {
         ))}
       </div>
       <div id="lens-panel" role="tabpanel" aria-labelledby={`lens-tab-${active}`}>
-        <LensPanel lens={active} />
+        <LensPanel lens={active} language={all ? undefined : languages.join(",")} />
       </div>
     </section>
   );
 }
 
-function LensPanel({ lens }: { lens: LensKey }) {
+function LensPanel({ lens, language }: { lens: LensKey; language?: string }) {
   const t = useMessage();
   const topicNames = useTopicNames();
-  const { data, isPending } = useQuery(ideaQueries.top(lens, 4));
+  const { data, isPending } = useQuery(ideaQueries.top(lens, 4, { language }));
   const info = LENS_INFO[lens];
   const dimensions = LENS_DIMENSIONS[lens] ?? DEFAULT_CARD_DIMENSIONS;
   const [first, ...rest] = data?.items ?? [];
@@ -141,7 +160,12 @@ function LensPanel({ lens }: { lens: LensKey }) {
                     <span className={styles.rank} aria-hidden>
                       {formatPaddedNumber(i + 2)}
                     </span>
-                    <Link to="/ideas/$idea" params={{ idea: idea.slug }} className={styles.rankedTitle}>
+                    <Link
+                      {...contentAttrs(idea.language)}
+                      to="/ideas/$idea"
+                      params={{ idea: idea.slug }}
+                      className={styles.rankedTitle}
+                    >
                       {idea.title}
                     </Link>
                     <span className={styles.rankedMeta}>
@@ -154,7 +178,11 @@ function LensPanel({ lens }: { lens: LensKey }) {
             ) : (
               <p className={styles.alone}>{t("home.showcase.onlyIdea")}</p>
             )}
-            <Link to="/explore" search={{ lens }} className={styles.more}>
+            <Link
+              to="/explore"
+              search={{ lens, languages: language ? undefined : "all" }}
+              className={styles.more}
+            >
               {t("home.showcase.seeAll", { lens: vocabularyField("lenses", lens, "label", info.label) })}{" "}
               <ArrowRight size={14} aria-hidden />
             </Link>
@@ -374,10 +402,10 @@ function Ladder() {
 
 // ---------------------------------------------------------------- happening now
 
-function HappeningNow() {
+function HappeningNow({ language }: { language?: string }) {
   const t = useMessage();
   const topicNames = useTopicNames();
-  const newest = useQuery(ideaQueries.top("newest", 3));
+  const newest = useQuery(ideaQueries.top("newest", 3, { language }));
   const activity = useInfiniteQuery(catalogQueries.activity(undefined, 20));
   const entries = activity.data?.pages[0]?.items ?? [];
   return (
@@ -387,7 +415,11 @@ function HappeningNow() {
           eyebrow={t("home.recent.newEyebrow")}
           title={t("home.recent.newTitle")}
           action={
-            <Link to="/explore" search={{ lens: "newest" }} className={styles.more}>
+            <Link
+              to="/explore"
+              search={{ lens: "newest", languages: language ? undefined : "all" }}
+              className={styles.more}
+            >
               {t("home.recent.allNew")} <ArrowRight size={14} aria-hidden />
             </Link>
           }
@@ -399,10 +431,15 @@ function HappeningNow() {
             {newest.data.items.map((idea) => (
               <li key={idea.id}>
                 <TopicLinks topics={idea.topics} limit={2} topicNames={topicNames} />
-                <Link to="/ideas/$idea" params={{ idea: idea.slug }} className={styles.freshTitle}>
+                <Link
+                  {...contentAttrs(idea.language)}
+                  to="/ideas/$idea"
+                  params={{ idea: idea.slug }}
+                  className={styles.freshTitle}
+                >
                   {idea.title}
                 </Link>
-                <p>{idea.summary}</p>
+                <p {...contentAttrs(idea.language)}>{idea.summary}</p>
                 <span className={styles.freshMeta}>
                   <LocalizedText
                     id="home.recent.proposedBy"

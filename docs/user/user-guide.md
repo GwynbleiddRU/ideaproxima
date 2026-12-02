@@ -433,6 +433,12 @@ on this device and is also saved to your account when you are signed in. Use a U
 to preview a language on that page. Beta languages fall back to English where interface text is still being
 translated. Ideas and other contributions remain in the language their authors used.
 
+Idea cards show their language. On Home, Explore and topic lenses, **My languages** starts with your interface language and English. Choose **All languages** to widen the current lens, including ideas with an undetermined language. To save a different selection, open **Your account → Content languages**. Linked ideas and shared claims remain accessible across languages.
+
+The idea editor preselects the interface language for a new idea and keeps the recorded language on an edit. Choose **Language of this idea** to change it. If the editor suggests another language, you can accept the suggestion or keep your selection.
+
+On an idea, the link icon in the author and revision row copies its permanent ID-based address. Opening that link takes the reader to the idea's canonical title URL.
+
 New idea links keep the title's script, including Russian, Arabic, and Chinese. You can keep using an old link
 after the title or language changes. The idea's ID also works in place of its slug.
 
@@ -451,6 +457,10 @@ revision content or adding a text contribution. An omitted idea language starts 
 An edit that omits it keeps its base revision's language. Contributions can use automatic detection and
 inherit from their idea when the text is too short or uncertain. To list ideas with any of several exact tags,
 use `GET /v1/ideas?language=ru,en`. Omitting the filter returns ideas in every language.
+
+Accounts can save reading languages with `PATCH /v1/me`, for example `{"contentLanguages":["ja","en"]}`. Send `null` to resume the default of the interface language plus English. Read the saved list in `preferences.contentLanguages` on `GET /v1/me`.
+
+For text minimums, each Han, Kana or Hangul character counts twice. A ten-character Chinese summary can meet the twenty-character minimum. Maximum lengths still use UTF-16 units.
 
 ```bash
 # Discover: the most neglected ideas in environment

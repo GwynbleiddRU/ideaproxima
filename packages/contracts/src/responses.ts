@@ -219,7 +219,10 @@ export const PersonDto = named(
 );
 export type PersonDto = z.infer<typeof PersonDto>;
 
-const Preferences = z.object({ locale: LocaleTag.nullable() });
+const Preferences = z.object({
+  locale: LocaleTag.nullable(),
+  contentLanguages: z.array(ContentLanguage).nullable(),
+});
 
 export const RegistrationPolicy = named(
   "RegistrationPolicy",
@@ -776,7 +779,13 @@ export const ActivityDto = named(
     action: z.string().describe('Dotted verb, e.g. "evidence.attached", "moderation.hidden".'),
     ideaId: id.nullable(),
     idea: IdeaRef.nullable().describe("The idea `ideaId` refers to, for display; null when none or hidden."),
-    subject: z.object({ kind: z.string(), id, hidden: z.boolean(), label: z.string().nullable() }),
+    subject: z.object({
+      kind: z.string(),
+      id,
+      hidden: z.boolean(),
+      label: z.string().nullable(),
+      language: ContentLanguage.optional(),
+    }),
     note: z.string().optional(),
     redacted,
     payload: z.record(z.string(), z.unknown()),

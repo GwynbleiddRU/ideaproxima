@@ -1,3 +1,4 @@
+import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
@@ -109,7 +110,13 @@ function describe(e: ActivityDto, idea: ReactNode, count: number): ReactNode {
       values={{ count, hasIdea: idea ? "yes" : "no", hasQuote: quote ? "yes" : "no", ...values }}
       components={{
         0: <bdi>{idea ?? message("activity.anIdea")}</bdi>,
-        1: emphasis ? <b /> : <q dir="auto">{quote}</q>,
+        1: emphasis ? (
+          <b />
+        ) : (
+          <q {...contentAttrs(e.action.startsWith("moderation.") ? undefined : e.subject.language)}>
+            {quote}
+          </q>
+        ),
       }}
     />
   );
@@ -393,7 +400,12 @@ function Entry({
   const idea = !showIdea ? (
     message("activity.theIdea")
   ) : first.idea ? (
-    <Link to="/ideas/$idea" params={{ idea: first.idea.slug }} className={styles.ideaLink} dir="auto">
+    <Link
+      to="/ideas/$idea"
+      params={{ idea: first.idea.slug }}
+      className={styles.ideaLink}
+      {...contentAttrs(first.idea.language)}
+    >
       {first.idea.title}
     </Link>
   ) : null;
