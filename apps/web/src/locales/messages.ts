@@ -739,6 +739,16 @@ export const englishMessages = {
   "activity.person.role_changed": "role changed from {from} to {to}",
   "activity.expertise.declared": "declared expertise in {topic}",
   "activity.expertise.revoked": "withdrew expertise in {topic}",
+  "activity.moderation.person_restricted": "restricted an account{hasQuote, select, yes { — <1/>} other {}}",
+  "activity.moderation.person_unrestricted":
+    "lifted an account restriction{hasQuote, select, yes { — <1/>} other {}}",
+  "activity.moderation.appeal_decided": "decided an appeal{hasQuote, select, yes { — <1/>} other {}}",
+  "activity.moderation.contributions_hidden":
+    "ordered a contribution clean-up{hasQuote, select, yes { — <1/>} other {}}",
+  "activity.moderation.contributions_restored":
+    "ordered restoration of contributions{hasQuote, select, yes { — <1/>} other {}}",
+  "activity.moderation.cleanup_item":
+    "applied a contribution clean-up decision{hasQuote, select, yes { — <1/>} other {}}",
   "activity.moderation.no_action":
     "closed a review without changing visibility{hasQuote, select, yes { — <1/>} other {}}",
   "activity.moderation.redacted": "redacted a field{hasQuote, select, yes { — <1/>} other {}}",

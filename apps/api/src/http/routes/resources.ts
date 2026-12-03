@@ -8,6 +8,12 @@ import {
   CaseQuery,
   CaseDetailQuery,
   DecisionRequest,
+  AccountDecisionRequest,
+  RestrictionRequest,
+  ExternalNoticeRequest,
+  AppealRequest,
+  StatsQuery,
+  PageQuery,
   ProposeRelationRequest,
   RecordOutcomeRequest,
   SourceInput,
@@ -18,7 +24,10 @@ import {
 } from "@ideaproxima/contracts";
 import * as graph from "../../modules/graph/service";
 import * as knowledge from "../../modules/knowledge/service";
-import { moderate, decideCase } from "../../modules/moderation/service";
+import { moderate, decideCase, decideAccount } from "../../modules/moderation/service";
+import { fileAppeal, recordExternalNotice } from "../../modules/moderation/appeals";
+import { moderationStats } from "../../modules/moderation/stats";
+import { moderationInbox } from "../../modules/moderation/notices";
 import { fileReport, getCase, listCases, assignCase } from "../../modules/moderation/cases";
 import * as practice from "../../modules/practice/service";
 import * as signals from "../../modules/signals/service";
@@ -113,6 +122,41 @@ export const resourceRoutes = new Hono<AppEnv>()
 
   // ---- moderation (the log is public: GET /v1/activity?action=moderation.)
   .post("/reports", async (c) => c.json(await fileReport(c.get("ctx"), await jsonBody(c, ReportRequest))))
+  .get("/me/moderation", async (c) => c.json(await moderationInbox(c.get("ctx"), queryOf(c, PageQuery))))
+  .get("/moderation/stats", async (c) => c.json(await moderationStats(c.get("ctx"), queryOf(c, StatsQuery))))
+  .post("/moderation/notices", async (c) =>
+    c.json(await recordExternalNotice(c.get("ctx"), await jsonBody(c, ExternalNoticeRequest))),
+  )
+  .post("/moderation/decisions/:decision/appeal", async (c) =>
+    c.json(await fileAppeal(c.get("ctx"), uuidParam(c, "decision"), await jsonBody(c, AppealRequest))),
+  )
+  .post("/people/:handle/restrict", async (c) => {
+    const input = await jsonBody(c, RestrictionRequest);
+    return c.json(
+      await decideAccount(c.get("ctx"), c.req.param("handle"), {
+        ...input,
+        outcome: "account_action",
+        action: { kind: "restrict", until: input.until },
+      }),
+    );
+  })
+  .post("/people/:handle/unrestrict", async (c) =>
+    c.json(
+      await decideAccount(c.get("ctx"), c.req.param("handle"), {
+        ...(await jsonBody(c, AccountDecisionRequest)),
+        outcome: "account_action",
+        action: { kind: "unrestrict" },
+      }),
+    ),
+  )
+  .post("/moderation/people/:handle/hide-contributions", async (c) =>
+    c.json(
+      await decideAccount(c.get("ctx"), c.req.param("handle"), {
+        ...(await jsonBody(c, AccountDecisionRequest)),
+        outcome: "hide_contributions",
+      }),
+    ),
+  )
   .get("/moderation/cases", async (c) => c.json(await listCases(c.get("ctx"), queryOf(c, CaseQuery))))
   .get("/moderation/cases/:case", async (c) =>
     c.json(await getCase(c.get("ctx"), uuidParam(c, "case"), queryOf(c, CaseDetailQuery))),

@@ -33,7 +33,17 @@ export const REASON_SEVERITY: Record<ModerationReason, ModerationSeverity> = {
   not_a_contribution: "low",
 };
 export const CASE_STATES = ["open", "in_review", "decided"] as const;
-export const MODERATION_OUTCOMES = ["no_action", "hide", "restore", "redact", "unredact"] as const;
+export const ACCOUNT_ACTIONS = ["restrict", "unrestrict", "deactivate", "reactivate"] as const;
+export const MODERATION_OUTCOMES = [
+  "no_action",
+  "hide",
+  "restore",
+  "redact",
+  "unredact",
+  "account_action",
+  "hide_contributions",
+  "restore_contributions",
+] as const;
 export const CONTENT_POLICY_VERSION = "2026-12-03";
 
 /** A new reporter has unit weight. Two prior observations smooth the fraction upheld. */

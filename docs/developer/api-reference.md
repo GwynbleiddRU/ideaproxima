@@ -7,7 +7,7 @@ validates against and the test suite checks every response with. The machine-rea
 [`api/openapi.json`](api/openapi.json) (also served live at `GET /v1/openapi.json`). Conventions —
 authentication, errors, pagination, idempotency — are explained in the [developer guide](developer-guide.md#api-conventions).
 
-**87 endpoints.** Access “signed in” means a session (Bearer token or `ip_session` cookie) is required; further restrictions are listed per endpoint.
+**94 endpoints.** Access “signed in” means a session (Bearer token or `ip_session` cookie) is required; further restrictions are listed per endpoint.
 
 Every endpoint can answer 429 with [`RateLimited`](#schema-ratelimited) and a `Retry-After` delay in seconds.
 
@@ -101,6 +101,13 @@ Every endpoint can answer 429 with [`RateLimited`](#schema-ratelimited) and a `R
 - [Discussion](#discussion) — Comments and moderation.
   - `GET /v1/ideas/:idea/comments` — The idea's discussion (oldest first) (`listComments`)
   - `POST /v1/ideas/:idea/comments` — Comment, ask or suggest — optionally replying or anchored to a claim, evidence or argument (`postComment`)
+  - `GET /v1/me/moderation` — Read decisions affecting your contributions, account or reports. (`moderationInbox`)
+  - `POST /v1/moderation/decisions/:decision/appeal` — Appeal an affected decision within six calendar months. (`appealDecision`)
+  - `POST /v1/moderation/notices` — Record a contact-address notice for staff review. (`recordExternalNotice`)
+  - `POST /v1/people/:handle/restrict` — Restrict the account's posting budget until a date. (`restrictPerson`)
+  - `POST /v1/people/:handle/unrestrict` — Lift an account restriction. (`unrestrictPerson`)
+  - `POST /v1/moderation/people/:handle/hide-contributions` — Queue itemised clean-up of this account's visible contributions. (`hideContributions`)
+  - `GET /v1/moderation/stats` — Aggregate decisions and appeals in the inclusive-from, exclusive-to interval. (`moderationStats`)
   - `POST /v1/reports` — Privately report a subject or field. Repeats return the original receipt. (`fileReport`)
   - `GET /v1/moderation/cases` — List the moderation queue by priority. Defaults to unresolved cases. (`listModerationCases`)
   - `GET /v1/moderation/cases/:case` — Read the subject, author history, newest 100 reports and newest 100 subject decisions. (`getModerationCase`)
@@ -1567,6 +1574,124 @@ Request body: [`PostCommentRequest`](#schema-postcommentrequest)
 
 Response `201`: [`Comment`](#schema-comment)
 
+### `GET /v1/me/moderation`
+
+**Read decisions affecting your contributions, account or reports.** · `moderationInbox`
+
+**Access:** signed in
+
+**Rate limits:** `net.requests`, `read.heavy`
+
+Query parameters:
+
+| Name | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `limit` | integer | no | 1–100; default `20` |
+| `cursor` | string | no | length 0–500 |
+
+Response `200`: [`ModerationNoticePage`](#schema-moderationnoticepage)
+
+### `POST /v1/moderation/decisions/:decision/appeal`
+
+**Appeal an affected decision within six calendar months.** · `appealDecision`
+
+**Access:** signed in
+
+**Rate limits:** `net.requests`, `write.any`, `write.discussion`
+
+Path parameters:
+
+| Name | Description |
+| --- | --- |
+| `decision` |  |
+
+Request body: object
+
+Response `200`: [`ModerationCase`](#schema-moderationcase)
+
+### `POST /v1/moderation/notices`
+
+**Record a contact-address notice for staff review.** · `recordExternalNotice`
+
+**Access:** signed in — Moderators.
+
+**Rate limits:** `net.requests`, `write.any`, `write.discussion`
+
+Request body: object \| object
+
+Response `200`: [`ModerationCase`](#schema-moderationcase)
+
+### `POST /v1/people/:handle/restrict`
+
+**Restrict the account's posting budget until a date.** · `restrictPerson`
+
+**Access:** signed in — Moderators.
+
+**Rate limits:** `net.requests`, `write.any`, `write.discussion`
+
+Path parameters:
+
+| Name | Description |
+| --- | --- |
+| `handle` | Person handle. |
+
+Request body: object
+
+Response `200`: [`CaseDecision`](#schema-casedecision)
+
+### `POST /v1/people/:handle/unrestrict`
+
+**Lift an account restriction.** · `unrestrictPerson`
+
+**Access:** signed in — Moderators.
+
+**Rate limits:** `net.requests`, `write.any`, `write.discussion`
+
+Path parameters:
+
+| Name | Description |
+| --- | --- |
+| `handle` | Person handle. |
+
+Request body: object
+
+Response `200`: [`CaseDecision`](#schema-casedecision)
+
+### `POST /v1/moderation/people/:handle/hide-contributions`
+
+**Queue itemised clean-up of this account's visible contributions.** · `hideContributions`
+
+**Access:** signed in — Moderators.
+
+**Rate limits:** `net.requests`, `write.any`, `write.discussion`
+
+Path parameters:
+
+| Name | Description |
+| --- | --- |
+| `handle` | Person handle. |
+
+Request body: object
+
+Response `200`: [`CaseDecision`](#schema-casedecision)
+
+### `GET /v1/moderation/stats`
+
+**Aggregate decisions and appeals in the inclusive-from, exclusive-to interval.** · `moderationStats`
+
+**Access:** public
+
+**Rate limits:** `net.requests`, `read.heavy`
+
+Query parameters:
+
+| Name | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `from` | string (date-time) | no |  |
+| `to` | string (date-time) | no |  |
+
+Response `200`: [`ModerationStats`](#schema-moderationstats)
+
 ### `POST /v1/reports`
 
 **Privately report a subject or field. Repeats return the original receipt.** · `fileReport`
@@ -1670,7 +1795,7 @@ Path parameters:
 | --- | --- |
 | `case` | Moderation case identifier (UUID). |
 
-Request body: object \| object
+Request body: object \| object \| object \| object
 
 Response `200`: [`CaseDecision`](#schema-casedecision)
 
@@ -1857,19 +1982,24 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | --- | --- | --- | --- |
 | `id` | string (uuid) | yes |  |
 | `caseId` | string (uuid) | yes |  |
-| `outcome` | `no_action` \| `hide` \| `restore` \| `redact` \| `unredact` | yes |  |
+| `outcome` | `no_action` \| `hide` \| `restore` \| `redact` \| `unredact` \| `account_action` \| `hide_contributions` \| `restore_contributions` | yes |  |
 | `reason` | `child_safety` \| `violence_threats` \| `dangerous_instructions` \| `harassment_hate` \| `privacy` \| `sexual_content` \| `self_harm` \| `spam_scam` \| `manipulation` \| `intellectual_property` \| `illegal_other` \| `not_a_contribution` \| `"none"` \| null | yes (nullable) |  |
 | `statement` | string | yes |  |
 | `internalNote` | string | yes |  |
 | `language` | string | yes | BCP 47 content language, or und when undetermined. |
 | `decidedBy` | string (uuid) \| null | yes (nullable) |  |
 | `automated` | boolean | yes |  |
+| `accountAction` | `restrict` \| `unrestrict` \| `deactivate` \| `reactivate` \| null | yes (nullable) |  |
+| `appealOf` | string (uuid) \| null | yes (nullable) |  |
 | `basis` | object | yes |  |
 | `basis.policyVersion` | string | yes |  |
 | `basis.target` | object | yes |  |
 | `basis.target.kind` | `idea` \| `claim` \| `evidence` \| `argument` \| `comment` \| `initiative` \| `source` \| `outcome` \| `revision` \| `evaluation_submission` \| `relation` \| `involvement` \| `stage_transition` \| `person` \| `expertise` \| `activity_note` | yes |  |
 | `basis.target.id` | string (uuid) | yes |  |
 | `basis.target.field` | string | no | length 1–64 |
+| `basis.reference` | string | no |  |
+| `basis.until` | string (date-time) | no |  |
+| `basis.keepProfile` | boolean | no |  |
 | `createdAt` | string (date-time) | yes |  |
 
 ### <a id="schema-changepasswordrequest"></a>ChangePasswordRequest
@@ -2351,7 +2481,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `severity` | `low` \| `standard` \| `critical` | yes |  |
 | `priority` | number | yes |  |
 | `language` | string | yes | BCP 47 content language, or und when undetermined. |
-| `origin` | `report` \| `moderator` | yes |  |
+| `origin` | `report` \| `moderator` \| `appeal` \| `notice` | yes |  |
 | `authorId` | string (uuid) \| null | yes (nullable) |  |
 | `assignedTo` | string (uuid) \| null | yes (nullable) |  |
 | `assignedUntil` | string (date-time) \| null | yes (nullable) |  |
@@ -2372,7 +2502,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `severity` | `low` \| `standard` \| `critical` | yes |  |
 | `priority` | number | yes |  |
 | `language` | string | yes | BCP 47 content language, or und when undetermined. |
-| `origin` | `report` \| `moderator` | yes |  |
+| `origin` | `report` \| `moderator` \| `appeal` \| `notice` | yes |  |
 | `authorId` | string (uuid) \| null | yes (nullable) |  |
 | `assignedTo` | string (uuid) \| null | yes (nullable) |  |
 | `assignedUntil` | string (date-time) \| null | yes (nullable) |  |
@@ -2387,7 +2517,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `author.recentDecisions` | object[] | yes | 0–10 items |
 | `author.recentDecisions[].id` | string (uuid) | yes |  |
 | `author.recentDecisions[].caseId` | string (uuid) | yes |  |
-| `author.recentDecisions[].outcome` | `no_action` \| `hide` \| `restore` \| `redact` \| `unredact` | yes |  |
+| `author.recentDecisions[].outcome` | `no_action` \| `hide` \| `restore` \| `redact` \| `unredact` \| `account_action` \| `hide_contributions` \| `restore_contributions` | yes |  |
 | `author.recentDecisions[].reason` | `child_safety` \| `violence_threats` \| `dangerous_instructions` \| `harassment_hate` \| `privacy` \| `sexual_content` \| `self_harm` \| `spam_scam` \| `manipulation` \| `intellectual_property` \| `illegal_other` \| `not_a_contribution` \| `"none"` \| null | yes (nullable) |  |
 | `author.recentDecisions[].createdAt` | string (date-time) | yes |  |
 | `reports` | object[] | yes |  |
@@ -2397,6 +2527,12 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `reports[].note` | string | yes |  |
 | `reports[].language` | string | yes | BCP 47 content language, or und when undetermined. |
 | `reports[].createdAt` | string (date-time) | yes |  |
+| `reference` | string \| null | yes |  |
+| `noticeReason` | `child_safety` \| `violence_threats` \| `dangerous_instructions` \| `harassment_hate` \| `privacy` \| `sexual_content` \| `self_harm` \| `spam_scam` \| `manipulation` \| `intellectual_property` \| `illegal_other` \| `not_a_contribution` \| null | yes (nullable) |  |
+| `appeal` | object \| null | yes (nullable) |  |
+| `appeal.decisionId` | string (uuid) | yes |  |
+| `appeal.statement` | string | yes |  |
+| `appeal.language` | string | yes | BCP 47 content language, or und when undetermined. |
 | `assessments` | any[] | yes |  |
 | `decisions` | [`CaseDecision`](#schema-casedecision)[] | yes |  |
 | `reportCount` | integer | yes |  |
@@ -2407,6 +2543,37 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `items` | [`ModerationCase`](#schema-moderationcase)[] | yes |  |
+| `nextCursor` | string \| null | yes |  |
+
+### <a id="schema-moderationnotice"></a>ModerationNotice
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |
+| `caseId` | string (uuid) | yes |  |
+| `outcome` | `no_action` \| `hide` \| `restore` \| `redact` \| `unredact` \| `account_action` \| `hide_contributions` \| `restore_contributions` | yes |  |
+| `reason` | `child_safety` \| `violence_threats` \| `dangerous_instructions` \| `harassment_hate` \| `privacy` \| `sexual_content` \| `self_harm` \| `spam_scam` \| `manipulation` \| `intellectual_property` \| `illegal_other` \| `not_a_contribution` \| `"none"` \| null | yes (nullable) |  |
+| `statement` | string | yes |  |
+| `language` | string | yes | BCP 47 content language, or und when undetermined. |
+| `decidedBy` | string (uuid) \| null | yes (nullable) |  |
+| `automated` | boolean | yes |  |
+| `accountAction` | `restrict` \| `unrestrict` \| `deactivate` \| `reactivate` \| null | yes (nullable) |  |
+| `appealOf` | string (uuid) \| null | yes (nullable) |  |
+| `createdAt` | string (date-time) | yes |  |
+| `target` | object | yes |  |
+| `target.kind` | `idea` \| `claim` \| `evidence` \| `argument` \| `comment` \| `initiative` \| `source` \| `outcome` \| `revision` \| `evaluation_submission` \| `relation` \| `involvement` \| `stage_transition` \| `person` \| `expertise` \| `activity_note` | yes |  |
+| `target.id` | string (uuid) | yes |  |
+| `target.field` | string | no | length 1–64 |
+| `recipient` | `author` \| `reporter` | yes |  |
+| `restrictedUntil` | string (date-time) \| null | yes (nullable) |  |
+| `redacted` | `true` | no |  |
+| `appealStatus` | `available` \| `expired` \| `pending` \| `upheld` \| `overturned` \| null | yes (nullable) |  |
+
+### <a id="schema-moderationnoticepage"></a>ModerationNoticePage
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `items` | [`ModerationNotice`](#schema-moderationnotice)[] | yes |  |
 | `nextCursor` | string \| null | yes |  |
 
 ### <a id="schema-moderationrequest"></a>ModerationRequest
@@ -2427,6 +2594,22 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `hidden` | boolean | yes |  |
+
+### <a id="schema-moderationstats"></a>ModerationStats
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `total` | integer | yes |  |
+| `byReason` | map (string → integer) | yes |  |
+| `byOutcome` | map (string → integer) | yes |  |
+| `byOrigin` | map (string → integer) | yes |  |
+| `automatedShare` | number \| null | yes |  |
+| `medianDecisionSeconds` | number \| null | yes |  |
+| `p90DecisionSeconds` | number \| null | yes |  |
+| `appeals` | object | yes |  |
+| `appeals.filed` | integer | yes |  |
+| `appeals.upheld` | integer | yes |  |
+| `appeals.overturned` | integer | yes |  |
 
 ### <a id="schema-ok"></a>Ok
 
@@ -2460,6 +2643,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `bio` | string | yes |  |
 | `affiliation` | string | yes |  |
 | `capacities` | `research` \| `engineering` \| `funding` \| `entrepreneurship` \| `policy` \| `organizing` \| `communication`[] | yes |  |
+| `languages` | string[] | yes |  |
 | `role` | `member` \| `moderator` \| `admin` | yes |  |
 | `active` | boolean | yes | False when deactivated by moderation. Contributions stay attributed. |
 | `createdAt` | string (date-time) | yes |  |
@@ -2469,6 +2653,9 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `reason` | string | yes | Minimum 3 weighted characters (Han, Kana and Hangul count double). Maximum 4000 UTF-16 units. — length 0–4000 |
+| `reasonCode` | `child_safety` \| `violence_threats` \| `dangerous_instructions` \| `harassment_hate` \| `privacy` \| `sexual_content` \| `self_harm` \| `spam_scam` \| `manipulation` \| `intellectual_property` \| `illegal_other` \| `not_a_contribution` | no |  |
+| `keepProfile` | boolean | no |  |
+| `language` | string | no | BCP 47 content language, or und when undetermined. |
 
 ### <a id="schema-personref"></a>PersonRef
 
@@ -2914,6 +3101,7 @@ Type: object
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `languages` | string[] | no | 0–32 items |
 | `displayName` | string | no | Minimum 2 weighted characters (Han, Kana and Hangul count double). Maximum 80 UTF-16 units. — length 0–80 |
 | `bio` | string | no | length 0–2000 |
 | `affiliation` | string | no | length 0–200 |

@@ -72,8 +72,9 @@ Derived: IdeaMetrics (ratings summaries, attention, perspectives, completeness, 
 | **Comment**             | `comments`                          | Conversation. Deliberately low-ceremony; knowledge belongs in claims, evidence and arguments.                                                                                 |
 | **Activity**            | `activities`                        | Ledger of every domain action. History, contribution and moderation transparency.                                                                                             |
 | **Report**              | `reports`                           | Private, immutable signal from one member about a subject or field.                                                                                                           |
-| **Moderation case**     | `moderation_cases`                  | One unresolved case per target. Tracks priority, target language and assignment.                                                                                              |
+| **Moderation case**     | `moderation_cases`                  | Reports coalesce per target and field. External notices and appeals retain separate cases. Tracks priority, target language and assignment.                                   |
 | **Moderation decision** | `moderation_decisions`              | Immutable outcome and statement, attributed to the moderator. Internal notes stay in the staff case view.                                                                     |
+| **Appeal**              | `appeals`                           | One guarded statement per contested decision. The appeal case records the independent review and its decision links back to the original.                                     |
 
 ## Deliberately NOT first-class
 

@@ -21,4 +21,6 @@ Child safety, violent threats and privacy reports receive critical priority. Man
 
 A signed-in member can privately report a whole contribution or a specific field. Describe the concern without copying private information into the note. Moderators see who filed the report. The public sees the deciding moderator, the outcome and a statement explaining it. Reports invite review. No number of reports hides a contribution. Doubtful cases stay visible. A moderator can hide a subject, redact a field, restore it, or close a case without changing visibility. The archive retains the original contribution and the decision history.
 
+An affected author may appeal once within six months. The original reviewer and people who reported the case cannot decide that appeal. The public log records its resolution. The appeal statement, external notice reference and reporter identities stay private. [How to receive a notice and appeal](user-guide.md#roles-moderation-and-transparency)
+
 Reports and moderation decisions do not change an evaluation, a quality score or a contributor’s intellectual reputation.

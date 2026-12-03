@@ -195,7 +195,7 @@ function surfaceLanguage(group: SurfaceGroup, field: string) {
 export async function caseSubject(db: Database, target: ModerationTarget, snapshot = false) {
   const group = surfaces[target.kind];
   const field = target.field ?? "";
-  if (field ? !group.fields || !Object.hasOwn(group.fields, field) : !group.whole)
+  if (field ? !group.fields || !Object.hasOwn(group.fields, field) : !group.whole && target.kind !== "person")
     throw new DomainError("validation_failed", "invalid_visibility_target");
   const columns = field ? { [field]: group.fields![field]! } : { ...group.whole, ...group.fields };
   const fields = snapshot

@@ -64,7 +64,7 @@ is a product decision, not a refactor. Discuss it, then update the docs.
 6. **Lifecycle stages need proof.** The stage changes only through a recorded transition with a rationale. `tested`,
    `implemented` and `learned_from` require initiatives and outcomes on record (`assertStageTransition`).
 7. **Every write goes through a service that records an activity in the same transaction.** The ledger is how
-   history, contribution and moderation stay visible. Payloads carry action metadata and readers resolve subject labels with current visibility. Private security events and reports have their own records. Filing a report and claiming a review are private. A decision and its named moderator appear in the ledger. Enqueue work that follows a domain write in that same transaction.
+   history, contribution and moderation stay visible. Payloads carry action metadata and readers resolve subject labels with current visibility. Private security events and reports have their own records. Filing a report or appeal, recording an external reference and claiming a review are private. A decision and its named moderator appear in the ledger. Enqueue work that follows a domain write in that same transaction.
 8. **One vocabulary.** Stages, dimensions, stance kinds, relation types etc. live in `packages/domain`. Database CHECK
    constraints are generated from the same constants. Do not duplicate vocabularies in the frontend; read them
    from `/v1/vocabulary` or import `@ideaproxima/domain`. English labels stay in the domain; run `npm run i18n:extract`

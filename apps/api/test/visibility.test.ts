@@ -316,7 +316,7 @@ it("matches the deployed content columns, including structured text and arrays",
     idea_relations: ["type"],
     involvements: ["capacity", "status"],
     stage_transitions: ["from_stage", "to_stage"],
-    people: ["handle", "role", "capacities"],
+    people: ["handle", "role", "capacities", "languages"],
     person_expertise: ["basis"],
   };
   const columns = await queryRows<{ table_name: string; column_name: string }>(

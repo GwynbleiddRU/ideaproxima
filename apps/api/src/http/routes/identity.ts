@@ -209,7 +209,7 @@ export const identityRoutes = new Hono<AppEnv>()
         c.get("ctx"),
         c.req.param("handle"),
         false,
-        (await jsonBody(c, PersonModerationRequest)).reason,
+        await jsonBody(c, PersonModerationRequest),
       ),
     ),
   )
@@ -219,7 +219,7 @@ export const identityRoutes = new Hono<AppEnv>()
         c.get("ctx"),
         c.req.param("handle"),
         true,
-        (await jsonBody(c, PersonModerationRequest)).reason,
+        await jsonBody(c, PersonModerationRequest),
       ),
     ),
   )

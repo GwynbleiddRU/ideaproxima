@@ -1,4 +1,5 @@
 import { indexSubject } from "../search/indexing";
+import { decideAccount } from "../moderation/service";
 import { fieldRedactions } from "../moderation/visibility";
 import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import type {
@@ -9,6 +10,7 @@ import type {
   LoginRequest,
   MeResponse,
   PersonDto,
+  PersonModerationRequest,
   ProfileDto,
   RegisterRequest,
   RegistrationPolicy,
@@ -44,6 +46,7 @@ async function personDto(ctx: Ctx, p: PersonRow): Promise<PersonDto> {
       affiliation: p.affiliation,
     }),
     capacities: p.capacities,
+    languages: p.languages,
     role: p.role,
     active: !p.deactivatedAt,
     createdAt: iso(p.createdAt),
@@ -78,6 +81,7 @@ export async function resolveSession(
       sessionId: sessions.id,
       touchDue,
       establishedAt: accounts.establishedAt,
+      restrictedUntil: accounts.restrictedUntil,
       id: people.id,
       role: people.role,
       deactivatedAt: people.deactivatedAt,
@@ -108,7 +112,7 @@ export async function resolveSession(
       id: row.id,
       role: row.role,
       active: true,
-      trust: trustTier({ ...row, restrictedUntil: null }, new Date(), requireVerifiedEmail),
+      trust: trustTier(row, new Date(), requireVerifiedEmail),
     },
     locale: savedLocale(row.locale),
   };
@@ -154,28 +158,17 @@ export async function setPersonActive(
   ctx: Ctx,
   handle: string,
   active: boolean,
-  reason: string,
+  input: PersonModerationRequest,
 ): Promise<PersonDto> {
   return inTransaction(ctx, async (tx) => {
-    const target = await findPersonByHandle(tx.db, handle);
-    authorize(ctx.actor, "person.moderate", { targetRole: target.role });
-    if (target.id === ctx.actor.id) throw new DomainError("invariant_violated", "self_account_moderation");
-    if (!target.deactivatedAt === active) {
-      throw new DomainError("conflict", active ? "account_already_active" : "account_already_deactivated");
-    }
-    const [updated] = await tx.db
-      .update(people)
-      .set({ deactivatedAt: active ? null : sql`now()` })
-      .where(eq(people.id, target.id))
-      .returning();
-    await indexSubject(tx, { kind: "person", id: target.id });
-    if (!active) await revokeAllSessions(tx.db, target.id);
-    await recordActivity(tx, {
-      action: active ? "moderation.person_reactivated" : "moderation.person_deactivated",
-      subject: { kind: "person", id: target.id },
-      note: reason,
+    await decideAccount(tx, handle, {
+      outcome: "account_action",
+      action: active ? { kind: "reactivate" } : { kind: "deactivate", keepProfile: input.keepProfile },
+      statement: input.reason,
+      reason: input.reasonCode ?? null,
+      language: input.language,
     });
-    return personDto(tx, updated!);
+    return personDto(tx, await findPersonByHandle(tx.db, handle));
   });
 }
 
@@ -348,6 +341,7 @@ export async function updateProfile(ctx: Ctx, input: UpdateProfileRequest): Prom
   return inTransaction(ctx, async (tx) => {
     const changes: Partial<typeof people.$inferInsert> = {};
     if (input.displayName !== undefined) changes.displayName = input.displayName;
+    if (input.languages !== undefined) changes.languages = input.languages;
     if (input.bio !== undefined) changes.bio = input.bio;
     if (input.affiliation !== undefined) changes.affiliation = input.affiliation;
     if (input.capacities !== undefined) changes.capacities = [...new Set(input.capacities)];

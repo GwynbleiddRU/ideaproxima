@@ -136,6 +136,11 @@ export const LoginRequest = z.object({
 export type LoginRequest = z.infer<typeof LoginRequest>;
 
 export const UpdateProfileRequest = z.object({
+  languages: z
+    .array(ContentLanguage)
+    .max(32)
+    .transform((tags) => [...new Set(tags.map((tag) => canonicalLanguage(tag)!))])
+    .optional(),
   displayName: text(LIMITS.displayName.min, LIMITS.displayName.max).optional(),
   bio: optionalText(LIMITS.bio.max),
   affiliation: optionalText(200),
@@ -166,7 +171,12 @@ export const ChangePasswordRequest = z.object({
 export type ChangePasswordRequest = z.infer<typeof ChangePasswordRequest>;
 
 /** Moderator action on an account (deactivate / reactivate). The reason is published in the moderation log. */
-export const PersonModerationRequest = z.object({ reason: text(3, LIMITS.rationale.max) });
+export const PersonModerationRequest = z.object({
+  reason: text(3, LIMITS.rationale.max),
+  reasonCode: z.enum(MODERATION_REASONS).optional(),
+  keepProfile: z.boolean().optional(),
+  language: ContentLanguage.optional(),
+});
 export type PersonModerationRequest = z.infer<typeof PersonModerationRequest>;
 
 export const SetRoleRequest = z.object({ role: z.enum(PERSON_ROLES) });
@@ -427,7 +437,36 @@ const decisionText = {
   internalNote: optionalText(1000),
   language: ContentLanguage.optional(),
 };
+export const AccountDecisionRequest = z.object({ ...decisionText, reason: z.enum(MODERATION_REASONS) });
+export const RestrictionRequest = AccountDecisionRequest.extend({ until: z.iso.datetime({ offset: true }) });
+export const AppealRequest = z.object({ statement: text(3, 1000), language: ContentLanguage.optional() });
+const noticeReference = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$/);
+export const ExternalNoticeRequest = z.union([
+  z.strictObject({
+    target: ModerationTarget,
+    reason: z.enum(MODERATION_REASONS),
+    reference: noticeReference,
+  }),
+  AppealRequest.extend({ decisionId: id, appellantId: id, reference: noticeReference })
+    .strict()
+    .describe("An appeal received through verified operator contact from a deactivated author."),
+]);
+export const StatsQuery = z
+  .object({
+    from: z.iso.datetime({ offset: true }).optional(),
+    to: z.iso.datetime({ offset: true }).optional(),
+  })
+  .refine((q) => !q.from || !q.to || Date.parse(q.from) < Date.parse(q.to));
 export const DecisionRequest = z.discriminatedUnion("outcome", [
+  AccountDecisionRequest.extend({
+    outcome: z.literal("account_action"),
+    action: z.discriminatedUnion("kind", [
+      z.object({ kind: z.literal("restrict"), until: RestrictionRequest.shape.until }),
+      z.object({ kind: z.literal("deactivate"), keepProfile: z.boolean().optional() }),
+      z.object({ kind: z.enum(["unrestrict", "reactivate"]) }),
+    ]),
+  }),
+  AccountDecisionRequest.extend({ outcome: z.literal("restore_contributions") }),
   z.object({ outcome: z.literal("no_action"), reason: z.literal("none"), ...decisionText }),
   z.object({
     outcome: z.enum(["hide", "restore", "redact", "unredact"]),

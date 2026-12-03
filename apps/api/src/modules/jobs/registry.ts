@@ -1,4 +1,5 @@
 import { reconcileSearch } from "../search/indexing";
+import { cleanupPage, cleanupPayload } from "../moderation/cleanup";
 import { Counter } from "prom-client";
 import { registry } from "../../observability/metrics";
 import { z } from "zod";
@@ -38,6 +39,7 @@ export class JobRegistry {
 export const jobRegistry = new JobRegistry();
 const emptyPayload = z.strictObject({});
 jobRegistry.register("mail.send", mailPayload, deliverMail);
+jobRegistry.register("moderation.cleanup", cleanupPayload, cleanupPage);
 jobRegistry.register("account_tokens.purge", emptyPayload, purgeAccountTokens);
 jobRegistry.register("sessions.purge", emptyPayload, purgeSessions);
 jobRegistry.register("security_events.purge", emptyPayload, purgeSecurityEvents);

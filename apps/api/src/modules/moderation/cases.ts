@@ -14,6 +14,7 @@ import {
 import type { Database } from "../../db/client";
 import {
   accounts,
+  appeals,
   moderationCases as cases,
   moderationDecisions as decisions,
   people,
@@ -32,7 +33,7 @@ export function caseTarget(row: CaseRow): ModerationTarget {
   return { kind: row.subjectKind, id: row.subjectId, ...(row.field ? { field: row.field } : {}) };
 }
 
-function caseDto(row: CaseRow): CaseDto {
+export function caseDto(row: CaseRow): CaseDto {
   const ageHours = Math.max(
     0,
     ((row.decidedAt ?? new Date()).getTime() - row.openedAt.getTime()) / 3_600_000,
@@ -68,6 +69,7 @@ async function subjectAuthor(ctx: Ctx, id: string | null) {
       createdAt: sql<Date>`coalesce(${accounts.createdAt}, ${people.createdAt})`.mapWith(accounts.createdAt),
       emailVerifiedAt: accounts.emailVerifiedAt,
       establishedAt: accounts.establishedAt,
+      restrictedUntil: accounts.restrictedUntil,
     })
     .from(people)
     .leftJoin(accounts, eq(accounts.personId, people.id))
@@ -75,7 +77,7 @@ async function subjectAuthor(ctx: Ctx, id: string | null) {
   if (!row) return null;
   return {
     person: { id: row.id, handle: row.handle, displayName: row.displayName },
-    tier: trustTier({ ...row, restrictedUntil: null }, new Date(), ctx.requireVerifiedEmail ?? false),
+    tier: trustTier(row, new Date(), ctx.requireVerifiedEmail ?? false),
   };
 }
 
@@ -91,7 +93,11 @@ export async function reporterHistory(db: Database, reporterId: string) {
   const [row] = await db
     .select({
       reviewed: count(),
-      upheld: sql<number>`count(*) filter (where ${decisions.outcome} in ('hide','redact'))`.mapWith(Number),
+      upheld:
+        sql<number>`count(*) filter (where (${decisions.outcome} in ('hide','redact','hide_contributions') or ${decisions.accountAction} in ('deactivate','restrict')) and not exists
+        (select 1 from moderation_decisions review where review.appeal_of=${decisions.id} and review.outcome<>'no_action'))`.mapWith(
+          Number,
+        ),
     })
     .from(recent)
     .innerJoin(decisions, eq(decisions.caseId, recent.caseId));
@@ -104,23 +110,28 @@ export async function openCase(
   target: ModerationTarget,
   origin: CaseRow["origin"],
   severity: ModerationSeverity,
+  notice?: { reference: string; reason: ReportRequest["reason"] },
 ) {
   const field = target.field ?? "";
   await lockKey(tx, "moderation-case", target.kind, target.id, field);
   const subject = await caseSubject(tx.db, target);
   if (subject.hidden && !isModerator(tx)) throw notFound("visibility_subject_not_found");
-  const [existing] = await tx.db
-    .select()
-    .from(cases)
-    .where(
-      and(
-        eq(cases.subjectKind, target.kind),
-        eq(cases.subjectId, target.id),
-        eq(cases.field, field),
-        ne(cases.state, "decided"),
-      ),
-    )
-    .for("update");
+  const [existing] =
+    origin === "notice"
+      ? []
+      : await tx.db
+          .select()
+          .from(cases)
+          .where(
+            and(
+              eq(cases.subjectKind, target.kind),
+              eq(cases.subjectId, target.id),
+              eq(cases.field, field),
+              ne(cases.state, "decided"),
+              inArray(cases.origin, ["moderator", "report"]),
+            ),
+          )
+          .for("update");
   const author = await subjectAuthor(tx, subject.authorId);
   if (existing) return { row: existing, tier: author?.tier ?? null };
   const [row] = await tx.db
@@ -130,6 +141,8 @@ export async function openCase(
       subjectId: target.id,
       field,
       origin,
+      reference: notice?.reference,
+      noticeReason: notice?.reason,
       severity,
       authorId: subject.authorId,
       language: subject.language,
@@ -197,6 +210,10 @@ export async function fileReport(ctx: Ctx, input: ReportRequest) {
 
 export async function listCases(ctx: Ctx, query: CaseQuery) {
   authorize(ctx.actor, "moderation.review");
+  const languages = query.language
+    ? [query.language]
+    : (await ctx.db.select({ value: people.languages }).from(people).where(eq(people.id, ctx.actor.id)))[0]!
+        .value;
   const live = sql`${cases.assignedUntil} > now()`;
   const expired = sql`${cases.assignedUntil} <= now()`;
   const state =
@@ -215,6 +232,7 @@ export async function listCases(ctx: Ctx, query: CaseQuery) {
         : undefined;
   const reason = query.reason
     ? or(
+        eq(cases.noticeReason, query.reason),
         exists(
           ctx.db
             .select({ id: reports.id })
@@ -238,7 +256,7 @@ export async function listCases(ctx: Ctx, query: CaseQuery) {
         state,
         assignee,
         reason,
-        query.language ? eq(cases.language, query.language) : undefined,
+        languages.length ? inArray(cases.language, languages) : undefined,
         query.severity ? eq(cases.severity, query.severity) : undefined,
       ),
     )
@@ -325,6 +343,9 @@ export async function getCase(
   ]);
   return {
     ...caseDto(row),
+    reference: row.reference,
+    noticeReason: row.noticeReason,
+    appeal: (await appealContext(ctx, row))?.appeal ?? null,
     snapshot: subject.snapshot,
     author: author && {
       ...author,
@@ -351,17 +372,39 @@ export async function lockCase(tx: Ctx, id: string) {
   return row;
 }
 
+export async function appealContext(tx: Ctx, row: CaseRow) {
+  if (row.origin !== "appeal") return null;
+  const [context] = await tx.db
+    .select({
+      original: decisions,
+      receivedBy: appeals.receivedBy,
+      appeal: { decisionId: appeals.decisionId, statement: appeals.statement, language: appeals.language },
+    })
+    .from(appeals)
+    .innerJoin(decisions, eq(decisions.id, appeals.decisionId))
+    .where(eq(appeals.caseId, row.id));
+  if (!context) throw notFound("moderation_decision_not_found");
+  return context;
+}
+
 export async function checkAssignment(tx: Ctx, row: CaseRow, independent: boolean) {
   if (row.state === "decided") throw new DomainError("conflict", "case_decided");
+  const context = independent ? await appealContext(tx, row) : null;
   if (independent) {
     const [report] = await tx.db
       .select({ id: reports.id })
       .from(reports)
-      .where(and(eq(reports.caseId, row.id), eq(reports.reporterId, tx.actor!.id)))
+      .where(
+        and(eq(reports.caseId, context?.original.caseId ?? row.id), eq(reports.reporterId, tx.actor!.id)),
+      )
       .limit(1);
     const subject = await caseSubject(tx.db, caseTarget(row));
     const isCreator = [row.authorId, subject.authorId, subject.otherAuthorId].includes(tx.actor!.id);
-    authorize(tx.actor, "moderation.decide", { isCreator, reportedCase: !!report });
+    authorize(tx.actor, "moderation.decide", {
+      isCreator,
+      reportedCase: !!report || context?.receivedBy === tx.actor!.id,
+      originalReviewer: context?.original.decidedBy === tx.actor!.id,
+    });
   }
   if (
     row.assignedTo &&
@@ -370,6 +413,7 @@ export async function checkAssignment(tx: Ctx, row: CaseRow, independent: boolea
     row.assignedUntil > new Date()
   )
     throw new DomainError("conflict", "case_taken");
+  return context?.original;
 }
 
 export async function assignCase(ctx: Ctx, id: string, claim: boolean) {

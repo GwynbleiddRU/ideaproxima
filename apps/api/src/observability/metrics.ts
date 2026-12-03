@@ -34,6 +34,13 @@ export const rateLimitDecisions = new Counter({
   labelNames: ["policy", "outcome"] as const,
   registers: [registry],
 });
+export const moderationDecisionSeconds = new Histogram({
+  name: "moderation_decision_seconds",
+  help: "Time from case opening to committed moderation decision.",
+  labelNames: ["severity"] as const,
+  buckets: [60, 3600, 14400, 86400, 172800, 604800],
+  registers: [registry],
+});
 export const passwordHashQueueDepth = new Gauge({
   name: "password_hash_queue_depth",
   help: "Password operations waiting for a hashing slot.",

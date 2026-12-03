@@ -1,4 +1,8 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, sql } from "drizzle-orm";
+import { enqueue } from "../jobs/queue";
+import { lockKey } from "../shared/locks";
+import { queueDecisionMail } from "./notices";
+import { accountSubject, applyAccountAction, type AccountAction } from "./account-actions";
 import type {
   ModerationRequest,
   ModeratableKind,
@@ -10,10 +14,13 @@ import {
   CONTENT_POLICY_VERSION,
   DomainError,
   REASON_SEVERITY,
+  type MODERATION_OUTCOMES,
+  notFound,
   type ModerationReason,
 } from "@ideaproxima/domain";
 import {
   activities,
+  people,
   moderationCases,
   moderationDecisions,
   evaluations,
@@ -25,15 +32,16 @@ import {
 } from "../../db/schema";
 import { refreshIdeaMetrics } from "../metrics/service";
 import { recordActivity } from "../shared/activity";
-import { inTransaction, type Ctx } from "../shared/context";
-import { resolveTarget } from "../shared/targets";
+import { afterCommit, inTransaction, type Ctx } from "../shared/context";
+import { moderationDecisionSeconds } from "../../observability/metrics";
+import { recordedTarget } from "../shared/targets";
 import { uuidv7 } from "../../lib/ids";
 import { contributionLanguage } from "../search/language";
 import { caseTarget, checkAssignment, decisionDto, lockCase, openCase, type CaseRow } from "./cases";
 import { setVisibility } from "./visibility";
 
 /** Resolve timelines from the recorded facts, including revisions and stages created without a ledger subject. */
-async function moderationIdeaIds(ctx: Ctx, kind: ModeratableKind, id: string): Promise<string[]> {
+export async function moderationIdeaIds(ctx: Ctx, kind: ModeratableKind, id: string): Promise<string[]> {
   switch (kind) {
     case "idea":
     case "argument":
@@ -42,7 +50,7 @@ async function moderationIdeaIds(ctx: Ctx, kind: ModeratableKind, id: string): P
     case "initiative":
     case "claim":
     case "relation":
-      return (await resolveTarget(ctx, kind, id)).ideaIds;
+      return (await recordedTarget(ctx.db, kind, id)).ideaIds;
     case "revision":
     case "stage_transition":
     case "involvement": {
@@ -67,7 +75,7 @@ async function moderationIdeaIds(ctx: Ctx, kind: ModeratableKind, id: string): P
         .from(evaluations)
         .where(eq(evaluations.submissionId, id))
         .limit(1);
-      return rating?.kind && rating.id ? (await resolveTarget(ctx, rating.kind, rating.id)).ideaIds : [];
+      return rating?.kind && rating.id ? (await recordedTarget(ctx.db, rating.kind, rating.id)).ideaIds : [];
     }
     case "activity_note": {
       const [entry] = await ctx.db
@@ -83,15 +91,95 @@ async function moderationIdeaIds(ctx: Ctx, kind: ModeratableKind, id: string): P
   }
 }
 
-type DecisionInput = Omit<DecisionRequest, "reason"> & { reason: ModerationReason | "none" | null };
+type DecisionInput = {
+  outcome: (typeof MODERATION_OUTCOMES)[number];
+  reason: ModerationReason | "none" | null;
+  statement: string;
+  internalNote?: string;
+  language?: string;
+  action?: AccountAction;
+};
+
+const visibilityStates = { hide: "hidden", redact: "redacted", restore: null, unredact: null } as const;
+const actions = {
+  hide: "moderation.hidden",
+  redact: "moderation.redacted",
+  restore: "moderation.restored",
+  unredact: "moderation.unredacted",
+  no_action: "moderation.no_action",
+  hide_contributions: "moderation.contributions_hidden",
+  restore_contributions: "moderation.contributions_restored",
+} as const;
+const accountVerbs = {
+  deactivate: "moderation.person_deactivated",
+  reactivate: "moderation.person_reactivated",
+  restrict: "moderation.person_restricted",
+  unrestrict: "moderation.person_unrestricted",
+} as const;
 
 async function applyDecision(tx: Ctx, row: CaseRow, input: DecisionInput) {
-  await checkAssignment(tx, row, true);
+  const original = await checkAssignment(tx, row, true);
   const target = caseTarget(row);
   const { kind, id, field } = target;
-  const { outcome } = input;
-  if (outcome !== "no_action" && !!field !== (outcome === "redact" || outcome === "unredact"))
+  const { outcome, action } = input;
+  const changingVisibility =
+    outcome === "hide" || outcome === "restore" || outcome === "redact" || outcome === "unredact";
+  if (changingVisibility && !!field !== (outcome === "redact" || outcome === "unredact"))
     throw new DomainError("validation_failed", "invalid_visibility_target");
+  if (outcome === "restore_contributions" && original?.outcome !== "hide_contributions")
+    throw new DomainError("validation_failed", "invalid_appeal_resolution");
+  if (original && outcome === "restore_contributions") await lockKey(tx, "cleanup", original.id);
+  if (original && outcome !== "no_action") {
+    const reverse = {
+      hide: "restore",
+      restore: "hide",
+      redact: "unredact",
+      unredact: "redact",
+      account_action: "account_action",
+      hide_contributions: "restore_contributions",
+      restore_contributions: "hide_contributions",
+      no_action: null,
+    } as const;
+    const reverseAction = {
+      restrict: "unrestrict",
+      unrestrict: "restrict",
+      deactivate: "reactivate",
+      reactivate: "deactivate",
+    } as const;
+    if (
+      outcome !== reverse[original.outcome] ||
+      (original.accountAction && action?.kind !== reverseAction[original.accountAction])
+    )
+      throw new DomainError("validation_failed", "invalid_appeal_resolution");
+  }
+  let account;
+  if (action || outcome === "hide_contributions" || outcome === "restore_contributions") {
+    if (!row.authorId) throw notFound("person_not_found");
+    account = await accountSubject(
+      tx,
+      row.authorId,
+      action?.kind === "restrict" || action?.kind === "unrestrict",
+    );
+    if (original && action) {
+      const family =
+        action.kind === "restrict" || action.kind === "unrestrict"
+          ? (["restrict", "unrestrict"] as const)
+          : (["deactivate", "reactivate"] as const);
+      const [later] = await tx.db
+        .select({ id: moderationDecisions.id })
+        .from(moderationDecisions)
+        .innerJoin(moderationCases, eq(moderationCases.id, moderationDecisions.caseId))
+        .where(
+          and(
+            eq(moderationCases.authorId, row.authorId),
+            gt(moderationDecisions.id, original.id),
+            inArray(moderationDecisions.accountAction, [...family]),
+          ),
+        )
+        .limit(1);
+      if (later) throw new DomainError("conflict", "decision_superseded");
+    }
+  }
   const [decision] = await tx.db
     .insert(moderationDecisions)
     .values({
@@ -103,50 +191,92 @@ async function applyDecision(tx: Ctx, row: CaseRow, input: DecisionInput) {
       internalNote: input.internalNote,
       language: contributionLanguage(input.language, input.statement) ?? "und",
       decidedBy: tx.actor!.id,
-      basis: { policyVersion: CONTENT_POLICY_VERSION, target },
+      accountAction: action?.kind,
+      appealOf: original?.id,
+      basis: {
+        policyVersion: CONTENT_POLICY_VERSION,
+        target,
+        ...(row.reference ? { reference: row.reference } : {}),
+        ...(action?.kind === "restrict" ? { until: new Date(action.until).toISOString() } : {}),
+        ...(action?.kind === "deactivate" ? { keepProfile: !!action.keepProfile } : {}),
+      },
     })
     .returning();
   const decisionId = decision!.id;
-  if (outcome !== "no_action")
-    await setVisibility(
-      tx,
-      target,
-      outcome === "hide" ? "hidden" : outcome === "redact" ? "redacted" : null,
-      decisionId,
-    );
+  if (action && account) await applyAccountAction(tx, account, action, decisionId);
+  if (changingVisibility) {
+    await setVisibility(tx, target, visibilityStates[outcome], decisionId, {
+      expectedDecision:
+        original && (outcome === "restore" || outcome === "unredact") ? original.id : undefined,
+    });
+  }
+  if (outcome === "hide_contributions" || outcome === "restore_contributions")
+    await enqueue(tx, { kind: "moderation.cleanup", payload: { decisionId } });
   const ideaIds = await moderationIdeaIds(tx, kind, id);
-  const actions = {
-    hide: "moderation.hidden",
-    restore: "moderation.restored",
-    redact: "moderation.redacted",
-    unredact: "moderation.unredacted",
-    no_action: "moderation.no_action",
-  } as const;
-  // The public statement uses the existing independently redactable activity-note surface.
+  const verb = outcome === "account_action" ? accountVerbs[action!.kind] : actions[outcome];
+  const payload = {
+    decisionId,
+    reason: input.reason,
+    automated: false,
+    ...(field ? { field } : {}),
+    ...(original ? { appealOf: original.id, outcome, accountAction: action?.kind } : {}),
+  };
   await recordActivity(tx, {
     id: decisionId,
-    action: actions[outcome],
+    action: original ? "moderation.appeal_decided" : verb,
+    subject: action ? { kind: "person", id: row.authorId! } : { kind, id },
     ideaIds,
-    subject: { kind, id },
     note: input.statement,
-    payload: { decisionId, reason: input.reason, automated: false, ...(field ? { field } : {}) },
+    payload,
   });
   await tx.db
     .update(moderationCases)
     .set({ state: "decided", decidedAt: sql`now()`, decisionId, assignedTo: null, assignedUntil: null })
     .where(eq(moderationCases.id, row.id));
   if (
-    outcome !== "no_action" &&
+    changingVisibility &&
     !field &&
     ["idea", "claim", "evidence", "argument", "comment", "initiative"].includes(kind)
   )
     await refreshIdeaMetrics(tx, ideaIds);
+  await queueDecisionMail(tx, row.id, decisionId, row.authorId, original?.caseId);
+  afterCommit(tx, () =>
+    moderationDecisionSeconds.observe(
+      { severity: row.severity },
+      Math.max(0, (decision!.createdAt.getTime() - row.openedAt.getTime()) / 1000),
+    ),
+  );
   return decisionDto(decision!);
 }
 
 export async function decideCase(ctx: Ctx, id: string, input: DecisionRequest) {
   authorize(ctx.actor, "moderation.decide");
   return inTransaction(ctx, async (tx) => applyDecision(tx, await lockCase(tx, id), input));
+}
+
+export async function decideAccount(ctx: Ctx, handle: string, input: DecisionInput) {
+  authorize(ctx.actor, "moderation.review");
+  return inTransaction(ctx, async (tx) => {
+    const [person] = await tx.db
+      .select({ id: people.id, role: people.role })
+      .from(people)
+      .where(eq(people.handle, handle.toLowerCase()));
+    if (!person) throw notFound("person_not_found");
+    authorize(
+      tx.actor,
+      input.action?.kind === "restrict" || input.action?.kind === "unrestrict"
+        ? "person.restrict"
+        : "person.moderate",
+      { isCreator: tx.actor?.id === person.id, targetRole: person.role },
+    );
+    const { row } = await openCase(
+      tx,
+      { kind: "person", id: person.id },
+      "moderator",
+      input.reason && input.reason !== "none" ? REASON_SEVERITY[input.reason] : "standard",
+    );
+    return applyDecision(tx, row, input);
+  });
 }
 
 function directOutcome(target: ModerationTarget, hide: boolean) {

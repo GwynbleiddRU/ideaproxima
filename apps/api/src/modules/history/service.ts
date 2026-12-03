@@ -92,7 +92,9 @@ async function page(
           ? projectNote(r.id, { note })
           : {}),
         payload:
-          subject.hidden && !(r.action.startsWith("moderation.") && r.payload.decisionId === r.id)
+          subject.hidden &&
+          r.action !== "moderation.cleanup_item" &&
+          !(r.action.startsWith("moderation.") && r.payload.decisionId === r.id)
             ? {}
             : activityPayload(r.action, r.payload, r.id),
       };

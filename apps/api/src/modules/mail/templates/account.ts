@@ -3,7 +3,7 @@ import type { TokenPurpose } from "../../../db/schema";
 
 export type MailTemplate = TokenPurpose | "email_change_notice" | "password_changed" | "existing_account";
 
-function escapeHtml(value: string) {
+export function escapeHtml(value: string) {
   return value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")

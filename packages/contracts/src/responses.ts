@@ -17,6 +17,7 @@
 import { z } from "zod";
 import { ContentLanguage, LocaleTag, ModerationTarget } from "./requests";
 import {
+  ACCOUNT_ACTIONS,
   ARGUMENT_STANCES,
   CAPACITIES,
   CLAIM_ROLES,
@@ -216,6 +217,7 @@ export const PersonDto = named(
     bio: z.string(),
     affiliation: z.string(),
     capacities: z.array(z.enum(CAPACITIES)),
+    languages: z.array(ContentLanguage),
     role: z.enum(PERSON_ROLES),
     active: z.boolean().describe("False when deactivated by moderation. Contributions stay attributed."),
     createdAt: timestamp,
@@ -821,6 +823,19 @@ export const SearchResults = named(
 );
 export type SearchResults = z.infer<typeof SearchResults>;
 
+export const ModerationStats = named(
+  "ModerationStats",
+  z.object({
+    total: int,
+    byReason: z.record(z.string(), int),
+    byOutcome: z.record(z.string(), int),
+    byOrigin: z.record(z.string(), int),
+    automatedShare: z.number().nullable(),
+    medianDecisionSeconds: z.number().nullable(),
+    p90DecisionSeconds: z.number().nullable(),
+    appeals: z.object({ filed: int, upheld: int, overturned: int }),
+  }),
+);
 export const ReportReceipt = named("ReportReceipt", z.object({ id }));
 export const CaseDto = named(
   "ModerationCase",
@@ -831,7 +846,7 @@ export const CaseDto = named(
     severity: z.enum(MODERATION_SEVERITIES),
     priority: z.number(),
     language: ContentLanguage,
-    origin: z.enum(["report", "moderator"]),
+    origin: z.enum(["report", "moderator", "appeal", "notice"]),
     authorId: id.nullable(),
     assignedTo: id.nullable(),
     assignedUntil: timestamp.nullable(),
@@ -854,10 +869,29 @@ export const CaseDecision = named(
     language: ContentLanguage,
     decidedBy: id.nullable(),
     automated: z.boolean(),
-    basis: z.object({ policyVersion: z.string(), target: ModerationTarget }),
+    accountAction: z.enum(ACCOUNT_ACTIONS).nullable(),
+    appealOf: id.nullable(),
+    basis: z.object({
+      policyVersion: z.string(),
+      target: ModerationTarget,
+      reference: z.string().optional(),
+      until: timestamp.optional(),
+      keepProfile: z.boolean().optional(),
+    }),
     createdAt: timestamp,
   }),
 );
+export const ModerationNotice = named(
+  "ModerationNotice",
+  CaseDecision.omit({ internalNote: true, basis: true }).extend({
+    target: ModerationTarget,
+    recipient: z.enum(["author", "reporter"]),
+    restrictedUntil: timestamp.nullable(),
+    redacted: z.literal(true).optional(),
+    appealStatus: z.enum(["available", "expired", "pending", "upheld", "overturned"]).nullable(),
+  }),
+);
+export const NoticePage = named("ModerationNoticePage", page(ModerationNotice));
 export const CaseDetail = named(
   "ModerationCaseDetail",
   CaseDto.extend({
@@ -882,6 +916,9 @@ export const CaseDetail = named(
         createdAt: timestamp,
       }),
     ),
+    reference: z.string().nullable(),
+    noticeReason: z.enum(MODERATION_REASONS).nullable(),
+    appeal: z.object({ decisionId: id, statement: z.string(), language: ContentLanguage }).nullable(),
     assessments: z.array(z.never()),
     decisions: z.array(CaseDecision),
     reportCount: int,

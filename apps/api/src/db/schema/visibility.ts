@@ -1,4 +1,4 @@
-import { check, pgTable, primaryKey, text, uuid } from "drizzle-orm/pg-core";
+import { check, index, pgTable, primaryKey, text, uuid } from "drizzle-orm/pg-core";
 import { createdAt, inList } from "./_columns";
 import { activities } from "./ledger";
 import { moderationDecisions } from "./moderation";
@@ -15,6 +15,7 @@ export const contentVisibility = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.subjectKind, t.subjectId, t.field] }),
+    index("content_visibility_decision").on(t.decisionId),
     check("content_visibility_state_check", inList("state", ["hidden", "held", "redacted"])),
   ],
 );

@@ -80,7 +80,7 @@ describe("account moderation", () => {
     expect(log.body.items[0]).toMatchObject({
       action: "moderation.person_deactivated",
       note: reason.reason,
-      payload: {},
+      payload: { reason: null, automated: false, decisionId: expect.any(String) },
     });
 
     const back = await h.call<PersonDto>("POST", "/people/quentin/reactivate", {

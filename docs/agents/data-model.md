@@ -113,6 +113,7 @@ Migration `0011_visibility_guards_and_backfill.sql` extends the original guards.
 | --------------------------------------------- | -------------------------------------------------------- |
 | activities, activity_notes, stage_transitions | none (no UPDATE, no DELETE)                              |
 | reports, moderation_decisions                 | none (migration `0016_moderation_fact_guards.sql`)       |
+| appeals                                       | none (migration `0019_appeal_fact_guard.sql`)            |
 | idea_revisions                                | status, decided_by, decided_at, decision_note, hidden_at |
 | evaluations, involvements                     | superseded_at                                            |
 | stances                                       | retracted_at                                             |

@@ -404,6 +404,10 @@ a source, a counterargument) belongs in an argument, evidence or claim, where ot
 
 Signed-in members can send `POST /v1/reports` with the target kind and ID, a policy reason and an optional private note. Include the field name to report part of a contribution. Repeating a report returns its original receipt. The public log shows the deciding moderator and their explanation. The reporter’s identity and note stay in the moderator queue. [Content policy and reason codes](content-policy.md)
 
+The moderation inbox at `GET /v1/me/moderation` lists decisions about your content and account, and the outcomes of your reports. You also receive an email in your saved interface language. If a decision affects you, submit your explanation to `POST /v1/moderation/decisions/:decision/appeal` within six calendar months. A different moderator reviews it. If deactivation prevents sign-in, contact the operator with the decision ID.
+
+A restriction reduces the account’s posting budget until its expiry. Deactivation ends existing sessions, substitutes the handle for the public display name and redacts the bio and affiliation by default. Reactivation allows sign-in again. A moderator can restore each profile field separately.
+
 | Role      | Can                                                                                                                                                                                                                                                                        |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Member    | Propose ideas, propose revisions, contribute claims, evidence, arguments, relations, initiatives and comments, evaluate, take stances, declare involvement. Within ideas they steward: publish revisions, decide proposals, appoint co-stewards, record stage transitions. |
@@ -419,7 +423,7 @@ Signed-in members can send `POST /v1/reports` with the target kind and ID, a pol
 
 ## What is public and what is private
 
-- **Public:** your handle, display name, bio, affiliation, capacities, expertise, everything you contribute
+- **Public:** your handle, display name, bio, affiliation, declared languages, capacities, expertise, everything you contribute
   (ideas, revisions, claims, evidence, arguments, comments, relations, initiatives, outcomes), your evaluations
   and stances (including past ones), your involvements, and your activity history.
 - **Private:** your email address and password, and your sessions. Password changes are not published.

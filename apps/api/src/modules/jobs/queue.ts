@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 import { queryRows } from "../../db/client";
 import { jobs } from "../../db/schema";
 import { afterCommit, inTransaction, type Ctx } from "../shared/context";
@@ -45,6 +45,18 @@ export async function enqueue(ctx: Ctx, job: NewJob): Promise<string | null> {
     await lockPendingKey(tx, { kind, dedupeKey });
     return insert(tx);
   });
+}
+
+/** Enqueue a database-selected set without bringing an unbounded recipient list onto the request path. */
+export async function enqueueSelected(tx: Ctx, kind: string, queue: string, payloads: SQL) {
+  const [result] = await queryRows<{ count: number }>(
+    tx.db,
+    sql`with inserted as (
+    insert into jobs (id,kind,queue,payload)
+    select gen_random_uuid(),${kind},${queue},p.payload from (${payloads}) p returning 1
+  ) select count(*)::int as count from inserted`,
+  );
+  afterCommit(tx, () => enqueued.inc({ kind }, result!.count));
 }
 
 const claimColumns = sql`jobs.id, jobs.kind, jobs.payload, jobs.queue, jobs.dedupe_key as "dedupeKey",

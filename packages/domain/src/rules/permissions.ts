@@ -29,6 +29,8 @@ export const ACTIONS = [
   "content.report",
   "moderation.review",
   "moderation.decide",
+  "moderation.appeal",
+  "person.restrict",
   "content.moderate", // direct hide / restore
   "expertise.verify",
   "topic.manage",
@@ -53,6 +55,8 @@ export interface PermissionContext {
   /** Role of the person being acted upon (account moderation). */
   targetRole?: PersonRole;
   reportedCase?: boolean;
+  originalReviewer?: boolean;
+  receivedFromDeactivatedAuthor?: boolean;
 }
 
 const isModerator = (a: Actor) => a.role === "moderator" || a.role === "admin";
@@ -72,12 +76,16 @@ const POLICY: Record<Action, (a: Actor, ctx: PermissionContext) => boolean> = {
   "structure.curate": (a, c) => !!c.isCreator || !!c.isSteward || isModerator(a),
   "content.report": () => true,
   "moderation.review": (a) => isModerator(a),
-  "moderation.decide": (a, c) => isModerator(a) && !c.isCreator && !c.reportedCase,
+  "moderation.decide": (a, c) => isModerator(a) && !c.isCreator && !c.reportedCase && !c.originalReviewer,
+  "moderation.appeal": (a, c) => !!c.isCreator || (isModerator(a) && !!c.receivedFromDeactivatedAuthor),
+  "person.restrict": (a, c) =>
+    !c.isCreator && (a.role === "admin" || (a.role === "moderator" && c.targetRole === "member")),
   "content.moderate": (a) => isModerator(a),
   "expertise.verify": (a) => isModerator(a),
   "topic.manage": (a) => a.role === "admin",
   // Moderators may act on members; only admins may act on moderators and admins.
-  "person.moderate": (a, c) => a.role === "admin" || (a.role === "moderator" && c.targetRole === "member"),
+  "person.moderate": (a, c) =>
+    !c.isCreator && (a.role === "admin" || (a.role === "moderator" && c.targetRole === "member")),
   "role.assign": (a) => a.role === "admin",
 };
 
@@ -94,9 +102,12 @@ export function authorize(
 ): asserts actor is Actor {
   if (!actor) throw new DomainError("unauthenticated", "sign_in_required");
   if (can(actor, action, ctx)) return;
+  if ((action === "person.restrict" || action === "person.moderate") && ctx.isCreator && isModerator(actor))
+    throw new DomainError("invariant_violated", "self_account_moderation");
   if (action === "moderation.decide" && actor.active && isModerator(actor)) {
     if (ctx.isCreator) throw new DomainError("forbidden", "own_content");
     if (ctx.reportedCase) throw new DomainError("forbidden", "own_report");
+    if (ctx.originalReviewer) throw new DomainError("forbidden", "appeal_independent_reviewer");
   }
   throw new DomainError("forbidden", "action_forbidden", { action });
 }

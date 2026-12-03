@@ -11,7 +11,13 @@ type Subject = { kind: ModeratableKind; id: string; field?: string };
 type State = typeof contentVisibility.$inferSelect.state;
 
 /** The caller owns the transaction, including the ledger entry and any dependent projections. */
-export async function setVisibility(tx: Ctx, subject: Subject, state: State | null, decisionId: string) {
+export async function setVisibility(
+  tx: Ctx,
+  subject: Subject,
+  state: State | null,
+  decisionId: string,
+  options: { ifChanged?: boolean; expectedDecision?: string } = {},
+) {
   const { kind, id, field = "" } = subject;
   const group = surfaces[kind];
   const supported = field
@@ -29,7 +35,10 @@ export async function setVisibility(tx: Ctx, subject: Subject, state: State | nu
       .innerJoin(ideaRevisions, eq(ideaRevisions.ideaId, ideas.id))
       .where(eq(ideaRevisions.id, id))
       .for("no key update", { of: ideas });
-    if (parent?.current === id) throw new DomainError("conflict", "current_revision_visibility");
+    if (parent?.current === id) {
+      if (options.ifChanged) return false;
+      throw new DomainError("conflict", "current_revision_visibility");
+    }
   }
   const key = { subjectKind: kind, subjectId: id, field };
   const where = and(
@@ -37,7 +46,15 @@ export async function setVisibility(tx: Ctx, subject: Subject, state: State | nu
     eq(contentVisibility.subjectId, id),
     eq(contentVisibility.field, field),
   );
-  const [prior] = await tx.db.select({ state: contentVisibility.state }).from(contentVisibility).where(where);
+  const [prior] = await tx.db
+    .select({ state: contentVisibility.state, decisionId: contentVisibility.decisionId })
+    .from(contentVisibility)
+    .where(where);
+  if (options.expectedDecision && prior?.decisionId !== options.expectedDecision) {
+    if (options.ifChanged) return false;
+    throw new DomainError("conflict", "decision_superseded");
+  }
+  if (options.ifChanged && (prior?.state ?? null) === state) return false;
   if ((prior?.state ?? null) === state)
     throw new DomainError("conflict", state ? "already_hidden" : "already_visible");
   if (state) {
@@ -65,6 +82,7 @@ export async function setVisibility(tx: Ctx, subject: Subject, state: State | nu
   ) {
     await indexSubject(tx, { kind, id });
   }
+  return true;
 }
 
 /** One sparse lookup for a list. Only replace fields that this particular projection exposes. */

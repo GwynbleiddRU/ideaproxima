@@ -317,7 +317,13 @@ Read the subject, reports, author history and earlier decisions in case detail. 
 
 Apply the [content policy](../user/content-policy.md). Choose `no_action` with reason `none` for permitted or doubtful content. Hide a whole subject or redact a particular field for a policy violation. State the reason in public terms without quoting the harmful text, naming the reporter or including private evidence. The internal note is visible only to moderators. Restore and unredact decisions retain the earlier history.
 
-For confirmed child-safety material, hide it immediately. Limit handling of the material, keep personal details out of the public record and escalate to the operator for the applicable reporting procedure. For a legal notice, use the operator’s private contact channel and refer questions of validity or required erasure to the operator. The owner still needs to designate the erasure authority and jurisdiction-specific child-safety reporting procedure. Step 20 adds intake of external notices.
+For confirmed child-safety material, hide it immediately. Limit handling of the material, keep personal details out of the public record and escalate to the operator for the applicable reporting procedure. For a legal notice, use the operator’s private contact channel and refer questions of validity or required erasure to the operator. The owner still needs to designate the erasure authority and jurisdiction-specific child-safety reporting procedure. Record the target, reason and a non-identifying sender reference through `POST /v1/moderation/notices`. The reference survives in the staff decision basis.
+
+For a deactivated author who contacts the operator, verify their identity against the account through the private contact channel. Use the same endpoint with the original decision ID, appellant ID, reference and their statement. A reviewer independent of the intake moderator and original decision maker can uphold the decision with `no_action` or reverse its original action. Reinstatement preserves profile redactions.
+
+Set public review languages with `PATCH /v1/me` and `languages`. An empty list includes every language. An explicit queue language overrides the list. Use `moderation_decision_seconds{severity}` to monitor the four-hour, 48-hour and seven-day targets. Public time-range statistics use the decision date for outcomes and the filing date for appeals.
+
+Bulk clean-up runs on the default job queue. Each transaction processes at most 32 contributions on one registered surface and records an itemised activity for each change. Retrying a committed page preserves subsequent decisions. The appeal restoration job restores rows that still point to the original bulk decision. Follow the existing dead-letter replay procedure for failed jobs.
 
 ### Legally required erasure
 

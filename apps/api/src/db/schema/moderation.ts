@@ -12,6 +12,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import {
+  ACCOUNT_ACTIONS,
   CASE_STATES,
   MODERATION_OUTCOMES,
   MODERATION_REASONS,
@@ -31,7 +32,9 @@ export const moderationCases = pgTable(
     subjectId: uuid("subject_id").notNull(),
     field: text("field").notNull().default(""),
     state: text("state").$type<(typeof CASE_STATES)[number]>().notNull().default("open"),
-    origin: text("origin").$type<"report" | "moderator">().notNull(),
+    origin: text("origin").$type<"report" | "moderator" | "notice" | "appeal">().notNull(),
+    reference: text("reference"),
+    noticeReason: text("notice_reason").$type<ModerationReason>(),
     severity: text("severity").$type<ModerationSeverity>().notNull(),
     priority: doublePrecision("priority").notNull(),
     reportWeight: doublePrecision("report_weight").notNull().default(0),
@@ -46,13 +49,13 @@ export const moderationCases = pgTable(
   (t) => [
     uniqueIndex("moderation_cases_open_key")
       .on(t.subjectKind, t.subjectId, t.field)
-      .where(sql`state <> 'decided'`),
+      .where(sql`state <> 'decided' and origin in ('report', 'moderator')`),
     index("moderation_cases_subject_history").on(t.subjectKind, t.subjectId, t.field, t.openedAt),
     index("moderation_cases_author_history").on(t.authorId, t.state),
     check("moderation_cases_kind", inList("subject_kind", MODERATABLE_KINDS)),
     check("moderation_cases_state", inList("state", CASE_STATES)),
     check("moderation_cases_severity", inList("severity", MODERATION_SEVERITIES)),
-    check("moderation_cases_origin", inList("origin", ["report", "moderator"])),
+    check("moderation_cases_origin", inList("origin", ["report", "moderator", "appeal", "notice"])),
   ],
 );
 
@@ -97,11 +100,23 @@ export const moderationDecisions = pgTable(
     language: text("language").notNull().default("und"),
     decidedBy: uuid("decided_by").references(() => people.id),
     automated: boolean("automated").notNull().default(false),
-    basis: jsonb("basis").$type<{ policyVersion: string; target: ModerationTarget }>().notNull(),
+    accountAction: text("account_action").$type<(typeof ACCOUNT_ACTIONS)[number]>(),
+    appealOf: uuid("appeal_of").references((): AnyPgColumn => moderationDecisions.id),
+    basis: jsonb("basis")
+      .$type<{
+        policyVersion: string;
+        target: ModerationTarget;
+        reference?: string;
+        until?: string;
+        keepProfile?: boolean;
+      }>()
+      .notNull(),
     createdAt: createdAt(),
   },
   (t) => [
     uniqueIndex("moderation_decisions_case").on(t.caseId),
+    uniqueIndex("moderation_decisions_appeal").on(t.appealOf),
+    check("moderation_account_action", inList("account_action", ACCOUNT_ACTIONS)),
     check("moderation_decisions_outcome", inList("outcome", MODERATION_OUTCOMES)),
     check("moderation_decisions_reason", inList("reason", [...MODERATION_REASONS, "none"])),
     check(
@@ -110,3 +125,22 @@ export const moderationDecisions = pgTable(
     ),
   ],
 );
+
+export const appeals = pgTable("appeals", {
+  id: pk(),
+  caseId: uuid("case_id")
+    .notNull()
+    .unique()
+    .references(() => moderationCases.id),
+  decisionId: uuid("decision_id")
+    .notNull()
+    .unique()
+    .references(() => moderationDecisions.id),
+  appellantId: uuid("appellant_id")
+    .notNull()
+    .references(() => people.id),
+  receivedBy: uuid("received_by").references(() => people.id),
+  statement: text("statement").notNull(),
+  language: text("language").notNull(),
+  createdAt: createdAt(),
+});

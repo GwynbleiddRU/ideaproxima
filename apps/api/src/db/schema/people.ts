@@ -35,6 +35,10 @@ export const people = pgTable(
     id: pk(),
     handle: text("handle").notNull(),
     displayName: text("display_name").notNull(),
+    languages: text("languages")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     bio: text("bio").notNull().default(""),
     affiliation: text("affiliation").notNull().default(""),
     /** Ways this person can advance ideas — the matching surface for researchers, engineers, funders. */
@@ -67,6 +71,7 @@ export const accounts = pgTable(
     passwordHash: text("password_hash").notNull(),
     emailVerifiedAt: tstz("email_verified_at"),
     establishedAt: tstz("established_at"),
+    restrictedUntil: tstz("restricted_until"),
     termsVersion: text("terms_version"),
     termsAcceptedAt: tstz("terms_accepted_at"),
     confirmedMinimumAge: integer("confirmed_minimum_age"),

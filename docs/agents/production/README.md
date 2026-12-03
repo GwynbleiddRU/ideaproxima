@@ -83,21 +83,21 @@ by most of them.
 ## Where the platform stands
 
 The foundation is unusually strong for its size: append-only facts enforced by database triggers, an executable
-contract (87 endpoints, every response checked against its schema, every endpoint exercised), one permission
+contract (94 endpoints, every response checked against its schema, every endpoint exercised), one permission
 policy, correct concurrency proven on real PostgreSQL, and a stateless process. None of that needs rework.
 
 What is missing is everything around it. The [audit](api-audit.md) records 58 findings (53 from the API audit,
 5 from the 2026-11-18 review of the web delivery), 20 of which block a public launch:
 
-| Area             | State today                                                                                                                                                             |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Abuse protection | Trusted network ceiling before session lookup, shared endpoint budgets by trust tier, per-email login and recovery throttling, and adaptive registration proof of work. |
-| Accounts         | E-mail verification, password recovery and confirmed address changes. Both registration modes are available. Staff second factors are scheduled for step 27.            |
-| Moderation       | Private reports, prioritised cases, assignment leases, reversible visibility and public named decisions. Notices and appeals follow in step 20.                         |
-| Languages        | Localised API and interface, recorded content languages and Unicode idea URLs. Extension-free multilingual search covers five subject kinds.                            |
-| Scale            | Metrics refresh synchronously by default, with coalesced async refresh available. Lists and offset pagination await plan 09.                                            |
-| Operations       | Logs, private metrics, probes, drain, DB deadlines and a worker running maintenance schedules. Releases and restore drills are pending.                                 |
-| Public web       | Every page is the same shell with status 200; no link previews; no policy pages; browser errors unseen; Chrome-only tests                                               |
+| Area             | State today                                                                                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Abuse protection | Trusted network ceiling before session lookup, shared endpoint budgets by trust tier, per-email login and recovery throttling, and adaptive registration proof of work.              |
+| Accounts         | E-mail verification, password recovery and confirmed address changes. Both registration modes are available. Staff second factors are scheduled for step 27.                         |
+| Moderation       | Private reports, language-filtered review, named decisions, notices, independent appeals, reversible account and bulk actions, and public statistics. Step 21 adds the web journeys. |
+| Languages        | Localised API and interface, recorded content languages and Unicode idea URLs. Extension-free multilingual search covers five subject kinds.                                         |
+| Scale            | Metrics refresh synchronously by default, with coalesced async refresh available. Lists and offset pagination await plan 09.                                                         |
+| Operations       | Logs, private metrics, probes, drain, DB deadlines and a worker running maintenance schedules. Releases and restore drills are pending.                                              |
+| Public web       | Every page is the same shell with status 200; no link previews; no policy pages; browser errors unseen; Chrome-only tests                                                            |
 
 ## Target state
 
@@ -189,7 +189,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 17   | 06   | B     | The multilingual search index                                                                              | —                     | Done 2026-11-29 |
 | 18   | 06   | C     | Fair minimum lengths, database locale check, language display and filter in the web app                    | Decision 11; mock-ups | Done 2026-12-02 |
 | 19   | 07   | B     | Content policy draft, reports, cases, the queue API, decisions                                             | Decisions 4, 10       | Done 2026-12-03 |
-| 20   | 07   | C     | Notices, appeals, restrictions, bulk clean-up, statistics, external notices                                | —                     | Not started     |
+| 20   | 07   | C     | Notices, appeals, restrictions, bulk clean-up, statistics, external notices                                | —                     | Done 2026-12-03 |
 | 21   | 07   | D     | Web: report dialog, notices and appeals, the moderator queue                                               | Mock-ups              | Not started     |
 | 22   | 08   | A     | Model files, inference service, classifier, assessments, `shadow` mode                                     | Decision 18           | Not started     |
 | 23   | 08   | B     | Golden set in twelve languages, evaluation runner, rules classifier, decision policy                       | —                     | Not started     |

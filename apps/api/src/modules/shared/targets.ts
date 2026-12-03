@@ -47,7 +47,13 @@ export async function ideasForArgument(db: Database, argumentId: string, depth =
 
 /** Loads a target; hidden targets are not found for non-moderators. */
 export async function resolveTarget(ctx: Ctx, kind: TargetKind, id: string): Promise<ResolvedTarget> {
-  const db = ctx.db;
+  const target = await recordedTarget(ctx.db, kind, id);
+  if (target.hidden && !isModerator(ctx)) throw notFound(`${kind}_not_found`);
+  return target;
+}
+
+/** Internal fact lookup for moderation jobs that already have a recorded decision. */
+export async function recordedTarget(db: Database, kind: TargetKind, id: string): Promise<ResolvedTarget> {
   let found: Omit<ResolvedTarget, "kind" | "id"> | null = null;
   switch (kind) {
     case "idea": {
@@ -94,6 +100,6 @@ export async function resolveTarget(ctx: Ctx, kind: TargetKind, id: string): Pro
       break;
     }
   }
-  if (!found || (found.hidden && !isModerator(ctx))) throw notFound(`${kind}_not_found`);
+  if (!found) throw notFound(`${kind}_not_found`);
   return { kind, id, ...found };
 }

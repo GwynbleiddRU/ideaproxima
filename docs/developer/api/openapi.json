@@ -5094,6 +5094,707 @@
         }
       }
     },
+    "/v1/me/moderation": {
+      "get": {
+        "operationId": "moderationInbox",
+        "tags": [
+          "Discussion"
+        ],
+        "summary": "Read decisions affecting your contributions, account or reports.",
+        "x-rate-limits": [
+          "net.requests",
+          "read.heavy"
+        ],
+        "x-mutates": false,
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationNoticePage"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/moderation/decisions/{decision}/appeal": {
+      "post": {
+        "operationId": "appealDecision",
+        "tags": [
+          "Discussion"
+        ],
+        "summary": "Appeal an affected decision within six calendar months.",
+        "x-rate-limits": [
+          "net.requests",
+          "write.any",
+          "write.discussion"
+        ],
+        "x-mutates": true,
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "decision",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "statement": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "description": "Minimum 3 weighted characters (Han, Kana and Hangul count double). Maximum 1000 UTF-16 units."
+                  },
+                  "language": {
+                    "type": "string",
+                    "description": "BCP 47 content language, or und when undetermined."
+                  }
+                },
+                "required": [
+                  "statement"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationCase"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/moderation/notices": {
+      "post": {
+        "operationId": "recordExternalNotice",
+        "tags": [
+          "Discussion"
+        ],
+        "summary": "Record a contact-address notice for staff review.",
+        "x-rate-limits": [
+          "net.requests",
+          "write.any",
+          "write.discussion"
+        ],
+        "x-mutates": true,
+        "description": "**Who:** Moderators.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "idea",
+                              "claim",
+                              "evidence",
+                              "argument",
+                              "comment",
+                              "initiative",
+                              "source",
+                              "outcome",
+                              "revision",
+                              "evaluation_submission",
+                              "relation",
+                              "involvement",
+                              "stage_transition",
+                              "person",
+                              "expertise",
+                              "activity_note"
+                            ]
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "field": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id"
+                        ]
+                      },
+                      "reason": {
+                        "type": "string",
+                        "enum": [
+                          "child_safety",
+                          "violence_threats",
+                          "dangerous_instructions",
+                          "harassment_hate",
+                          "privacy",
+                          "sexual_content",
+                          "self_harm",
+                          "spam_scam",
+                          "manipulation",
+                          "intellectual_property",
+                          "illegal_other",
+                          "not_a_contribution"
+                        ]
+                      },
+                      "reference": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$"
+                      }
+                    },
+                    "required": [
+                      "target",
+                      "reason",
+                      "reference"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "statement": {
+                        "type": "string",
+                        "maxLength": 1000,
+                        "description": "Minimum 3 weighted characters (Han, Kana and Hangul count double). Maximum 1000 UTF-16 units."
+                      },
+                      "language": {
+                        "type": "string",
+                        "description": "BCP 47 content language, or und when undetermined."
+                      },
+                      "decisionId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "appellantId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "reference": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$"
+                      }
+                    },
+                    "required": [
+                      "statement",
+                      "decisionId",
+                      "appellantId",
+                      "reference"
+                    ],
+                    "additionalProperties": false,
+                    "description": "An appeal received through verified operator contact from a deactivated author."
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationCase"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/people/{handle}/restrict": {
+      "post": {
+        "operationId": "restrictPerson",
+        "tags": [
+          "Discussion"
+        ],
+        "summary": "Restrict the account's posting budget until a date.",
+        "x-rate-limits": [
+          "net.requests",
+          "write.any",
+          "write.discussion"
+        ],
+        "x-mutates": true,
+        "description": "**Who:** Moderators.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "handle",
+            "in": "path",
+            "required": true,
+            "description": "Person handle.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "statement": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "description": "Minimum 3 weighted characters (Han, Kana and Hangul count double). Maximum 4000 UTF-16 units."
+                  },
+                  "internalNote": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "language": {
+                    "type": "string",
+                    "description": "BCP 47 content language, or und when undetermined."
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "child_safety",
+                      "violence_threats",
+                      "dangerous_instructions",
+                      "harassment_hate",
+                      "privacy",
+                      "sexual_content",
+                      "self_harm",
+                      "spam_scam",
+                      "manipulation",
+                      "intellectual_property",
+                      "illegal_other",
+                      "not_a_contribution"
+                    ]
+                  },
+                  "until": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "statement",
+                  "reason",
+                  "until"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseDecision"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/people/{handle}/unrestrict": {
+      "post": {
+        "operationId": "unrestrictPerson",
+        "tags": [
+          "Discussion"
+        ],
+        "summary": "Lift an account restriction.",
+        "x-rate-limits": [
+          "net.requests",
+          "write.any",
+          "write.discussion"
+        ],
+        "x-mutates": true,
+        "description": "**Who:** Moderators.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "handle",
+            "in": "path",
+            "required": true,
+            "description": "Person handle.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "statement": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "description": "Minimum 3 weighted characters (Han, Kana and Hangul count double). Maximum 4000 UTF-16 units."
+                  },
+                  "internalNote": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "language": {
+                    "type": "string",
+                    "description": "BCP 47 content language, or und when undetermined."
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "child_safety",
+                      "violence_threats",
+                      "dangerous_instructions",
+                      "harassment_hate",
+                      "privacy",
+                      "sexual_content",
+                      "self_harm",
+                      "spam_scam",
+                      "manipulation",
+                      "intellectual_property",
+                      "illegal_other",
+                      "not_a_contribution"
+                    ]
+                  }
+                },
+                "required": [
+                  "statement",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseDecision"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/moderation/people/{handle}/hide-contributions": {
+      "post": {
+        "operationId": "hideContributions",
+        "tags": [
+          "Discussion"
+        ],
+        "summary": "Queue itemised clean-up of this account's visible contributions.",
+        "x-rate-limits": [
+          "net.requests",
+          "write.any",
+          "write.discussion"
+        ],
+        "x-mutates": true,
+        "description": "**Who:** Moderators.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "handle",
+            "in": "path",
+            "required": true,
+            "description": "Person handle.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "statement": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "description": "Minimum 3 weighted characters (Han, Kana and Hangul count double). Maximum 4000 UTF-16 units."
+                  },
+                  "internalNote": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "language": {
+                    "type": "string",
+                    "description": "BCP 47 content language, or und when undetermined."
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "child_safety",
+                      "violence_threats",
+                      "dangerous_instructions",
+                      "harassment_hate",
+                      "privacy",
+                      "sexual_content",
+                      "self_harm",
+                      "spam_scam",
+                      "manipulation",
+                      "intellectual_property",
+                      "illegal_other",
+                      "not_a_contribution"
+                    ]
+                  }
+                },
+                "required": [
+                  "statement",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseDecision"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/moderation/stats": {
+      "get": {
+        "operationId": "moderationStats",
+        "tags": [
+          "Discussion"
+        ],
+        "summary": "Aggregate decisions and appeals in the inclusive-from, exclusive-to interval.",
+        "x-rate-limits": [
+          "net.requests",
+          "read.heavy"
+        ],
+        "x-mutates": false,
+        "security": [],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationStats"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/reports": {
       "post": {
         "operationId": "fileReport",
@@ -5603,6 +6304,146 @@
             "application/json": {
               "schema": {
                 "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "statement": {
+                        "type": "string",
+                        "maxLength": 4000,
+                        "description": "Minimum 3 weighted characters (Han, Kana and Hangul count double). Maximum 4000 UTF-16 units."
+                      },
+                      "internalNote": {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      "language": {
+                        "type": "string",
+                        "description": "BCP 47 content language, or und when undetermined."
+                      },
+                      "reason": {
+                        "type": "string",
+                        "enum": [
+                          "child_safety",
+                          "violence_threats",
+                          "dangerous_instructions",
+                          "harassment_hate",
+                          "privacy",
+                          "sexual_content",
+                          "self_harm",
+                          "spam_scam",
+                          "manipulation",
+                          "intellectual_property",
+                          "illegal_other",
+                          "not_a_contribution"
+                        ]
+                      },
+                      "outcome": {
+                        "type": "string",
+                        "const": "account_action"
+                      },
+                      "action": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "restrict"
+                              },
+                              "until": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "until"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "deactivate"
+                              },
+                              "keepProfile": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "unrestrict",
+                                  "reactivate"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "statement",
+                      "reason",
+                      "outcome",
+                      "action"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "statement": {
+                        "type": "string",
+                        "maxLength": 4000,
+                        "description": "Minimum 3 weighted characters (Han, Kana and Hangul count double). Maximum 4000 UTF-16 units."
+                      },
+                      "internalNote": {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      "language": {
+                        "type": "string",
+                        "description": "BCP 47 content language, or und when undetermined."
+                      },
+                      "reason": {
+                        "type": "string",
+                        "enum": [
+                          "child_safety",
+                          "violence_threats",
+                          "dangerous_instructions",
+                          "harassment_hate",
+                          "privacy",
+                          "sexual_content",
+                          "self_harm",
+                          "spam_scam",
+                          "manipulation",
+                          "intellectual_property",
+                          "illegal_other",
+                          "not_a_contribution"
+                        ]
+                      },
+                      "outcome": {
+                        "type": "string",
+                        "const": "restore_contributions"
+                      }
+                    },
+                    "required": [
+                      "statement",
+                      "reason",
+                      "outcome"
+                    ]
+                  },
                   {
                     "type": "object",
                     "properties": {
@@ -6480,7 +7321,10 @@
               "hide",
               "restore",
               "redact",
-              "unredact"
+              "unredact",
+              "account_action",
+              "hide_contributions",
+              "restore_contributions"
             ]
           },
           "reason": {
@@ -6539,6 +7383,33 @@
           "automated": {
             "type": "boolean"
           },
+          "accountAction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "restrict",
+                  "unrestrict",
+                  "deactivate",
+                  "reactivate"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "appealOf": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "basis": {
             "type": "object",
             "properties": {
@@ -6584,6 +7455,16 @@
                   "id"
                 ],
                 "additionalProperties": false
+              },
+              "reference": {
+                "type": "string"
+              },
+              "until": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "keepProfile": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -6607,6 +7488,8 @@
           "language",
           "decidedBy",
           "automated",
+          "accountAction",
+          "appealOf",
           "basis",
           "createdAt"
         ],
@@ -8956,7 +9839,9 @@
             "type": "string",
             "enum": [
               "report",
-              "moderator"
+              "moderator",
+              "appeal",
+              "notice"
             ]
           },
           "authorId": {
@@ -9110,7 +9995,9 @@
             "type": "string",
             "enum": [
               "report",
-              "moderator"
+              "moderator",
+              "appeal",
+              "notice"
             ]
           },
           "authorId": {
@@ -9227,7 +10114,10 @@
                             "hide",
                             "restore",
                             "redact",
-                            "unredact"
+                            "unredact",
+                            "account_action",
+                            "hide_contributions",
+                            "restore_contributions"
                           ]
                         },
                         "reason": {
@@ -9344,6 +10234,65 @@
               "additionalProperties": false
             }
           },
+          "reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "noticeReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "child_safety",
+                  "violence_threats",
+                  "dangerous_instructions",
+                  "harassment_hate",
+                  "privacy",
+                  "sexual_content",
+                  "self_harm",
+                  "spam_scam",
+                  "manipulation",
+                  "intellectual_property",
+                  "illegal_other",
+                  "not_a_contribution"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "appeal": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "decisionId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "statement": {
+                    "type": "string"
+                  },
+                  "language": {
+                    "type": "string",
+                    "description": "BCP 47 content language, or und when undetermined."
+                  }
+                },
+                "required": [
+                  "decisionId",
+                  "statement",
+                  "language"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "assessments": {
             "type": "array",
             "items": {
@@ -9380,6 +10329,9 @@
           "snapshot",
           "author",
           "reports",
+          "reference",
+          "noticeReason",
+          "appeal",
           "assessments",
           "decisions",
           "reportCount",
@@ -9394,6 +10346,235 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ModerationCase"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "ModerationNotice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "no_action",
+              "hide",
+              "restore",
+              "redact",
+              "unredact",
+              "account_action",
+              "hide_contributions",
+              "restore_contributions"
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "child_safety",
+                      "violence_threats",
+                      "dangerous_instructions",
+                      "harassment_hate",
+                      "privacy",
+                      "sexual_content",
+                      "self_harm",
+                      "spam_scam",
+                      "manipulation",
+                      "intellectual_property",
+                      "illegal_other",
+                      "not_a_contribution"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "const": "none"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "statement": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
+          "decidedBy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "automated": {
+            "type": "boolean"
+          },
+          "accountAction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "restrict",
+                  "unrestrict",
+                  "deactivate",
+                  "reactivate"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "appealOf": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "target": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "idea",
+                  "claim",
+                  "evidence",
+                  "argument",
+                  "comment",
+                  "initiative",
+                  "source",
+                  "outcome",
+                  "revision",
+                  "evaluation_submission",
+                  "relation",
+                  "involvement",
+                  "stage_transition",
+                  "person",
+                  "expertise",
+                  "activity_note"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "field": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "recipient": {
+            "type": "string",
+            "enum": [
+              "author",
+              "reporter"
+            ]
+          },
+          "restrictedUntil": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "redacted": {
+            "type": "boolean",
+            "const": true
+          },
+          "appealStatus": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "available",
+                  "expired",
+                  "pending",
+                  "upheld",
+                  "overturned"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "caseId",
+          "outcome",
+          "reason",
+          "statement",
+          "language",
+          "decidedBy",
+          "automated",
+          "accountAction",
+          "appealOf",
+          "createdAt",
+          "target",
+          "recipient",
+          "restrictedUntil",
+          "appealStatus"
+        ],
+        "additionalProperties": false
+      },
+      "ModerationNoticePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModerationNotice"
             }
           },
           "nextCursor": {
@@ -9501,6 +10682,90 @@
         },
         "required": [
           "hidden"
+        ],
+        "additionalProperties": false
+      },
+      "ModerationStats": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "byReason": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "byOutcome": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "byOrigin": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "automatedShare": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "medianDecisionSeconds": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "p90DecisionSeconds": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "appeals": {
+            "type": "object",
+            "properties": {
+              "filed": {
+                "type": "integer"
+              },
+              "upheld": {
+                "type": "integer"
+              },
+              "overturned": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "filed",
+              "upheld",
+              "overturned"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "total",
+          "byReason",
+          "byOutcome",
+          "byOrigin",
+          "automatedShare",
+          "medianDecisionSeconds",
+          "p90DecisionSeconds",
+          "appeals"
         ],
         "additionalProperties": false
       },
@@ -9620,6 +10885,13 @@
               ]
             }
           },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "BCP 47 content language, or und when undetermined."
+            }
+          },
           "role": {
             "type": "string",
             "enum": [
@@ -9644,6 +10916,7 @@
           "bio",
           "affiliation",
           "capacities",
+          "languages",
           "role",
           "active",
           "createdAt"
@@ -9657,6 +10930,30 @@
             "type": "string",
             "maxLength": 4000,
             "description": "Minimum 3 weighted characters (Han, Kana and Hangul count double). Maximum 4000 UTF-16 units."
+          },
+          "reasonCode": {
+            "type": "string",
+            "enum": [
+              "child_safety",
+              "violence_threats",
+              "dangerous_instructions",
+              "harassment_hate",
+              "privacy",
+              "sexual_content",
+              "self_harm",
+              "spam_scam",
+              "manipulation",
+              "intellectual_property",
+              "illegal_other",
+              "not_a_contribution"
+            ]
+          },
+          "keepProfile": {
+            "type": "boolean"
+          },
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
           }
         },
         "required": [
@@ -11514,6 +12811,14 @@
       "UpdateProfileRequest": {
         "type": "object",
         "properties": {
+          "languages": {
+            "maxItems": 32,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "BCP 47 content language, or und when undetermined."
+            }
+          },
           "displayName": {
             "type": "string",
             "maxLength": 80,

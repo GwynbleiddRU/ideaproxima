@@ -46,6 +46,12 @@ export const ACTIVITY_ACTIONS = [
   "moderation.redacted",
   "moderation.unredacted",
   "moderation.no_action",
+  "moderation.person_restricted",
+  "moderation.person_unrestricted",
+  "moderation.appeal_decided",
+  "moderation.contributions_hidden",
+  "moderation.contributions_restored",
+  "moderation.cleanup_item",
   "moderation.person_deactivated",
   "moderation.person_reactivated",
   /** Written only by the operator erasure procedure (docs/developer/operations.md), never by the API. */
@@ -92,6 +98,8 @@ export type SubjectKind =
   | "activity_note";
 
 export interface ActivityEntry {
+  /** Worker attribution from the authorising decision. */
+  actorId?: string;
   id?: string;
   action: ActivityAction;
   subject: { kind: SubjectKind; id: string };
@@ -132,6 +140,14 @@ const payloadKeys: Partial<Record<ActivityAction, readonly string[]>> = {
   "initiative.status_changed": ["from", "to", "on"],
   "outcome.recorded": ["initiativeId", "result", "hasLessons"],
   "comment.posted": ["kind", "parentId"],
+  "moderation.person_restricted": ["decisionId", "reason", "automated"],
+  "moderation.person_unrestricted": ["decisionId", "reason", "automated"],
+  "moderation.appeal_decided": ["decisionId", "reason", "automated", "appealOf", "outcome", "accountAction"],
+  "moderation.contributions_hidden": ["decisionId", "reason", "automated"],
+  "moderation.contributions_restored": ["decisionId", "reason", "automated"],
+  "moderation.cleanup_item": ["bulkDecisionId", "outcome", "field"],
+  "moderation.person_deactivated": ["decisionId", "reason", "automated"],
+  "moderation.person_reactivated": ["decisionId", "reason", "automated"],
   "moderation.hidden": ["decisionId", "reason", "automated"],
   "moderation.restored": ["decisionId", "reason", "automated"],
   "moderation.no_action": ["decisionId", "reason", "automated", "field"],
@@ -169,7 +185,7 @@ export function activityPayload(action: string, stored: Record<string, unknown>,
 export async function recordActivity(ctx: Ctx, entry: ActivityEntry): Promise<void> {
   const insert = ctx.db.insert(activities).values({
     id: entry.id,
-    actorId: ctx.actor?.id ?? null,
+    actorId: entry.actorId ?? ctx.actor?.id ?? null,
     action: entry.action,
     ideaIds: [...new Set(entry.ideaIds ?? [])],
     subjectKind: entry.subject.kind,

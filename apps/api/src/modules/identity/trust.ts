@@ -2,25 +2,24 @@ import { sql } from "drizzle-orm";
 import { KNOWLEDGE_ACTIONS } from "../shared/activity";
 import type { Ctx } from "../shared/context";
 
-/** Until plan 07 supplies decisions and appeals, the recorded dispositions are hides and deactivations.
- * A later restoration or reactivation cancels the corresponding disposition. */
+/** Establishment considers the current disposition. An overturned hide disappears from the sparse projection. */
 export async function recomputeTrust(ctx: Ctx) {
   const contributions = sql.join(
     KNOWLEDGE_ACTIONS.map((action) => sql`${action}`),
     sql`, `,
   );
   await ctx.db.execute(sql`
-    with dispositions as (
-      select distinct on (a.subject_kind, a.subject_id) a.subject_kind, a.subject_id, a.action
-      from activities a
-      where a.action in ('moderation.hidden','moderation.restored','moderation.person_deactivated','moderation.person_reactivated')
-        and a.occurred_at > now() - interval '90 days'
-      order by a.subject_kind, a.subject_id, a.occurred_at desc, a.id desc
-    ), affected as (
-      select d.subject_id as person_id from dispositions d where d.action = 'moderation.person_deactivated'
+    with affected as (
+      select p.id as person_id from people p where p.deactivated_at > now() - interval '90 days'
       union
-      select c.actor_id from dispositions d join activities c on c.subject_id = d.subject_id and c.subject_kind = d.subject_kind
-      where d.action = 'moderation.hidden' and c.action in (${contributions})
+      select c.author_id from content_visibility v
+      join moderation_decisions d on d.id=v.decision_id
+      join moderation_cases c on c.id=d.case_id
+      where v.since > now() - interval '90 days'
+      union
+      select a.actor_id from content_visibility v
+      join activities a on a.subject_kind=v.subject_kind and a.subject_id=v.subject_id
+      where v.decision_id is null and v.since > now() - interval '90 days' and a.action in (${contributions})
     ), eligibility as (
       select a.person_id, (a.created_at <= now() - interval '30 days'
         and not exists (select 1 from affected d where d.person_id = a.person_id)

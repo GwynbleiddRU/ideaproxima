@@ -1,4 +1,9 @@
 export const emails = {
+  moderation: "Moderation decision",
+  moderationSummary:
+    "Outcome {outcome}. Policy code {reason}. {automated, select, yes {Automated decision.} other {Reviewed by a moderator.}}",
+  moderationAppeal:
+    "You can appeal within six months through your moderation inbox. If you cannot sign in, contact the operator and include decision {id}.",
   greeting: "Hello {name},",
   verify_email: "Verify your email address",
   verify_emailBody:
