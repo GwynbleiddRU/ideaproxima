@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/07-moderation-core-prompt.md`.
 
-| Status     | Phases A–C complete (2026-12-03). Phase D is step 21 and starts with owner-reviewed mock-ups.                                                                                                                                                                                              |
+| Status     | Phases A–C complete. Step 21 (phase D) is waiting for the owner to approve the static mock-ups prepared on 2026-12-04.                                                                                                                                                                     |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Depends on | [00](00-immediate-hardening.md), [02](02-background-jobs.md), [03](03-rate-limiting.md) (`moderation.report`, trust tiers), [04](04-accounts-and-trust.md) A–B (mail for notices), [05](05-localization.md) A (reasons), [06](06-multilingual-content-and-search.md) A (content languages) |
 | Unblocks   | [06](06-multilingual-content-and-search.md) B (indexes visibility through `setVisibility()`); [08](08-ai-moderation.md), which writes into the queue and uses the decision records built here                                                                                              |
@@ -354,3 +354,11 @@ Rows 1–19 were Done on the clean starting `main` at `d9db853`. The step 19 com
 **Checks.** `npm run docs:api` and `npm run i18n:compile` regenerated the published contracts and catalogues. A repeat `npm run db:generate` found no drift. `npm run check` passed 321 tests with four PostgreSQL-only skips. `npm run test:pg` passed all 325. Both exercised all 94 endpoints, including the 34-surface visibility matrix across 16 subject kinds. `npm run test:e2e` passed all 80 Chromium checks.
 
 **Next eligible step** is 21, plan 07 phase D, `prompts/api/07-moderation-core-prompt.md`. Start with local mock-ups of the report, account and moderator journeys and obtain owner approval before implementing the web changes. The owner still holds the legal erasure authority and child-safety reporting procedure decisions.
+
+### Step 21 · Phase D · Owner preview · 2026-12-04
+
+Steps 1–20 are marked Done. Step 20 is present on `main` at `5332101`. Its appeal fact guard and HTTP workflow test cover immutable appeals, private notices, reviewer independence and anonymous access after restoration. The step 21 baseline passed `npm run check` with 321 tests passed, four PostgreSQL-only skips and all 94 endpoints exercised.
+
+The local preview is `designs/moderation-review.html`. Close the initial report dialog and use the Preview selector to inspect the author’s notice and appeal form, reporter’s outcome, moderator queue, report case, independent appeal review, and account restriction and bulk clean-up controls. Chromium rendered all seven scenes in light and dark themes at 375 and 1280 pixels without horizontal overflow or page errors. Four local screenshots accompany the HTML. The mock-ups use fixture data and the established preview stylesheet.
+
+**Next eligible step remains 21.** Owner approval of these mock-ups is pending. After approval, implement the web changes and verify the journeys with separate browser sessions for the reporter, author, first moderator and appeal reviewer. Check the target anonymously after restoration. Record the application browser audit, accessibility results in both themes and required phase checks before marking this row Done. Step 22 depends on this work.
