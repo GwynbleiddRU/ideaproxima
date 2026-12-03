@@ -26,7 +26,10 @@ export const ACTIONS = [
   "initiative.manage", // update status / record outcomes of an initiative
   "contribution.withdraw", // withdraw one's own evidence, argument or revision proposal
   "structure.curate", // unlink a claim from an idea, retract a relation
-  "content.moderate", // hide / restore any content
+  "content.report",
+  "moderation.review",
+  "moderation.decide",
+  "content.moderate", // direct hide / restore
   "expertise.verify",
   "topic.manage",
   "person.moderate", // deactivate / reactivate an account
@@ -49,6 +52,7 @@ export interface PermissionContext {
   isCreator?: boolean;
   /** Role of the person being acted upon (account moderation). */
   targetRole?: PersonRole;
+  reportedCase?: boolean;
 }
 
 const isModerator = (a: Actor) => a.role === "moderator" || a.role === "admin";
@@ -66,6 +70,9 @@ const POLICY: Record<Action, (a: Actor, ctx: PermissionContext) => boolean> = {
   "initiative.manage": (a, c) => !!c.isCreator || !!c.isSteward || isModerator(a),
   "contribution.withdraw": (a, c) => !!c.isCreator || isModerator(a),
   "structure.curate": (a, c) => !!c.isCreator || !!c.isSteward || isModerator(a),
+  "content.report": () => true,
+  "moderation.review": (a) => isModerator(a),
+  "moderation.decide": (a, c) => isModerator(a) && !c.isCreator && !c.reportedCase,
   "content.moderate": (a) => isModerator(a),
   "expertise.verify": (a) => isModerator(a),
   "topic.manage": (a) => a.role === "admin",
@@ -86,5 +93,10 @@ export function authorize(
   ctx: PermissionContext = {},
 ): asserts actor is Actor {
   if (!actor) throw new DomainError("unauthenticated", "sign_in_required");
-  if (!can(actor, action, ctx)) throw new DomainError("forbidden", "action_forbidden", { action });
+  if (can(actor, action, ctx)) return;
+  if (action === "moderation.decide" && actor.active && isModerator(actor)) {
+    if (ctx.isCreator) throw new DomainError("forbidden", "own_content");
+    if (ctx.reportedCase) throw new DomainError("forbidden", "own_report");
+  }
+  throw new DomainError("forbidden", "action_forbidden", { action });
 }

@@ -94,7 +94,7 @@ The existing history guards protect these columns. Migration 0009 gives existing
   `body`, `author_id`, `hidden_at`. Not editable.
 - **activities** — `occurred_at`, `actor_id`, `action` (dotted verb), `idea_ids uuid[]` (GIN; an action on a shared
   claim belongs to every idea using it), `subject_kind`, `subject_id`, `payload jsonb`. Fully append-only.
-- **content_visibility** — sparse projection keyed by subject kind, ID and field. Whole-subject entries also set the matching `hidden_at` in the same transaction. `since` retains the original timestamp on upgrade. Phase A permits a null decision ID.
+- **content_visibility** — sparse projection keyed by subject kind, ID and field. Whole-subject entries also set the matching `hidden_at` in the same transaction. `since` retains the original timestamp on upgrade. Legacy rows retain null provenance. Every new row references a decision.
 - **activity_notes** — append-only text keyed by activity ID. It preserves new standalone moderation reasons and initiative status notes and supports independent field redaction.
 - **search_documents** — one row per idea, claim, argument, source or person. The primary key is `(subject_kind, subject_id)`. `modules/search` writes the weighted language vector, folded vector, language, visibility, subject creation time and analyser version. `indexed_at` records the last change. Two GIN indexes serve text lookups. A partial index supports kind and language filters on visible rows.
 - **idea_metrics** — key/value: (`idea_id`, `metric`) PK, `value`, `sample_size`, `dispersion`, `algorithm`,
@@ -112,6 +112,7 @@ Migration `0011_visibility_guards_and_backfill.sql` extends the original guards.
 | Table                                         | Allowed changes                                          |
 | --------------------------------------------- | -------------------------------------------------------- |
 | activities, activity_notes, stage_transitions | none (no UPDATE, no DELETE)                              |
+| reports, moderation_decisions                 | none (migration `0016_moderation_fact_guards.sql`)       |
 | idea_revisions                                | status, decided_by, decided_at, decision_note, hidden_at |
 | evaluations, involvements                     | superseded_at                                            |
 | stances                                       | retracted_at                                             |

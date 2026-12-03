@@ -91,7 +91,10 @@ async function page(
         ...(note && (!subject.hidden || r.action.startsWith("moderation."))
           ? projectNote(r.id, { note })
           : {}),
-        payload: subject.hidden ? {} : activityPayload(r.action, r.payload),
+        payload:
+          subject.hidden && !(r.action.startsWith("moderation.") && r.payload.decisionId === r.id)
+            ? {}
+            : activityPayload(r.action, r.payload, r.id),
       };
     }),
     nextCursor: hasMore && last ? encodeCursor({ t: iso(last.occurredAt), id: last.id }) : null,

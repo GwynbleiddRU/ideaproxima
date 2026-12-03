@@ -402,6 +402,8 @@ a source, a counterargument) belongs in an argument, evidence or claim, where ot
 
 ## Roles, moderation and transparency
 
+Signed-in members can send `POST /v1/reports` with the target kind and ID, a policy reason and an optional private note. Include the field name to report part of a contribution. Repeating a report returns its original receipt. The public log shows the deciding moderator and their explanation. The reporter’s identity and note stay in the moderator queue. [Content policy and reason codes](content-policy.md)
+
 | Role      | Can                                                                                                                                                                                                                                                                        |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Member    | Propose ideas, propose revisions, contribute claims, evidence, arguments, relations, initiatives and comments, evaluate, take stances, declare involvement. Within ideas they steward: publish revisions, decide proposals, appoint co-stewards, record stage transitions. |

@@ -17,6 +17,7 @@ export interface Ctx {
   /** Evaluator weighting used by derived metrics. Baseline: uniform. The scoring system plugs in here. */
   weights: WeightPolicy;
   metricsRefreshMode?: "sync" | "async";
+  requireVerifiedEmail?: boolean;
   passwordBreachCheck?: "off" | "hibp";
   securityMetadata?: () => { networkKeyHash: string | null; userAgent: string | null };
   mail?: { baseUrl: string; key: string; sender: MailSender };

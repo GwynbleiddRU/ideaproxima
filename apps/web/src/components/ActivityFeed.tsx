@@ -281,6 +281,8 @@ function describe(e: ActivityDto, idea: ReactNode, count: number): ReactNode {
       return line("activity.expertise.declared", { topic: str(e.subject.label) });
     case "expertise.revoked":
       return line("activity.expertise.revoked", { topic: str(e.subject.label) });
+    case "moderation.no_action":
+      return line("activity.moderation.no_action", {}, { quote: e.note });
     case "moderation.redacted":
       return line("activity.moderation.redacted", {}, { quote: e.note });
     case "moderation.unredacted":

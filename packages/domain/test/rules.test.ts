@@ -7,6 +7,8 @@ import {
   can,
   describeRelationFrom,
   isValidHandle,
+  moderationPriority,
+  reporterWeight,
   normalizeDoi,
   normalizeIdeaContent,
   normalizeRelation,
@@ -20,6 +22,16 @@ import {
   type Actor,
   type StageEvidenceFacts,
 } from "../src";
+
+it("prioritises severity, reliable independent signals, author tier and elapsed time", () => {
+  const base = moderationPriority("standard", 1, "member", 0);
+  expect(moderationPriority("critical", 1, "member", 0)).toBeGreaterThan(base);
+  expect(moderationPriority("standard", reporterWeight(0, 4), "member", 0)).toBeLessThan(base);
+  expect(moderationPriority("standard", 2, "member", 0)).toBeGreaterThan(base);
+  expect(moderationPriority("standard", 1, "new", 0)).toBeGreaterThan(base);
+  expect(moderationPriority("standard", 1, "restricted", 0)).toBeGreaterThan(base);
+  expect(moderationPriority("standard", 1, "member", 24)).toBe(base + 24);
+});
 
 it("counts mixed scripts by code point for content minimums", () => {
   expect(weightedLength("漢𠀀あアー한")).toBe(12);

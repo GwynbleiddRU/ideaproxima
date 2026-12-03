@@ -23,6 +23,9 @@ import {
   LENS_KEYS,
   LIMITS,
   MAX_GRAPH_DEPTH,
+  MODERATION_REASONS,
+  CASE_STATES,
+  MODERATION_SEVERITIES,
   OUTCOME_RESULTS,
   PERSON_ROLES,
   RELATION_TYPES,
@@ -404,8 +407,43 @@ export const MODERATABLE_KINDS = [
 ] as const;
 export type ModeratableKind = (typeof MODERATABLE_KINDS)[number];
 
+export const ModerationTarget = z.object({
+  kind: z.enum(MODERATABLE_KINDS),
+  id: id.toLowerCase(),
+  field: z.string().min(1).max(64).optional(),
+});
+export type ModerationTarget = z.infer<typeof ModerationTarget>;
+
+export const ReportRequest = z.object({
+  target: ModerationTarget,
+  reason: z.enum(MODERATION_REASONS),
+  note: optionalText(1000),
+  language: ContentLanguage.optional(),
+});
+export type ReportRequest = z.infer<typeof ReportRequest>;
+
+const decisionText = {
+  statement: text(3, LIMITS.rationale.max),
+  internalNote: optionalText(1000),
+  language: ContentLanguage.optional(),
+};
+export const DecisionRequest = z.discriminatedUnion("outcome", [
+  z.object({ outcome: z.literal("no_action"), reason: z.literal("none"), ...decisionText }),
+  z.object({
+    outcome: z.enum(["hide", "restore", "redact", "unredact"]),
+    reason: z.enum(MODERATION_REASONS),
+    ...decisionText,
+  }),
+]);
+export type DecisionRequest = z.infer<typeof DecisionRequest>;
+
 export const ModerationRequest = z.object({
-  target: z.object({ kind: z.enum(MODERATABLE_KINDS), id, field: z.string().min(1).max(64).optional() }),
+  target: ModerationTarget,
+  reasonCode: z
+    .enum(MODERATION_REASONS)
+    .optional()
+    .describe("Policy code. Older clients supply only a public statement."),
+  language: ContentLanguage.optional(),
   action: z.enum(["hide", "restore"]),
   reason: text(3, LIMITS.rationale.max),
 });
@@ -417,6 +455,16 @@ export const PageQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   cursor: z.string().max(500).optional(),
 });
+
+export const CaseDetailQuery = z.object({ beforeReport: id.optional(), beforeDecision: id.optional() });
+export const CaseQuery = PageQuery.extend({
+  state: z.enum(CASE_STATES).optional(),
+  severity: z.enum(MODERATION_SEVERITIES).optional(),
+  reason: z.enum(MODERATION_REASONS).optional(),
+  language: ContentLanguage.transform((tag) => canonicalLanguage(tag)!).optional(),
+  assignee: z.union([id, z.literal("unassigned")]).optional(),
+});
+export type CaseQuery = z.infer<typeof CaseQuery>;
 
 export const ListIdeasQuery = PageQuery.extend({
   locale: LocaleQuery.shape.locale,

@@ -1,0 +1,1 @@
+ALTER TABLE "moderation_cases" ADD COLUMN "report_weight" double precision DEFAULT 0 NOT NULL;

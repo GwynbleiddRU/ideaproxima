@@ -5094,6 +5094,627 @@
         }
       }
     },
+    "/v1/reports": {
+      "post": {
+        "operationId": "fileReport",
+        "tags": [
+          "Discussion"
+        ],
+        "summary": "Privately report a subject or field. Repeats return the original receipt.",
+        "x-rate-limits": [
+          "net.requests",
+          "write.any",
+          "moderation.report"
+        ],
+        "x-mutates": true,
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "target": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "idea",
+                          "claim",
+                          "evidence",
+                          "argument",
+                          "comment",
+                          "initiative",
+                          "source",
+                          "outcome",
+                          "revision",
+                          "evaluation_submission",
+                          "relation",
+                          "involvement",
+                          "stage_transition",
+                          "person",
+                          "expertise",
+                          "activity_note"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "field": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "id"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "child_safety",
+                      "violence_threats",
+                      "dangerous_instructions",
+                      "harassment_hate",
+                      "privacy",
+                      "sexual_content",
+                      "self_harm",
+                      "spam_scam",
+                      "manipulation",
+                      "intellectual_property",
+                      "illegal_other",
+                      "not_a_contribution"
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "language": {
+                    "type": "string",
+                    "description": "BCP 47 content language, or und when undetermined."
+                  }
+                },
+                "required": [
+                  "target",
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportReceipt"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/moderation/cases": {
+      "get": {
+        "operationId": "listModerationCases",
+        "tags": [
+          "Discussion"
+        ],
+        "summary": "List the moderation queue by priority. Defaults to unresolved cases.",
+        "x-rate-limits": [
+          "net.requests",
+          "read.heavy"
+        ],
+        "x-mutates": false,
+        "description": "**Who:** Moderators.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "in_review",
+                "decided"
+              ]
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "low",
+                "standard",
+                "critical"
+              ]
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "child_safety",
+                "violence_threats",
+                "dangerous_instructions",
+                "harassment_hate",
+                "privacy",
+                "sexual_content",
+                "self_harm",
+                "spam_scam",
+                "manipulation",
+                "intellectual_property",
+                "illegal_other",
+                "not_a_contribution"
+              ]
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "description": "BCP 47 content language, or und when undetermined.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "assignee",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "string",
+                  "const": "unassigned"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationCasePage"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/moderation/cases/{case}": {
+      "get": {
+        "operationId": "getModerationCase",
+        "tags": [
+          "Discussion"
+        ],
+        "summary": "Read the subject, author history, newest 100 reports and newest 100 subject decisions.",
+        "x-rate-limits": [
+          "net.requests",
+          "read.heavy"
+        ],
+        "x-mutates": false,
+        "description": "**Who:** Moderators.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "case",
+            "in": "path",
+            "required": true,
+            "description": "Moderation case identifier (UUID).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "beforeReport",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "beforeDecision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationCaseDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/moderation/cases/{case}/claim": {
+      "post": {
+        "operationId": "claimModerationCase",
+        "tags": [
+          "Discussion"
+        ],
+        "summary": "Claim a case for 30 minutes or renew your lease.",
+        "x-rate-limits": [
+          "net.requests",
+          "write.any",
+          "write.discussion"
+        ],
+        "x-mutates": true,
+        "description": "**Who:** Independent moderators.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "case",
+            "in": "path",
+            "required": true,
+            "description": "Moderation case identifier (UUID).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationCase"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/moderation/cases/{case}/release": {
+      "post": {
+        "operationId": "releaseModerationCase",
+        "tags": [
+          "Discussion"
+        ],
+        "summary": "Release an assigned case.",
+        "x-rate-limits": [
+          "net.requests",
+          "write.any",
+          "write.discussion"
+        ],
+        "x-mutates": true,
+        "description": "**Who:** Moderators.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "case",
+            "in": "path",
+            "required": true,
+            "description": "Moderation case identifier (UUID).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationCase"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/moderation/cases/{case}/decision": {
+      "post": {
+        "operationId": "decideModerationCase",
+        "tags": [
+          "Discussion"
+        ],
+        "summary": "Record a public decision and apply it atomically.",
+        "x-rate-limits": [
+          "net.requests",
+          "write.any",
+          "write.discussion"
+        ],
+        "x-mutates": true,
+        "description": "**Who:** Independent moderators.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "case",
+            "in": "path",
+            "required": true,
+            "description": "Moderation case identifier (UUID).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "outcome": {
+                        "type": "string",
+                        "const": "no_action"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "const": "none"
+                      },
+                      "statement": {
+                        "type": "string",
+                        "maxLength": 4000,
+                        "description": "Minimum 3 weighted characters (Han, Kana and Hangul count double). Maximum 4000 UTF-16 units."
+                      },
+                      "internalNote": {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      "language": {
+                        "type": "string",
+                        "description": "BCP 47 content language, or und when undetermined."
+                      }
+                    },
+                    "required": [
+                      "outcome",
+                      "reason",
+                      "statement"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "outcome": {
+                        "type": "string",
+                        "enum": [
+                          "hide",
+                          "restore",
+                          "redact",
+                          "unredact"
+                        ]
+                      },
+                      "reason": {
+                        "type": "string",
+                        "enum": [
+                          "child_safety",
+                          "violence_threats",
+                          "dangerous_instructions",
+                          "harassment_hate",
+                          "privacy",
+                          "sexual_content",
+                          "self_harm",
+                          "spam_scam",
+                          "manipulation",
+                          "intellectual_property",
+                          "illegal_other",
+                          "not_a_contribution"
+                        ]
+                      },
+                      "statement": {
+                        "type": "string",
+                        "maxLength": 4000,
+                        "description": "Minimum 3 weighted characters (Han, Kana and Hangul count double). Maximum 4000 UTF-16 units."
+                      },
+                      "internalNote": {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      "language": {
+                        "type": "string",
+                        "description": "BCP 47 content language, or und when undetermined."
+                      }
+                    },
+                    "required": [
+                      "outcome",
+                      "reason",
+                      "statement"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseDecision"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/moderation": {
       "post": {
         "operationId": "moderate",
@@ -5838,6 +6459,156 @@
           "emailVerified",
           "token",
           "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "CaseDecision": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "no_action",
+              "hide",
+              "restore",
+              "redact",
+              "unredact"
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "child_safety",
+                      "violence_threats",
+                      "dangerous_instructions",
+                      "harassment_hate",
+                      "privacy",
+                      "sexual_content",
+                      "self_harm",
+                      "spam_scam",
+                      "manipulation",
+                      "intellectual_property",
+                      "illegal_other",
+                      "not_a_contribution"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "const": "none"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "statement": {
+            "type": "string"
+          },
+          "internalNote": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
+          "decidedBy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "automated": {
+            "type": "boolean"
+          },
+          "basis": {
+            "type": "object",
+            "properties": {
+              "policyVersion": {
+                "type": "string"
+              },
+              "target": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "idea",
+                      "claim",
+                      "evidence",
+                      "argument",
+                      "comment",
+                      "initiative",
+                      "source",
+                      "outcome",
+                      "revision",
+                      "evaluation_submission",
+                      "relation",
+                      "involvement",
+                      "stage_transition",
+                      "person",
+                      "expertise",
+                      "activity_note"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "field": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "policyVersion",
+              "target"
+            ],
+            "additionalProperties": false
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "caseId",
+          "outcome",
+          "reason",
+          "statement",
+          "internalNote",
+          "language",
+          "decidedBy",
+          "automated",
+          "basis",
+          "createdAt"
         ],
         "additionalProperties": false
       },
@@ -8111,6 +8882,533 @@
         ],
         "additionalProperties": false
       },
+      "ModerationCase": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "idea",
+                  "claim",
+                  "evidence",
+                  "argument",
+                  "comment",
+                  "initiative",
+                  "source",
+                  "outcome",
+                  "revision",
+                  "evaluation_submission",
+                  "relation",
+                  "involvement",
+                  "stage_transition",
+                  "person",
+                  "expertise",
+                  "activity_note"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "field": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "in_review",
+              "decided"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "standard",
+              "critical"
+            ]
+          },
+          "priority": {
+            "type": "number"
+          },
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "report",
+              "moderator"
+            ]
+          },
+          "authorId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assignedTo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assignedUntil": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decisionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "target",
+          "state",
+          "severity",
+          "priority",
+          "language",
+          "origin",
+          "authorId",
+          "assignedTo",
+          "assignedUntil",
+          "openedAt",
+          "decidedAt",
+          "decisionId"
+        ],
+        "additionalProperties": false
+      },
+      "ModerationCaseDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "target": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "idea",
+                  "claim",
+                  "evidence",
+                  "argument",
+                  "comment",
+                  "initiative",
+                  "source",
+                  "outcome",
+                  "revision",
+                  "evaluation_submission",
+                  "relation",
+                  "involvement",
+                  "stage_transition",
+                  "person",
+                  "expertise",
+                  "activity_note"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "field": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "in_review",
+              "decided"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "standard",
+              "critical"
+            ]
+          },
+          "priority": {
+            "type": "number"
+          },
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "report",
+              "moderator"
+            ]
+          },
+          "authorId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assignedTo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assignedUntil": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decisionId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "snapshot": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "author": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "person": {
+                    "$ref": "#/components/schemas/PersonRef"
+                  },
+                  "tier": {
+                    "type": "string",
+                    "enum": [
+                      "anonymous",
+                      "restricted",
+                      "new",
+                      "member",
+                      "established",
+                      "staff"
+                    ]
+                  },
+                  "priorDecisions": {
+                    "type": "integer"
+                  },
+                  "recentDecisions": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "caseId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "outcome": {
+                          "type": "string",
+                          "enum": [
+                            "no_action",
+                            "hide",
+                            "restore",
+                            "redact",
+                            "unredact"
+                          ]
+                        },
+                        "reason": {
+                          "anyOf": [
+                            {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "child_safety",
+                                    "violence_threats",
+                                    "dangerous_instructions",
+                                    "harassment_hate",
+                                    "privacy",
+                                    "sexual_content",
+                                    "self_harm",
+                                    "spam_scam",
+                                    "manipulation",
+                                    "intellectual_property",
+                                    "illegal_other",
+                                    "not_a_contribution"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "const": "none"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "caseId",
+                        "outcome",
+                        "reason",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "person",
+                  "tier",
+                  "priorDecisions",
+                  "recentDecisions"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reports": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "reporterId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "child_safety",
+                    "violence_threats",
+                    "dangerous_instructions",
+                    "harassment_hate",
+                    "privacy",
+                    "sexual_content",
+                    "self_harm",
+                    "spam_scam",
+                    "manipulation",
+                    "intellectual_property",
+                    "illegal_other",
+                    "not_a_contribution"
+                  ]
+                },
+                "note": {
+                  "type": "string"
+                },
+                "language": {
+                  "type": "string",
+                  "description": "BCP 47 content language, or und when undetermined."
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "reporterId",
+                "reason",
+                "note",
+                "language",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "assessments": {
+            "type": "array",
+            "items": {
+              "not": {}
+            }
+          },
+          "decisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CaseDecision"
+            }
+          },
+          "reportCount": {
+            "type": "integer"
+          },
+          "decisionCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "target",
+          "state",
+          "severity",
+          "priority",
+          "language",
+          "origin",
+          "authorId",
+          "assignedTo",
+          "assignedUntil",
+          "openedAt",
+          "decidedAt",
+          "decisionId",
+          "snapshot",
+          "author",
+          "reports",
+          "assessments",
+          "decisions",
+          "reportCount",
+          "decisionCount"
+        ],
+        "additionalProperties": false
+      },
+      "ModerationCasePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModerationCase"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
       "ModerationRequest": {
         "type": "object",
         "properties": {
@@ -8152,6 +9450,28 @@
               "kind",
               "id"
             ]
+          },
+          "reasonCode": {
+            "description": "Policy code. Older clients supply only a public statement.",
+            "type": "string",
+            "enum": [
+              "child_safety",
+              "violence_threats",
+              "dangerous_instructions",
+              "harassment_hate",
+              "privacy",
+              "sexual_content",
+              "self_harm",
+              "spam_scam",
+              "manipulation",
+              "intellectual_property",
+              "illegal_other",
+              "not_a_contribution"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "description": "BCP 47 content language, or und when undetermined."
           },
           "action": {
             "type": "string",
@@ -8987,6 +10307,19 @@
           "proposedBy",
           "createdAt",
           "derived"
+        ],
+        "additionalProperties": false
+      },
+      "ReportReceipt": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id"
         ],
         "additionalProperties": false
       },

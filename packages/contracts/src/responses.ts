@@ -15,7 +15,7 @@
  *  - Schemas are non-strict for clients: unknown fields are ignored, so additive API changes never break them.
  */
 import { z } from "zod";
-import { ContentLanguage, LocaleTag } from "./requests";
+import { ContentLanguage, LocaleTag, ModerationTarget } from "./requests";
 import {
   ARGUMENT_STANCES,
   CAPACITIES,
@@ -36,6 +36,10 @@ import {
   PERSON_ROLES,
   RATE_LIMIT_POLICIES,
   TRUST_TIERS,
+  CASE_STATES,
+  MODERATION_SEVERITIES,
+  MODERATION_REASONS,
+  MODERATION_OUTCOMES,
   SECURITY_EVENT_KINDS,
   type RateLimitPolicyName,
   RELATION_TYPES,
@@ -817,6 +821,73 @@ export const SearchResults = named(
 );
 export type SearchResults = z.infer<typeof SearchResults>;
 
+export const ReportReceipt = named("ReportReceipt", z.object({ id }));
+export const CaseDto = named(
+  "ModerationCase",
+  z.object({
+    id,
+    target: ModerationTarget,
+    state: z.enum(CASE_STATES),
+    severity: z.enum(MODERATION_SEVERITIES),
+    priority: z.number(),
+    language: ContentLanguage,
+    origin: z.enum(["report", "moderator"]),
+    authorId: id.nullable(),
+    assignedTo: id.nullable(),
+    assignedUntil: timestamp.nullable(),
+    openedAt: timestamp,
+    decidedAt: timestamp.nullable(),
+    decisionId: id.nullable(),
+  }),
+);
+export type CaseDto = z.infer<typeof CaseDto>;
+export const CasePage = named("ModerationCasePage", page(CaseDto));
+export const CaseDecision = named(
+  "CaseDecision",
+  z.object({
+    id,
+    caseId: id,
+    outcome: z.enum(MODERATION_OUTCOMES),
+    reason: z.union([z.enum(MODERATION_REASONS), z.literal("none")]).nullable(),
+    statement: z.string(),
+    internalNote: z.string(),
+    language: ContentLanguage,
+    decidedBy: id.nullable(),
+    automated: z.boolean(),
+    basis: z.object({ policyVersion: z.string(), target: ModerationTarget }),
+    createdAt: timestamp,
+  }),
+);
+export const CaseDetail = named(
+  "ModerationCaseDetail",
+  CaseDto.extend({
+    snapshot: z.record(z.string(), z.string().nullable()),
+    author: z
+      .object({
+        person: PersonRef,
+        tier: z.enum(TRUST_TIERS),
+        priorDecisions: int,
+        recentDecisions: z
+          .array(CaseDecision.pick({ id: true, caseId: true, outcome: true, reason: true, createdAt: true }))
+          .max(10),
+      })
+      .nullable(),
+    reports: z.array(
+      z.object({
+        id,
+        reporterId: id,
+        reason: z.enum(MODERATION_REASONS),
+        note: z.string(),
+        language: ContentLanguage,
+        createdAt: timestamp,
+      }),
+    ),
+    assessments: z.array(z.never()),
+    decisions: z.array(CaseDecision),
+    reportCount: int,
+    decisionCount: int,
+  }),
+);
 export const ModerationResponse = named("ModerationResult", z.object({ hidden: z.boolean() }));
 export type ModerationResponse = z.infer<typeof ModerationResponse>;
 

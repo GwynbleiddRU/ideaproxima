@@ -21,7 +21,7 @@ default is fine; record the decision here and in the relevant document.
 6. **Community-driven stage transitions.** _Default:_ stewards and moderators only, with proof rules. Option:
    "transition proposals" endorsed by N independent reviewers.
 7. **Moderators publishing revisions.** The policy lets moderators publish narrative revisions on any idea (to
-   rescue abandoned or vandalised ideas). Is that overreach? _Default:_ allowed, and logged. To hide the current snapshot, first publish a clean revision or hide the whole idea.
+   rescue abandoned or vandalised ideas). Is that overreach? _Default:_ allowed, and logged. To hide the current snapshot, first publish a clean revision or hide the whole idea. An independent moderator decides content cases. Authors and reporters cannot decide their own case.
 8. **Initiatives spanning several ideas** (a lab programme testing three ideas). _Default:_ one idea per
    initiative.
 9. **Relations as claims with evidence.** "A requires B" can be evaluated for validity but cannot carry evidence.
@@ -51,7 +51,7 @@ default is fine; record the decision here and in the relevant document.
 
 ## Platform
 
-19. **Legal erasure vs append-only history.** Triggers forbid deletes. A court-ordered erasure or GDPR request needs
+19. **Legal erasure vs append-only history.** The approved content policy authorises reversible visibility decisions. Triggers forbid deletes. A court-ordered erasure or GDPR request needs
     an operator procedure: in one transaction, `ALTER TABLE … DISABLE TRIGGER`, redact or delete, re-enable, and
     record a ledger entry. Not an API feature. Person erasure should normally anonymise `people` (mutable) and keep
     contributions attributed to "a former contributor". _Default:_ the procedure is documented in

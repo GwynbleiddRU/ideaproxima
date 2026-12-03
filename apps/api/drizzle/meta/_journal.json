@@ -106,6 +106,27 @@
       "when": 1795915671986,
       "tag": "0014_complex_impossible_man",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796248310234,
+      "tag": "0015_magical_whiplash",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796248320140,
+      "tag": "0016_moderation_fact_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796248719846,
+      "tag": "0017_moderation_report_weight",
+      "breakpoints": true
     }
   ]
 }

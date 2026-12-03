@@ -17,6 +17,7 @@ import { PostgresRateLimitStore } from "../modules/rate-limits/postgres";
 import { rateLimitKey, type RateLimitStore } from "../modules/rate-limits/store";
 import { rateLimitDecisions } from "../observability/metrics";
 import { clientAddress } from "./client-address";
+import { reporterHistory } from "../modules/moderation/cases";
 import type { AppEnv } from "./env";
 
 const endpoints = new Map<string, { name: string; spec: EndpointSpec }>(
@@ -126,6 +127,7 @@ export function rateLimitMiddleware(config: AppConfig["rateLimits"], db: Databas
       return next();
     const actor = c.get("ctx").actor;
     const cost = endpoint.name === "graph" ? graphTraversalCost(Number(c.req.query("depth"))) : 1;
+    let reducedReportBudget: boolean | undefined;
     const budgets: Budget[] = endpoint.spec.limits.flatMap((policy) => {
       const rules = config.rules(policy, actor?.trust ?? "anonymous");
       return rules.map((rule, index) => ({
@@ -139,6 +141,20 @@ export function rateLimitMiddleware(config: AppConfig["rateLimits"], db: Databas
     if (!budgets.length) return next();
     try {
       for (const budget of budgets) {
+        if (budget.policy === "moderation.report" && actor) {
+          if (reducedReportBudget === undefined) {
+            const history = await reporterHistory(db, actor.id);
+            reducedReportBudget = history.reviewed >= 4 && history.upheld * 2 < history.reviewed;
+          }
+          if (reducedReportBudget) {
+            const { limit, burst } = budget.rule;
+            budget.rule = {
+              ...budget.rule,
+              limit: Math.max(1, Math.floor(limit / 2)),
+              ...(burst ? { burst: Math.max(1, Math.floor(burst / 2)) } : {}),
+            };
+          }
+        }
         if (budget.policy === "auth.recovery" && budget.rule.scope === "email") {
           c.set("recoveryBudget", (subject) => check(shared, budget, subject, "consume"));
         } else if (budget.policy === "auth.login.failures") {

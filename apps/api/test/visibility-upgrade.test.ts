@@ -3,6 +3,7 @@ import { readMigrationFiles } from "drizzle-orm/migrator";
 import { sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { findMigrationsFolder } from "../src/db/client";
+import { sqlState } from "../src/db/errors";
 import { activities, contentVisibility } from "../src/db/schema";
 import { globalActivity } from "../src/modules/history/service";
 import { openTestDatabase } from "./database";
@@ -73,6 +74,14 @@ it("upgrades six legacy hides in place, retaining original timestamps and ledger
     ]);
     for (const row of projection)
       expect(row).toMatchObject({ since: new Date(since), decisionId: null, field: "", state: "hidden" });
+    await expect(
+      db.insert(contentVisibility).values({ subjectKind: "source", subjectId: source, state: "hidden" }),
+    ).rejects.toSatisfy((e) => sqlState(e) === "23514");
+    await expect(
+      db
+        .insert(contentVisibility)
+        .values({ subjectKind: "source", subjectId: source, state: "hidden", decisionId: randomUUID() }),
+    ).rejects.toSatisfy((e) => sqlState(e) === "23503");
     expect(await db.select().from(activities)).toContainEqual(original);
     const { items } = await globalActivity({ db, actor: null, weights: () => 1 }, 10);
     expect(items.map((r) => r.payload)).toEqual([{}, {}]);

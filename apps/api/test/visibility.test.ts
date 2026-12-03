@@ -5,7 +5,7 @@ import { sqlState } from "../src/db/errors";
 import { queryRows } from "../src/db/client";
 import { activities, contentVisibility } from "../src/db/schema";
 import { loadSurface, surfaces } from "../src/modules/moderation/surfaces";
-import { setVisibility } from "../src/modules/moderation/visibility";
+import { moderate as moderateSubject } from "../src/modules/moderation/service";
 import { inTransaction } from "../src/modules/shared/context";
 import { createHarness, type Harness } from "./harness";
 
@@ -263,7 +263,10 @@ it.each(MODERATABLE_KINDS)(
         eq(contentVisibility.field, field),
       );
       const [visibility] = await h.db.select().from(contentVisibility).where(where);
-      expect(visibility).toMatchObject({ state: field ? "redacted" : "hidden", decisionId: null });
+      expect(visibility).toMatchObject({
+        state: field ? "redacted" : "hidden",
+        decisionId: expect.any(String),
+      });
       if (!field && surfaces[kind].whole) {
         const table = surfaces[kind].table;
         const [row] = await h.db.select({ at: table.hiddenAt }).from(table).where(eq(table.id, id));
@@ -352,7 +355,10 @@ it("protects current revisions, preserves sibling fields and rolls both projecti
   await moderate("evidence", id, "locator", "restore");
   await expect(
     inTransaction(h.ctx, async (tx) => {
-      await setVisibility(tx, { kind: "source", id: examples.source.id }, "held", null);
+      await moderateSubject(
+        { ...tx, actor: { id: moderator.id, role: "moderator", active: true, trust: "staff" } },
+        { target: { kind: "source", id: examples.source.id }, action: "hide", reason: "Rollback fixture" },
+      );
       throw new Error("rollback");
     }),
   ).rejects.toThrow("rollback");

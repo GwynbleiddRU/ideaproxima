@@ -7,7 +7,7 @@ validates against and the test suite checks every response with. The machine-rea
 [`api/openapi.json`](api/openapi.json) (also served live at `GET /v1/openapi.json`). Conventions —
 authentication, errors, pagination, idempotency — are explained in the [developer guide](developer-guide.md#api-conventions).
 
-**81 endpoints.** Access “signed in” means a session (Bearer token or `ip_session` cookie) is required; further restrictions are listed per endpoint.
+**87 endpoints.** Access “signed in” means a session (Bearer token or `ip_session` cookie) is required; further restrictions are listed per endpoint.
 
 Every endpoint can answer 429 with [`RateLimited`](#schema-ratelimited) and a `Retry-After` delay in seconds.
 
@@ -101,6 +101,12 @@ Every endpoint can answer 429 with [`RateLimited`](#schema-ratelimited) and a `R
 - [Discussion](#discussion) — Comments and moderation.
   - `GET /v1/ideas/:idea/comments` — The idea's discussion (oldest first) (`listComments`)
   - `POST /v1/ideas/:idea/comments` — Comment, ask or suggest — optionally replying or anchored to a claim, evidence or argument (`postComment`)
+  - `POST /v1/reports` — Privately report a subject or field. Repeats return the original receipt. (`fileReport`)
+  - `GET /v1/moderation/cases` — List the moderation queue by priority. Defaults to unresolved cases. (`listModerationCases`)
+  - `GET /v1/moderation/cases/:case` — Read the subject, author history, newest 100 reports and newest 100 subject decisions. (`getModerationCase`)
+  - `POST /v1/moderation/cases/:case/claim` — Claim a case for 30 minutes or renew your lease. (`claimModerationCase`)
+  - `POST /v1/moderation/cases/:case/release` — Release an assigned case. (`releaseModerationCase`)
+  - `POST /v1/moderation/cases/:case/decision` — Record a public decision and apply it atomically. (`decideModerationCase`)
   - `POST /v1/moderation` — Hide or restore a subject or one redactable field (`moderate`)
 - [Schemas](#schemas)
 
@@ -1561,6 +1567,113 @@ Request body: [`PostCommentRequest`](#schema-postcommentrequest)
 
 Response `201`: [`Comment`](#schema-comment)
 
+### `POST /v1/reports`
+
+**Privately report a subject or field. Repeats return the original receipt.** · `fileReport`
+
+**Access:** signed in
+
+**Rate limits:** `net.requests`, `write.any`, `moderation.report`
+
+Request body: object
+
+Response `200`: [`ReportReceipt`](#schema-reportreceipt)
+
+### `GET /v1/moderation/cases`
+
+**List the moderation queue by priority. Defaults to unresolved cases.** · `listModerationCases`
+
+**Access:** signed in — Moderators.
+
+**Rate limits:** `net.requests`, `read.heavy`
+
+Query parameters:
+
+| Name | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `limit` | integer | no | 1–100; default `20` |
+| `cursor` | string | no | length 0–500 |
+| `state` | `open` \| `in_review` \| `decided` | no |  |
+| `severity` | `low` \| `standard` \| `critical` | no |  |
+| `reason` | `child_safety` \| `violence_threats` \| `dangerous_instructions` \| `harassment_hate` \| `privacy` \| `sexual_content` \| `self_harm` \| `spam_scam` \| `manipulation` \| `intellectual_property` \| `illegal_other` \| `not_a_contribution` | no |  |
+| `language` | string | no | BCP 47 content language, or und when undetermined. |
+| `assignee` | string (uuid) \| `"unassigned"` | no |  |
+
+Response `200`: [`ModerationCasePage`](#schema-moderationcasepage)
+
+### `GET /v1/moderation/cases/:case`
+
+**Read the subject, author history, newest 100 reports and newest 100 subject decisions.** · `getModerationCase`
+
+**Access:** signed in — Moderators.
+
+**Rate limits:** `net.requests`, `read.heavy`
+
+Path parameters:
+
+| Name | Description |
+| --- | --- |
+| `case` | Moderation case identifier (UUID). |
+
+Query parameters:
+
+| Name | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `beforeReport` | string (uuid) | no |  |
+| `beforeDecision` | string (uuid) | no |  |
+
+Response `200`: [`ModerationCaseDetail`](#schema-moderationcasedetail)
+
+### `POST /v1/moderation/cases/:case/claim`
+
+**Claim a case for 30 minutes or renew your lease.** · `claimModerationCase`
+
+**Access:** signed in — Independent moderators.
+
+**Rate limits:** `net.requests`, `write.any`, `write.discussion`
+
+Path parameters:
+
+| Name | Description |
+| --- | --- |
+| `case` | Moderation case identifier (UUID). |
+
+Response `200`: [`ModerationCase`](#schema-moderationcase)
+
+### `POST /v1/moderation/cases/:case/release`
+
+**Release an assigned case.** · `releaseModerationCase`
+
+**Access:** signed in — Moderators.
+
+**Rate limits:** `net.requests`, `write.any`, `write.discussion`
+
+Path parameters:
+
+| Name | Description |
+| --- | --- |
+| `case` | Moderation case identifier (UUID). |
+
+Response `200`: [`ModerationCase`](#schema-moderationcase)
+
+### `POST /v1/moderation/cases/:case/decision`
+
+**Record a public decision and apply it atomically.** · `decideModerationCase`
+
+**Access:** signed in — Independent moderators.
+
+**Rate limits:** `net.requests`, `write.any`, `write.discussion`
+
+Path parameters:
+
+| Name | Description |
+| --- | --- |
+| `case` | Moderation case identifier (UUID). |
+
+Request body: object \| object
+
+Response `200`: [`CaseDecision`](#schema-casedecision)
+
 ### `POST /v1/moderation`
 
 **Hide or restore a subject or one redactable field** · `moderate`
@@ -1737,6 +1850,27 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `emailVerified` | boolean | yes |  |
 | `token` | string | yes | Session token. Also set as the HttpOnly `ip_session` cookie. |
 | `expiresAt` | string (date-time) | yes |  |
+
+### <a id="schema-casedecision"></a>CaseDecision
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |
+| `caseId` | string (uuid) | yes |  |
+| `outcome` | `no_action` \| `hide` \| `restore` \| `redact` \| `unredact` | yes |  |
+| `reason` | `child_safety` \| `violence_threats` \| `dangerous_instructions` \| `harassment_hate` \| `privacy` \| `sexual_content` \| `self_harm` \| `spam_scam` \| `manipulation` \| `intellectual_property` \| `illegal_other` \| `not_a_contribution` \| `"none"` \| null | yes (nullable) |  |
+| `statement` | string | yes |  |
+| `internalNote` | string | yes |  |
+| `language` | string | yes | BCP 47 content language, or und when undetermined. |
+| `decidedBy` | string (uuid) \| null | yes (nullable) |  |
+| `automated` | boolean | yes |  |
+| `basis` | object | yes |  |
+| `basis.policyVersion` | string | yes |  |
+| `basis.target` | object | yes |  |
+| `basis.target.kind` | `idea` \| `claim` \| `evidence` \| `argument` \| `comment` \| `initiative` \| `source` \| `outcome` \| `revision` \| `evaluation_submission` \| `relation` \| `involvement` \| `stage_transition` \| `person` \| `expertise` \| `activity_note` | yes |  |
+| `basis.target.id` | string (uuid) | yes |  |
+| `basis.target.field` | string | no | length 1–64 |
+| `createdAt` | string (date-time) | yes |  |
 
 ### <a id="schema-changepasswordrequest"></a>ChangePasswordRequest
 
@@ -2204,6 +2338,77 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `termsAcceptanceRequired` | boolean | yes |  |
 | `termsVersion` | string \| null | yes |  |
 
+### <a id="schema-moderationcase"></a>ModerationCase
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |
+| `target` | object | yes |  |
+| `target.kind` | `idea` \| `claim` \| `evidence` \| `argument` \| `comment` \| `initiative` \| `source` \| `outcome` \| `revision` \| `evaluation_submission` \| `relation` \| `involvement` \| `stage_transition` \| `person` \| `expertise` \| `activity_note` | yes |  |
+| `target.id` | string (uuid) | yes |  |
+| `target.field` | string | no | length 1–64 |
+| `state` | `open` \| `in_review` \| `decided` | yes |  |
+| `severity` | `low` \| `standard` \| `critical` | yes |  |
+| `priority` | number | yes |  |
+| `language` | string | yes | BCP 47 content language, or und when undetermined. |
+| `origin` | `report` \| `moderator` | yes |  |
+| `authorId` | string (uuid) \| null | yes (nullable) |  |
+| `assignedTo` | string (uuid) \| null | yes (nullable) |  |
+| `assignedUntil` | string (date-time) \| null | yes (nullable) |  |
+| `openedAt` | string (date-time) | yes |  |
+| `decidedAt` | string (date-time) \| null | yes (nullable) |  |
+| `decisionId` | string (uuid) \| null | yes (nullable) |  |
+
+### <a id="schema-moderationcasedetail"></a>ModerationCaseDetail
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |
+| `target` | object | yes |  |
+| `target.kind` | `idea` \| `claim` \| `evidence` \| `argument` \| `comment` \| `initiative` \| `source` \| `outcome` \| `revision` \| `evaluation_submission` \| `relation` \| `involvement` \| `stage_transition` \| `person` \| `expertise` \| `activity_note` | yes |  |
+| `target.id` | string (uuid) | yes |  |
+| `target.field` | string | no | length 1–64 |
+| `state` | `open` \| `in_review` \| `decided` | yes |  |
+| `severity` | `low` \| `standard` \| `critical` | yes |  |
+| `priority` | number | yes |  |
+| `language` | string | yes | BCP 47 content language, or und when undetermined. |
+| `origin` | `report` \| `moderator` | yes |  |
+| `authorId` | string (uuid) \| null | yes (nullable) |  |
+| `assignedTo` | string (uuid) \| null | yes (nullable) |  |
+| `assignedUntil` | string (date-time) \| null | yes (nullable) |  |
+| `openedAt` | string (date-time) | yes |  |
+| `decidedAt` | string (date-time) \| null | yes (nullable) |  |
+| `decisionId` | string (uuid) \| null | yes (nullable) |  |
+| `snapshot` | map (string → string \| null) | yes |  |
+| `author` | object \| null | yes (nullable) |  |
+| `author.person` | [`PersonRef`](#schema-personref) | yes |  |
+| `author.tier` | `anonymous` \| `restricted` \| `new` \| `member` \| `established` \| `staff` | yes |  |
+| `author.priorDecisions` | integer | yes |  |
+| `author.recentDecisions` | object[] | yes | 0–10 items |
+| `author.recentDecisions[].id` | string (uuid) | yes |  |
+| `author.recentDecisions[].caseId` | string (uuid) | yes |  |
+| `author.recentDecisions[].outcome` | `no_action` \| `hide` \| `restore` \| `redact` \| `unredact` | yes |  |
+| `author.recentDecisions[].reason` | `child_safety` \| `violence_threats` \| `dangerous_instructions` \| `harassment_hate` \| `privacy` \| `sexual_content` \| `self_harm` \| `spam_scam` \| `manipulation` \| `intellectual_property` \| `illegal_other` \| `not_a_contribution` \| `"none"` \| null | yes (nullable) |  |
+| `author.recentDecisions[].createdAt` | string (date-time) | yes |  |
+| `reports` | object[] | yes |  |
+| `reports[].id` | string (uuid) | yes |  |
+| `reports[].reporterId` | string (uuid) | yes |  |
+| `reports[].reason` | `child_safety` \| `violence_threats` \| `dangerous_instructions` \| `harassment_hate` \| `privacy` \| `sexual_content` \| `self_harm` \| `spam_scam` \| `manipulation` \| `intellectual_property` \| `illegal_other` \| `not_a_contribution` | yes |  |
+| `reports[].note` | string | yes |  |
+| `reports[].language` | string | yes | BCP 47 content language, or und when undetermined. |
+| `reports[].createdAt` | string (date-time) | yes |  |
+| `assessments` | any[] | yes |  |
+| `decisions` | [`CaseDecision`](#schema-casedecision)[] | yes |  |
+| `reportCount` | integer | yes |  |
+| `decisionCount` | integer | yes |  |
+
+### <a id="schema-moderationcasepage"></a>ModerationCasePage
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `items` | [`ModerationCase`](#schema-moderationcase)[] | yes |  |
+| `nextCursor` | string \| null | yes |  |
+
 ### <a id="schema-moderationrequest"></a>ModerationRequest
 
 | Field | Type | Required | Notes |
@@ -2212,6 +2417,8 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `target.kind` | `idea` \| `claim` \| `evidence` \| `argument` \| `comment` \| `initiative` \| `source` \| `outcome` \| `revision` \| `evaluation_submission` \| `relation` \| `involvement` \| `stage_transition` \| `person` \| `expertise` \| `activity_note` | yes |  |
 | `target.id` | string (uuid) | yes |  |
 | `target.field` | string | no | length 1–64 |
+| `reasonCode` | `child_safety` \| `violence_threats` \| `dangerous_instructions` \| `harassment_hate` \| `privacy` \| `sexual_content` \| `self_harm` \| `spam_scam` \| `manipulation` \| `intellectual_property` \| `illegal_other` \| `not_a_contribution` | no | Policy code. Older clients supply only a public statement. |
+| `language` | string | no | BCP 47 content language, or und when undetermined. |
 | `action` | `hide` \| `restore` | yes |  |
 | `reason` | string | yes | Minimum 3 weighted characters (Han, Kana and Hangul count double). Maximum 4000 UTF-16 units. — length 0–4000 |
 
@@ -2410,6 +2617,12 @@ Type: [`Auth`](#schema-auth) \| [`Ok`](#schema-ok)
 | `derived` | object | yes |  |
 | `derived.algorithm` | string | yes |  |
 | `derived.validity` | [`RatingSummary`](#schema-ratingsummary) \| null | yes (nullable) |  |
+
+### <a id="schema-reportreceipt"></a>ReportReceipt
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |
 
 ### <a id="schema-resendverificationrequest"></a>ResendVerificationRequest
 

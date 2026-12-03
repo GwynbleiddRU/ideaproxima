@@ -4,6 +4,10 @@ import {
   CreateArgumentRequest,
   EvaluationsQuery,
   ModerationRequest,
+  ReportRequest,
+  CaseQuery,
+  CaseDetailQuery,
+  DecisionRequest,
   ProposeRelationRequest,
   RecordOutcomeRequest,
   SourceInput,
@@ -14,7 +18,8 @@ import {
 } from "@ideaproxima/contracts";
 import * as graph from "../../modules/graph/service";
 import * as knowledge from "../../modules/knowledge/service";
-import { moderate } from "../../modules/moderation/service";
+import { moderate, decideCase } from "../../modules/moderation/service";
+import { fileReport, getCase, listCases, assignCase } from "../../modules/moderation/cases";
 import * as practice from "../../modules/practice/service";
 import * as signals from "../../modules/signals/service";
 import type { AppEnv } from "../env";
@@ -107,6 +112,20 @@ export const resourceRoutes = new Hono<AppEnv>()
   )
 
   // ---- moderation (the log is public: GET /v1/activity?action=moderation.)
+  .post("/reports", async (c) => c.json(await fileReport(c.get("ctx"), await jsonBody(c, ReportRequest))))
+  .get("/moderation/cases", async (c) => c.json(await listCases(c.get("ctx"), queryOf(c, CaseQuery))))
+  .get("/moderation/cases/:case", async (c) =>
+    c.json(await getCase(c.get("ctx"), uuidParam(c, "case"), queryOf(c, CaseDetailQuery))),
+  )
+  .post("/moderation/cases/:case/claim", async (c) =>
+    c.json(await assignCase(c.get("ctx"), uuidParam(c, "case"), true)),
+  )
+  .post("/moderation/cases/:case/release", async (c) =>
+    c.json(await assignCase(c.get("ctx"), uuidParam(c, "case"), false)),
+  )
+  .post("/moderation/cases/:case/decision", async (c) =>
+    c.json(await decideCase(c.get("ctx"), uuidParam(c, "case"), await jsonBody(c, DecisionRequest))),
+  )
   .post("/moderation", async (c) =>
     c.json(await moderate(c.get("ctx"), await jsonBody(c, ModerationRequest))),
   );

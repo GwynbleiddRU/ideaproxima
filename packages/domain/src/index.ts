@@ -12,6 +12,7 @@ export * from "./rules/content";
 export * from "./rules/lifecycle";
 export * from "./rules/relations";
 export * from "./rules/signals";
+export * from "./rules/moderation";
 export * from "./rules/permissions";
 export * from "./rules/rate-limits";
 

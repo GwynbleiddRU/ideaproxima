@@ -83,7 +83,7 @@ by most of them.
 ## Where the platform stands
 
 The foundation is unusually strong for its size: append-only facts enforced by database triggers, an executable
-contract (81 endpoints, every response checked against its schema, every endpoint exercised), one permission
+contract (87 endpoints, every response checked against its schema, every endpoint exercised), one permission
 policy, correct concurrency proven on real PostgreSQL, and a stateless process. None of that needs rework.
 
 What is missing is everything around it. The [audit](api-audit.md) records 58 findings (53 from the API audit,
@@ -93,7 +93,7 @@ What is missing is everything around it. The [audit](api-audit.md) records 58 fi
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Abuse protection | Trusted network ceiling before session lookup, shared endpoint budgets by trust tier, per-email login and recovery throttling, and adaptive registration proof of work. |
 | Accounts         | E-mail verification, password recovery and confirmed address changes. Both registration modes are available. Staff second factors are scheduled for step 27.            |
-| Moderation       | Whole-subject hides, field redaction and visibility-aware activity labels. Reports, decisions and appeals are scheduled for steps 19–21.                                |
+| Moderation       | Private reports, prioritised cases, assignment leases, reversible visibility and public named decisions. Notices and appeals follow in step 20.                         |
 | Languages        | Localised API and interface, recorded content languages and Unicode idea URLs. Extension-free multilingual search covers five subject kinds.                            |
 | Scale            | Metrics refresh synchronously by default, with coalesced async refresh available. Lists and offset pagination await plan 09.                                            |
 | Operations       | Logs, private metrics, probes, drain, DB deadlines and a worker running maintenance schedules. Releases and restore drills are pending.                                 |
@@ -188,7 +188,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 16   | 07   | A     | Every text can be hidden; one visibility writer; text-free activity payloads                               | —                     | Done 2026-11-28 |
 | 17   | 06   | B     | The multilingual search index                                                                              | —                     | Done 2026-11-29 |
 | 18   | 06   | C     | Fair minimum lengths, database locale check, language display and filter in the web app                    | Decision 11; mock-ups | Done 2026-12-02 |
-| 19   | 07   | B     | Content policy draft, reports, cases, the queue API, decisions                                             | Decisions 4, 10       | Not started     |
+| 19   | 07   | B     | Content policy draft, reports, cases, the queue API, decisions                                             | Decisions 4, 10       | Done 2026-12-03 |
 | 20   | 07   | C     | Notices, appeals, restrictions, bulk clean-up, statistics, external notices                                | —                     | Not started     |
 | 21   | 07   | D     | Web: report dialog, notices and appeals, the moderator queue                                               | Mock-ups              | Not started     |
 | 22   | 08   | A     | Model files, inference service, classifier, assessments, `shadow` mode                                     | Decision 18           | Not started     |
@@ -330,13 +330,13 @@ default.
 | 1   | Download the moderation models                                              | Done 2026-11-17 (sources above)                                              | —                |
 | 2   | The twelve languages, and which must be `released` at launch                | en, zh-Hans, es, ar, pt-BR, id, fr, ja, ru, de, hi, ko; all `beta`           | Step 6           |
 | 3   | Native reviewers for each language                                          | None yet: languages ship as `beta` until reviewed                            | Step 38          |
-| 4   | The content policy and its reason codes                                     | The draft in plan 07                                                         | Step 19          |
+| 4   | The content policy and its reason codes                                     | Plan 07 policy, twelve codes and severities approved 2026-12-03              | Step 19          |
 | 5   | Which reasons may hide content automatically                                | Sexual content, privacy, violent threats, spam from new accounts             | Step 47          |
 | 6   | Hold new accounts' content for the seconds an assessment takes              | Yes, once `enforce` is approved                                              | Step 47          |
 | 7   | Registration: immediate sign-in, or only after verifying the e-mail         | Immediate sign-in, confirmed by the owner on 2026-11-26                      | Step 13          |
 | 8   | Terms, privacy notice, and the licence for contributions (question 12)      | Undecided: the mechanism and skeletons are built, the texts are missing      | Launch; step 44  |
 | 9   | Code licence (question 25)                                                  | Undecided                                                                    | Publication      |
-| 10  | Whether moderators are named in the public moderation log                   | Named, as today                                                              | Step 19          |
+| 10  | Whether moderators are named in the public moderation log                   | Name the deciding moderator. Owner confirmed 2026-12-03                      | Step 19          |
 | 11  | Lenses default to the reader's languages or to all languages                | Reader's languages, one click to all. Owner confirmed 2026-11-29             | Step 18          |
 | 12  | Hosting, CDN and mail providers; recovery objectives; who is on call        | One machine with compose, managed PostgreSQL; 5 min / 4 h                    | Step 33          |
 | 13  | Sign-in providers beyond ORCID                                              | ORCID first; Google and GitHub optional                                      | Step 26          |

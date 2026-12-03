@@ -1,6 +1,7 @@
 import { check, pgTable, primaryKey, text, uuid } from "drizzle-orm/pg-core";
 import { createdAt, inList } from "./_columns";
 import { activities } from "./ledger";
+import { moderationDecisions } from "./moderation";
 
 export const contentVisibility = pgTable(
   "content_visibility",
@@ -9,7 +10,7 @@ export const contentVisibility = pgTable(
     subjectId: uuid("subject_id").notNull(),
     field: text("field").notNull().default(""),
     state: text("state").$type<"hidden" | "held" | "redacted">().notNull(),
-    decisionId: uuid("decision_id"),
+    decisionId: uuid("decision_id").references(() => moderationDecisions.id),
     since: createdAt("since"),
   },
   (t) => [

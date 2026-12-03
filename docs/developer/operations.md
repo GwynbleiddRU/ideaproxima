@@ -309,6 +309,16 @@ After inviting existing members to verify, operators can set `TRUST_REQUIRE_VERI
 
 The daily `trust.recompute` job rebuilds the established marker. The daily `security_events.purge` removes events at least 90 days old. Owner-facing reads enforce the same cutoff between purges. The API exposes security history only to its owner. Any operator investigation must have a documented reason.
 
+## Moderator handbook
+
+Open `GET /v1/moderation/cases` as a moderator. Start with critical cases (target four hours), then standard (48 hours) and low (seven days). Filter by severity, reason, target language, assignee or state. Unknown field languages use `und`. Report weight and waiting time affect the order.
+
+Read the subject, reports, author history and earlier decisions in case detail. For older entries, pass the last returned ID as `beforeReport` or `beforeDecision`. Claim the case for 30 minutes. Claim again to renew or release it when handing it over. Leave cases you reported or authored to another moderator.
+
+Apply the [content policy](../user/content-policy.md). Choose `no_action` with reason `none` for permitted or doubtful content. Hide a whole subject or redact a particular field for a policy violation. State the reason in public terms without quoting the harmful text, naming the reporter or including private evidence. The internal note is visible only to moderators. Restore and unredact decisions retain the earlier history.
+
+For confirmed child-safety material, hide it immediately. Limit handling of the material, keep personal details out of the public record and escalate to the operator for the applicable reporting procedure. For a legal notice, use the operator’s private contact channel and refer questions of validity or required erasure to the operator. The owner still needs to designate the erasure authority and jurisdiction-specific child-safety reporting procedure. Step 20 adds intake of external notices.
+
 ### Legally required erasure
 
 The archive is append-only by design: moderation _hides_ content, it never deletes it. When the law requires

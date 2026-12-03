@@ -1,3 +1,4 @@
+import { MODERATION_REASONS } from "@ideaproxima/domain";
 import { activities, activityNotes } from "../../db/schema";
 import type { Ctx } from "./context";
 
@@ -44,6 +45,7 @@ export const ACTIVITY_ACTIONS = [
   "moderation.restored",
   "moderation.redacted",
   "moderation.unredacted",
+  "moderation.no_action",
   "moderation.person_deactivated",
   "moderation.person_reactivated",
   /** Written only by the operator erasure procedure (docs/developer/operations.md), never by the API. */
@@ -90,6 +92,7 @@ export type SubjectKind =
   | "activity_note";
 
 export interface ActivityEntry {
+  id?: string;
   action: ActivityAction;
   subject: { kind: SubjectKind; id: string };
   ideaIds?: readonly string[];
@@ -129,14 +132,31 @@ const payloadKeys: Partial<Record<ActivityAction, readonly string[]>> = {
   "initiative.status_changed": ["from", "to", "on"],
   "outcome.recorded": ["initiativeId", "result", "hasLessons"],
   "comment.posted": ["kind", "parentId"],
-  "moderation.redacted": ["field"],
-  "moderation.unredacted": ["field"],
+  "moderation.hidden": ["decisionId", "reason", "automated"],
+  "moderation.restored": ["decisionId", "reason", "automated"],
+  "moderation.no_action": ["decisionId", "reason", "automated", "field"],
+  "moderation.redacted": ["decisionId", "reason", "automated", "field"],
+  "moderation.unredacted": ["decisionId", "reason", "automated", "field"],
 };
 
-export function activityPayload(action: string, stored: Record<string, unknown>) {
+export function activityPayload(action: string, stored: Record<string, unknown>, activityId?: string) {
   const result: Record<string, unknown> = {};
   for (const key of Object.hasOwn(payloadKeys, action) ? (payloadKeys[action as ActivityAction] ?? []) : []) {
     if (!Object.hasOwn(stored, key)) continue;
+    // Old entries had free-text reasons. New decisions share their UUID with the ledger entry.
+    if (
+      ["decisionId", "reason", "automated"].includes(key) &&
+      (!activityId || stored.decisionId !== activityId)
+    )
+      continue;
+    if (
+      key === "reason" &&
+      stored.reason !== null &&
+      stored.reason !== "none" &&
+      !MODERATION_REASONS.some((reason) => reason === stored.reason)
+    )
+      continue;
+    if (key === "automated" && typeof stored.automated !== "boolean") continue;
     if (key === "target") {
       const target = stored.target as { kind?: unknown; id?: unknown } | null;
       if (target?.id && target.kind) result.target = { id: target.id, kind: target.kind };
@@ -148,12 +168,13 @@ export function activityPayload(action: string, stored: Record<string, unknown>)
 /** Appends to the ledger. Must be called inside the same transaction as the fact it records. */
 export async function recordActivity(ctx: Ctx, entry: ActivityEntry): Promise<void> {
   const insert = ctx.db.insert(activities).values({
+    id: entry.id,
     actorId: ctx.actor?.id ?? null,
     action: entry.action,
     ideaIds: [...new Set(entry.ideaIds ?? [])],
     subjectKind: entry.subject.kind,
     subjectId: entry.subject.id,
-    payload: activityPayload(entry.action, entry.payload ?? {}),
+    payload: activityPayload(entry.action, entry.payload ?? {}, entry.id),
   });
   if (entry.note) {
     const [row] = await insert.returning({ id: activities.id });

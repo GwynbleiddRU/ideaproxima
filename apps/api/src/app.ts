@@ -116,6 +116,7 @@ export function createApp(deps: AppDeps) {
       actor: session?.actor ?? null,
       weights,
       metricsRefreshMode: config.jobs.metricsRefreshMode,
+      requireVerifiedEmail: config.rateLimits.requireVerifiedEmail,
       passwordBreachCheck: config.passwordBreachCheck,
       securityMetadata: () =>
         securityMetadata(c.req.header("user-agent"), clientAddress(c), config.rateLimits.keySecret),

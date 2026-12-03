@@ -11,12 +11,7 @@ type Subject = { kind: ModeratableKind; id: string; field?: string };
 type State = typeof contentVisibility.$inferSelect.state;
 
 /** The caller owns the transaction, including the ledger entry and any dependent projections. */
-export async function setVisibility(
-  tx: Ctx,
-  subject: Subject,
-  state: State | null,
-  decisionId: string | null,
-) {
+export async function setVisibility(tx: Ctx, subject: Subject, state: State | null, decisionId: string) {
   const { kind, id, field = "" } = subject;
   const group = surfaces[kind];
   const supported = field

@@ -4,7 +4,9 @@ import type { SearchResults } from "@ideaproxima/contracts";
 import { SEARCH_KINDS } from "@ideaproxima/domain";
 import { queryRows } from "../src/db/client";
 import { rebuildSearch, reconcileSearch } from "../src/modules/search/indexing";
+import { moderate } from "../src/modules/moderation/service";
 import { setVisibility } from "../src/modules/moderation/visibility";
+import { contentVisibility } from "../src/db/schema";
 import { inTransaction } from "../src/modules/shared/context";
 import { createHarness, type Harness } from "./harness";
 
@@ -153,14 +155,30 @@ it("rebuilds every subject after revisions, profile edits, holds, restoration an
       sql`select d.subject_kind, d.subject_id, d.language, d.visible,
     d.tsv::text, d.tsv_simple::text, d.sort_at::text, d.analyzer from search_documents d order by d.subject_kind,d.subject_id`,
     );
+  const mod = await h.user("search-reviewer", "moderator");
   const initial = await snapshot();
+  const reviewer = {
+    ...h.ctx,
+    actor: { id: mod.id, role: "moderator" as const, trust: "staff" as const, active: true },
+  };
+  const change = (ctx: typeof h.ctx, target: (typeof subjects)[number], action: "hide" | "restore") =>
+    moderate(ctx, { target, action, reason: "Index visibility fixture" });
   const hold = () =>
-    inTransaction(h.ctx, async (tx) => {
-      for (const s of subjects) await setVisibility(tx, s, s.kind === "person" ? "redacted" : "held", null);
+    inTransaction(reviewer, async (tx) => {
+      for (const s of subjects) {
+        await change(tx, s, "hide");
+        if (s.kind !== "person") {
+          const [row] = await tx.db
+            .select()
+            .from(contentVisibility)
+            .where(sql`${contentVisibility.subjectId} = ${s.id}`);
+          await setVisibility(tx, s, "held", row!.decisionId!);
+        }
+      }
     });
   await expect(
-    inTransaction(h.ctx, async (tx) => {
-      await setVisibility(tx, subjects[0], "held", null);
+    inTransaction(reviewer, async (tx) => {
+      await change(tx, subjects[0], "hide");
       throw new Error("roll back");
     }),
   ).rejects.toThrow("roll back");
@@ -183,8 +201,8 @@ it("rebuilds every subject after revisions, profile edits, holds, restoration an
   expect(await rebuildSearch(h.ctx, "missing")).toBe(1);
   expect(await snapshot()).toEqual(held);
   expect(await rebuildSearch(h.ctx, "missing")).toBe(0);
-  await inTransaction(h.ctx, async (tx) => {
-    for (const s of subjects) await setVisibility(tx, s, null, null);
+  await inTransaction(reviewer, async (tx) => {
+    for (const s of subjects) await change(tx, s, "restore");
   });
   expect(await snapshot()).toEqual(initial);
   await h.db.execute(
