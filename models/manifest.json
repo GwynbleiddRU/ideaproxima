@@ -1,0 +1,28 @@
+{
+  "models": [
+    {
+      "file": "Qwen3Guard-Gen-0.6B.Q8_0.gguf",
+      "source": "QuantFactory/Qwen3Guard-Gen-0.6B-GGUF",
+      "original": "Qwen3Guard-Gen-0.6B.Q8_0.gguf",
+      "bytes": 804753408,
+      "sha256": "a5108bc29824fbe805d4674cf8af438bb7221186c2fa940175a8dfdda4a8d2cc",
+      "conversionCommit": null,
+      "tokenizerConfig": "https://huggingface.co/Qwen/Qwen3Guard-Gen-0.6B/resolve/fada3b2f655b89601929198343c94cd2f64d93cc/tokenizer_config.json",
+      "templateKeyOffset": 5928993,
+      "templateBytes": 4058,
+      "templateSha256": "b4230b556815baa1982c0b1eacb181ce965483ee20b1f6e4d9f375294900e02b"
+    },
+    {
+      "file": "Qwen3Guard-Gen-4B.Q4_K_M.gguf",
+      "source": "burrowswang/Qwen3Guard-Gen-4B-Q4_K_M-GGUF",
+      "original": "qwen3guard-gen-4b-q4_k_m.gguf",
+      "bytes": 2716068512,
+      "sha256": "8e2075466e521717cef974503c44ffe5b6b90a5fb7b3120a1ea3bb6840baaeac",
+      "conversionCommit": null,
+      "tokenizerConfig": "https://huggingface.co/Qwen/Qwen3Guard-Gen-4B/resolve/6ec42827da0c1ff11e7a49dc269d2e810d27e108/tokenizer_config.json",
+      "templateKeyOffset": 5929046,
+      "templateBytes": 4058,
+      "templateSha256": "b4230b556815baa1982c0b1eacb181ce965483ee20b1f6e4d9f375294900e02b"
+    }
+  ]
+}

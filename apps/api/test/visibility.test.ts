@@ -3,7 +3,7 @@ import { and, eq, getTableName, sql } from "drizzle-orm";
 import { MODERATABLE_KINDS, type ModeratableKind } from "@ideaproxima/contracts";
 import { sqlState } from "../src/db/errors";
 import { queryRows } from "../src/db/client";
-import { activities, contentVisibility } from "../src/db/schema";
+import { activities, contentVisibility, jobs } from "../src/db/schema";
 import { loadSurface, surfaces } from "../src/modules/moderation/surfaces";
 import { moderate as moderateSubject } from "../src/modules/moderation/service";
 import { inTransaction } from "../src/modules/shared/context";
@@ -37,7 +37,7 @@ const moderate = (kind: ModeratableKind, id: string, field: string, action: "hid
     body: { target: { kind, id, ...(field ? { field } : {}) }, action, reason: "Visibility matrix review" },
   });
 beforeAll(async () => {
-  h = await createHarness();
+  h = await createHarness({ MODERATION_AI_MODE: "shadow", JOBS_MODE: "worker" });
   author = await h.user("visibility-author");
   moderator = await h.user("visibility-mod", "moderator");
   const write = async (method: string, path: string, body: unknown) => {
@@ -243,6 +243,24 @@ beforeAll(async () => {
 });
 afterAll(() => h.close());
 
+it("enqueues exactly one text-free pending job for every registered field through its HTTP write path", async () => {
+  const pending = await h.db
+    .select({ payload: jobs.payload })
+    .from(jobs)
+    .where(eq(jobs.kind, "moderation.assess"));
+  for (const kind of MODERATABLE_KINDS) {
+    const { id } = examples[kind];
+    const expected = Object.keys({ ...surfaces[kind].whole, ...surfaces[kind].fields })
+      .sort()
+      .map((field) => ({ kind, id, field }));
+    const actual = pending
+      .map((j) => j.payload as { kind: string; id: string; field: string })
+      .filter((p) => p.kind === kind && p.id === id)
+      .sort((a, b) => a.field.localeCompare(b.field, "en"));
+    expect(actual, kind).toEqual(expected);
+  }
+});
+
 it.each(MODERATABLE_KINDS)(
   "protects every registered %s text across its public projections",
   async (kind) => {
@@ -267,6 +285,16 @@ it.each(MODERATABLE_KINDS)(
         state: field ? "redacted" : "hidden",
         decisionId: expect.any(String),
       });
+      const statementJobs = await h.db
+        .select({ id: jobs.id })
+        .from(jobs)
+        .where(
+          and(
+            eq(jobs.kind, "moderation.assess"),
+            eq(jobs.dedupeKey, "activity_note:" + visibility!.decisionId + ":note"),
+          ),
+        );
+      expect(statementJobs).toHaveLength(0);
       if (!field && surfaces[kind].whole) {
         const table = surfaces[kind].table;
         const [row] = await h.db.select({ at: table.hiddenAt }).from(table).where(eq(table.id, id));

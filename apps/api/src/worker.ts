@@ -3,6 +3,9 @@ import { uniformWeights } from "@ideaproxima/domain";
 import { loadConfig } from "./config";
 import { openDatabase } from "./db/client";
 import { startWorker } from "./modules/jobs/runner";
+import { jobRegistry } from "./modules/jobs/registry";
+import { assess, assessmentPayload } from "./modules/moderation/assess";
+import { Qwen3Guard } from "./modules/moderation/classifiers/qwen3guard";
 import { workerMail } from "./modules/mail/sender";
 import { createErrorReporter } from "./observability/errors";
 import { startMetricsServer } from "./observability/internal-server";
@@ -25,6 +28,12 @@ if (config.jobs.mode === "worker") {
       ...config.db,
       statementTimeoutMs: config.jobs.statementTimeoutMs,
     });
+    if (config.moderation.mode === "shadow") {
+      const models = [new Qwen3Guard("screen"), new Qwen3Guard("judge")];
+      jobRegistry.register("moderation.assess", assessmentPayload, (ctx, payload, job) =>
+        assess(ctx, payload, job, models),
+      );
+    }
     const worker = await startWorker(
       { db: database.db, actor: null, weights: uniformWeights, mail: workerMail(config) },
       config.jobs,

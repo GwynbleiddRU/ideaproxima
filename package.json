@@ -20,6 +20,7 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run docs:check && npm run test && npm run build",
     "test": "tsx scripts/run-tests.ts",
     "test:pg": "tsx scripts/run-tests.ts --postgres",
+    "models:verify": "node scripts/verify-models.mjs",
     "test:watch": "vitest",
     "test:e2e": "npm run build && playwright test -c audit/playwright.config.ts --project=e2e",
     "audit:screenshots": "npm run build && playwright test -c audit/playwright.config.ts --project=screenshots",

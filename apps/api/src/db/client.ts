@@ -17,6 +17,7 @@ export interface DatabaseHandle {
 }
 
 export interface DatabaseOptions {
+  moderationAiMode?: "off" | "shadow";
   maxConnections?: number;
   statementTimeoutMs?: number;
   lockTimeoutMs?: number;
@@ -41,6 +42,11 @@ export async function openDatabase(url: string, options: DatabaseOptions = {}): 
     idle_in_transaction_session_timeout: options.idleInTransactionTimeoutMs,
   }).filter((entry): entry is [string, number] => entry[1] !== undefined);
 
+  const settings = {
+    ...Object.fromEntries(timeouts),
+    "ideaproxima.moderation_ai_mode": options.moderationAiMode ?? "off",
+  };
+
   if (url.startsWith("pglite:")) {
     const { PGlite } = await import("@electric-sql/pglite");
     const { drizzle } = await import("drizzle-orm/pglite");
@@ -50,7 +56,7 @@ export async function openDatabase(url: string, options: DatabaseOptions = {}): 
     const client = location === "memory" ? new PGlite() : new PGlite(location);
     try {
       // set_config(..., false) is the parameterized form of session-level SET.
-      for (const [name, value] of timeouts) {
+      for (const [name, value] of Object.entries(settings)) {
         await client.query("select pg_catalog.set_config($1, $2, false)", [name, String(value)]);
       }
     } catch (error) {
@@ -75,7 +81,7 @@ export async function openDatabase(url: string, options: DatabaseOptions = {}): 
       ...(options.connectTimeoutMs === undefined
         ? {}
         : { connect_timeout: options.connectTimeoutMs / 1_000 }),
-      connection: Object.fromEntries(timeouts),
+      connection: settings,
       onnotice: () => {},
     });
     const db = drizzle(client, { schema });

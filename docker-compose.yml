@@ -33,7 +33,32 @@ x-local-rate-limit: &local-rate-limit
   SMTP_URL:
   MAIL_FROM:
 
+x-moderation-model: &moderation-model
+  profiles: ["ai"]
+  image: ghcr.io/ggml-org/llama.cpp@sha256:274fd90110965ee3c3bf519894745d139eb537c2ea045225c86a9fec8601a21c
+  networks: [inference]
+  volumes: ["./models:/models:ro"]
+  entrypoint:
+    - /bin/sh
+    - -ec
+    - |
+      cd /models
+      echo "$$1  $$2" | sha256sum -c -
+      cd /app
+      exec /app/llama-server -m "/models/$$2" -c 8192 -np 2 -t 8 --jinja --host 0.0.0.0 --port 8080 --metrics --no-webui --log-disable
+    - verify-and-serve
+
 services:
+  moderation-screen:
+    <<: *moderation-model
+    command:
+      ["a5108bc29824fbe805d4674cf8af438bb7221186c2fa940175a8dfdda4a8d2cc", "Qwen3Guard-Gen-0.6B.Q8_0.gguf"]
+
+  moderation-judge:
+    <<: *moderation-model
+    command:
+      ["8e2075466e521717cef974503c44ffe5b6b90a5fb7b3120a1ea3bb6840baaeac", "Qwen3Guard-Gen-4B.Q4_K_M.gguf"]
+
   postgres:
     image: postgres:17-alpine
     environment:
@@ -72,6 +97,7 @@ services:
       DATABASE_URL: postgres://ideaproxima:ideaproxima@postgres:5432/ideaproxima
       NODE_ENV: production
       JOBS_MODE: worker
+      MODERATION_AI_MODE: "${MODERATION_AI_MODE:-off}"
       METRICS_REFRESH_MODE: "${METRICS_REFRESH_MODE:-sync}"
       # Plain HTTP on localhost. Behind HTTPS in production, leave this unset (Secure cookies by default).
       COOKIE_SECURE: "false"
@@ -86,11 +112,13 @@ services:
 
   worker:
     <<: *app-image
+    networks: [default, inference]
     command: ["node", "apps/api/dist/worker.js"]
     environment:
       <<: *local-rate-limit
       DATABASE_URL: postgres://ideaproxima:ideaproxima@postgres:5432/ideaproxima
       JOBS_MODE: worker
+      MODERATION_AI_MODE: "${MODERATION_AI_MODE:-off}"
       INTERNAL_PORT: 9100
     depends_on:
       migrate:
@@ -112,6 +140,10 @@ services:
       migrate:
         condition: service_completed_successfully
     restart: "no"
+
+networks:
+  inference:
+    internal: true
 
 volumes:
   postgres-data:

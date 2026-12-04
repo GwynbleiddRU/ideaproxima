@@ -169,16 +169,25 @@ export const surfaces: Record<ModeratableKind, SurfaceGroup> = {
 };
 
 /** Notes without a recorded language use und. Each rating in a submission records the same rationale. */
-export async function loadSurface(db: Database, kind: ModeratableKind, id: string, field: string) {
+export async function loadSurface(
+  db: Database,
+  kind: ModeratableKind,
+  id: string,
+  field: string,
+  lock = false,
+) {
   const group = surfaces[kind];
   const column = Object.entries({ ...group.whole, ...group.fields }).find(([key]) => key === field)?.[1];
   if (!column) return null;
   const language = surfaceLanguage(group, field);
-  const [row] = await db
-    .select({ text: sql<string | null>`${column}::text`, language: sql<string>`${language ?? sql`'und'`}` })
+  const text =
+    kind === "idea" && field === "tags" ? sql`array_to_string(${column}, E'\\n')` : sql`${column}::text`;
+  const query = db
+    .select({ text: sql<string | null>`${text}`, language: sql<string>`${language ?? sql`'und'`}` })
     .from(group.table)
     .where(eq(group.id, id))
     .limit(1);
+  const [row] = await (lock ? query.for("share") : query);
   return row ?? null;
 }
 

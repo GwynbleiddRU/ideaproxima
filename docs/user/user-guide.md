@@ -402,6 +402,8 @@ a source, a counterargument) belongs in an argument, evidence or claim, where ot
 
 ## Roles, moderation and transparency
 
+When shadow screening is enabled, local software checks published text against the content policy. It records a private assessment. You can still read, report or appeal content through the usual moderation process, including while screening is unavailable.
+
 When signed in, choose **Report** beside the contribution. Select the affected field if appropriate, choose a policy reason and send an optional private note. The receipt confirms that a moderator can review the report. The contribution remains visible until a moderator acts. Moderators can see the reporter’s identity and note. The public log shows the deciding moderator and their explanation. [Content policy and reason codes](content-policy.md)
 
 Open **Moderation notices** from your account menu or account settings to see decisions about your contributions and the outcomes of your reports. You also receive an email in your saved interface language. If a decision affects your contribution or account, use **Appeal this decision** within six calendar months. Explain what you would like a different moderator to review. The original notice shows when the appeal is pending, upheld or overturned. If deactivation prevents sign-in, contact the operator with the decision ID.

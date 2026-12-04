@@ -76,6 +76,7 @@ Invalid settings stop startup with one error listing the affected variables. Boo
 | `SENTRY_DSN`                   | unset                                           | Optional HTTP(S) DSN for forwarding redacted unexpected errors and fatal process events.                                                                                         |
 | `WEB_ROOT`                     | `apps/web/dist`, when it has been built         | Directory of the built web app to serve at `/`. `off` serves the API only (`GET /` then redirects to the `/v1` index).                                                           |
 | `JOBS_MODE`                    | `inline`                                        | Execute jobs in the API (`inline`), a dedicated process (`worker`), or only through explicit drains (`off`).                                                                     |
+| `MODERATION_AI_MODE`           | `off`                                           | `shadow` enqueues private assessments and requires `JOBS_MODE=worker`.                                                                                                           |
 | `METRICS_REFRESH_MODE`         | `sync`                                          | Compute signals during the write, or set `async` to enqueue one pending refresh per affected idea.                                                                               |
 | `JOBS_CONCURRENCY`             | `4`                                             | Maximum active handlers per worker process.                                                                                                                                      |
 | `JOBS_QUEUES`                  | `default,mail`                                  | Comma-separated queue names with optional per-process caps, e.g. `default,moderation=2`.                                                                                         |
@@ -124,6 +125,12 @@ The private listener exports `jobs_enqueued_total{kind}`, `jobs_finished_total{k
 `job_duration_seconds{kind}` per process. Each scrape also reads `jobs_pending`, `jobs_failed` and
 `jobs_oldest_pending_seconds` by queue from the shared database. Use one instance or the maximum across
 instances for these gauges. Oldest pending age starts when the job becomes due.
+
+### Private shadow screening
+
+Verify the mounted files with `npm run models:verify`. Add `-- --upstream` to repeat the official chat-template comparison at the manifest revisions. For local shadow operation, set `MODERATION_AI_MODE=shadow` and run `docker compose --profile ai up --build -d`. The two servers verify each GGUF before loading it. Only the worker joins their private network. It requests both assessments with one moderation job running at a time by default. If setting `JOBS_QUEUES` explicitly, include `moderation=1` on the worker that should perform inference.
+
+Watch `moderation_assessments_total` by label, language and classifier, `moderation_inference_seconds`, and `jobs_oldest_pending_seconds{queue="moderation"}`. Other content languages share the `other` metric label. Facts retain the field’s recorded language. If a server stops, publication continues. Check its file hash, available memory and private health endpoint, restore the service and run `node apps/api/dist/jobs.js retry --kind moderation.assess` for exhausted jobs. Set the mode to `off` on both processes and recreate them to suspend screening. Pending jobs can resume when shadow is enabled again.
 
 ## Deploying with Docker
 

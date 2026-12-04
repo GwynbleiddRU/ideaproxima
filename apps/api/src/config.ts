@@ -78,6 +78,7 @@ const overrides = z.partialRecord(
 );
 
 const envSettings = z.object({
+  MODERATION_AI_MODE: z.enum(["off", "shadow"]).default("off"),
   NODE_ENV: z.enum(["development", "test", "production"]).optional(),
   APP_COMMIT: z
     .string()
@@ -192,6 +193,10 @@ function validSettings(...keys: (keyof typeof envSettings.shape)[]) {
 }
 
 const envSchema = envSettings
+  .refine((env) => env.MODERATION_AI_MODE !== "shadow" || env.JOBS_MODE === "worker", {
+    path: ["MODERATION_AI_MODE"],
+    error: "shadow requires a dedicated worker (JOBS_MODE=worker)",
+  })
   .refine((env) => env.NODE_ENV !== "production" || !!env.PUBLIC_BASE_URL, {
     path: ["PUBLIC_BASE_URL"],
     error: "required in production",
@@ -306,6 +311,11 @@ export function loadConfig(
     }
     policyRules.set(tier, resolved);
   }
+  const queues = values.JOBS_QUEUES.filter(
+    (queue) => queue.name !== "moderation" || values.MODERATION_AI_MODE === "shadow",
+  );
+  if (values.MODERATION_AI_MODE === "shadow" && env.JOBS_QUEUES === undefined)
+    queues.push({ name: "moderation", cap: 1 });
   const production = values.NODE_ENV === "production";
   const trustProxyHops = values.TRUST_PROXY_HOPS ?? Number(values.TRUST_PROXY);
   const clientIpHeader = values.CLIENT_IP_HEADER || undefined;
@@ -332,6 +342,7 @@ export function loadConfig(
     },
     db: {
       url: values.DATABASE_URL,
+      moderationAiMode: values.MODERATION_AI_MODE,
       maxConnections: values.DB_POOL_MAX,
       statementTimeoutMs: values.DB_STATEMENT_TIMEOUT_MS,
       lockTimeoutMs: values.DB_LOCK_TIMEOUT_MS,
@@ -361,7 +372,7 @@ export function loadConfig(
       mode: values.JOBS_MODE,
       metricsRefreshMode: values.METRICS_REFRESH_MODE,
       concurrency: values.JOBS_CONCURRENCY,
-      queues: values.JOBS_QUEUES,
+      queues,
       statementTimeoutMs: values.JOBS_STATEMENT_TIMEOUT_MS,
     },
     registrationMode: values.REGISTRATION_MODE,
@@ -374,7 +385,7 @@ export function loadConfig(
       baseUrl: values.PUBLIC_BASE_URL ?? "http://127.0.0.1:3000",
     },
     i18n: {},
-    moderation: {},
+    moderation: { mode: values.MODERATION_AI_MODE },
   } as const;
 }
 

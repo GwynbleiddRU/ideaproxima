@@ -476,6 +476,10 @@ one.
 - No repository layer: services use Drizzle directly. Complex reads are explicit SQL (`sql` + `queryRows`).
 - Comments explain _why_. The documents in `docs/agents/` record decisions; update them when you change one.
 
+### Register a new moderation surface
+
+Add the text column, subject identifier, author and field language to `modules/moderation/surfaces.ts`. Add a migration extending the table’s `assessment_write` trigger for inserts and edits. The job carries the registry field name. Extend the HTTP fixture in `visibility.test.ts` with a distinct marker and check that the write enqueues exactly one pending job for the field. Moderator statements of reasons are excluded.
+
 ## Troubleshooting
 
 | Symptom                                                  | Cause / fix                                                                                               |

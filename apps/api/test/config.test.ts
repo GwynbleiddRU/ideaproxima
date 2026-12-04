@@ -22,14 +22,26 @@ describe("runtime configuration", () => {
       },
       mail: {},
       i18n: {},
-      moderation: {},
+      moderation: { mode: "off" },
     });
-    expect(loadConfig({ JOBS_MODE: "worker", JOBS_QUEUES: "default,moderation=2" }).jobs.queues[1]).toEqual({
+    expect(loadConfig({ JOBS_QUEUES: "default,moderation=2" }).jobs.queues.map((q) => q.name)).toEqual([
+      "default",
+    ]);
+    expect(
+      loadConfig({ MODERATION_AI_MODE: "shadow", JOBS_MODE: "worker", JOBS_QUEUES: "default,moderation=2" })
+        .jobs.queues[1],
+    ).toEqual({
       name: "moderation",
       cap: 2,
     });
     expect(() => loadConfig({ JOBS_QUEUES: "default,default=2" })).toThrow(/JOBS_QUEUES/);
     expect(() => loadConfig({ METRICS_REFRESH_MODE: "later" })).toThrow(/METRICS_REFRESH_MODE/);
+    expect(() => loadConfig({ MODERATION_AI_MODE: "shadow" })).toThrow(/dedicated worker/);
+    expect(() => loadConfig({ MODERATION_AI_MODE: "flag" })).toThrow(/MODERATION_AI_MODE/);
+    expect(loadConfig({ MODERATION_AI_MODE: "shadow", JOBS_MODE: "worker" }).jobs.queues).toContainEqual({
+      name: "moderation",
+      cap: 1,
+    });
 
     const config = loadConfig({
       NODE_ENV: "test",

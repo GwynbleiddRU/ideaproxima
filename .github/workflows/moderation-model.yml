@@ -1,0 +1,27 @@
+name: Real moderation screen
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Mount the verified local screen
+        run: |
+          file=Qwen3Guard-Gen-0.6B.Q8_0.gguf
+          curl --retry 3 -fL "https://huggingface.co/QuantFactory/Qwen3Guard-Gen-0.6B-GGUF/resolve/main/$file" -o "models/$file"
+          docker compose --profile ai run -d --name ci-screen moderation-screen
+          docker exec ci-screen curl --retry 45 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:8080/health
+      - name: Exercise the client inside the private network
+        run: |
+          npx esbuild apps/api/scripts/check-moderation-model.ts --bundle --platform=node --format=esm --outfile="$RUNNER_TEMP/check-model.mjs"
+          docker run --rm --network container:ci-screen -v "$RUNNER_TEMP/check-model.mjs:/check-model.mjs:ro" node:22-alpine node /check-model.mjs screen 8080
+      - if: always()
+        run: docker rm -f ci-screen

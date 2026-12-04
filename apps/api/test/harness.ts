@@ -85,9 +85,6 @@ export function assertContract(method: string, fullPath: string, status: number,
 }
 
 export async function createHarness(overrides: NodeJS.ProcessEnv = {}): Promise<Harness> {
-  const testDb = await openTestDatabase();
-  const database = testDb.handle;
-  await ensureBaseTopics(database.db);
   const config = loadConfig({
     NODE_ENV: "test",
     JOBS_MODE: "off",
@@ -97,6 +94,9 @@ export async function createHarness(overrides: NodeJS.ProcessEnv = {}): Promise<
     RATE_LIMITS: "off",
     ...overrides,
   });
+  const testDb = await openTestDatabase({ moderationAiMode: config.moderation.mode });
+  const database = testDb.handle;
+  await ensureBaseTopics(database.db);
   const app = createApp({ db: database.db, config });
 
   const call: Harness["call"] = async (method, path, opts = {}) => {

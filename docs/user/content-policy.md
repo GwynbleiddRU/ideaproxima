@@ -23,4 +23,6 @@ A signed-in member can privately report a whole contribution or a specific field
 
 An affected author may appeal once within six months. The original reviewer and people who reported the case cannot decide that appeal. The public log records its resolution. The appeal statement, external notice reference and reporter identities stay private. [How to receive a notice and appeal](user-guide.md#roles-moderation-and-transparency)
 
+When shadow screening is enabled, our own servers check contributions for possible content-policy issues after publication. We keep the model’s label and a fingerprint of the text in a private record. The contribution stays visible and reviewers continue to decide reports and appeals.
+
 Reports and moderation decisions do not change an evaluation, a quality score or a contributor’s intellectual reputation.

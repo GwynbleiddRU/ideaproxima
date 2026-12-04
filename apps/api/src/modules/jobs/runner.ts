@@ -84,7 +84,7 @@ export async function startWorker(
       }
       worked += claimed.length;
     }
-    first = (first + 1) % config.queues.length;
+    if (config.queues.length) first = (first + 1) % config.queues.length;
     return worked;
   }
 

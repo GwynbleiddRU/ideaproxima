@@ -89,15 +89,15 @@ policy, correct concurrency proven on real PostgreSQL, and a stateless process. 
 What is missing is everything around it. The [audit](api-audit.md) records 58 findings (53 from the API audit,
 5 from the 2026-11-18 review of the web delivery), 20 of which block a public launch:
 
-| Area             | State today                                                                                                                                                                          |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Abuse protection | Trusted network ceiling before session lookup, shared endpoint budgets by trust tier, per-email login and recovery throttling, and adaptive registration proof of work.              |
-| Accounts         | E-mail verification, password recovery and confirmed address changes. Both registration modes are available. Staff second factors are scheduled for step 27.                         |
-| Moderation       | Members can report content and appeal from their notices. Moderators have a language-filtered queue, named decisions and reversible account and bulk actions. Statistics are public. |
-| Languages        | Localised API and interface, recorded content languages and Unicode idea URLs. Extension-free multilingual search covers five subject kinds.                                         |
-| Scale            | Metrics refresh synchronously by default, with coalesced async refresh available. Lists and offset pagination await plan 09.                                                         |
-| Operations       | Logs, private metrics, probes, drain, DB deadlines and a worker running maintenance schedules. Releases and restore drills are pending.                                              |
-| Public web       | Every page is the same shell with status 200; no link previews; no policy pages; browser errors unseen; Chrome-only tests                                                            |
+| Area             | State today                                                                                                                                                             |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Abuse protection | Trusted network ceiling before session lookup, shared endpoint budgets by trust tier, per-email login and recovery throttling, and adaptive registration proof of work. |
+| Accounts         | E-mail verification, password recovery and confirmed address changes. Both registration modes are available. Staff second factors are scheduled for step 27.            |
+| Moderation       | Private reports, appeals, named reviewer decisions and reversible actions are live in the code. Optional worker-only shadow screening records private assessments.      |
+| Languages        | Localised API and interface, recorded content languages and Unicode idea URLs. Extension-free multilingual search covers five subject kinds.                            |
+| Scale            | Metrics refresh synchronously by default, with coalesced async refresh available. Lists and offset pagination await plan 09.                                            |
+| Operations       | Logs, private metrics, probes, drain, DB deadlines and a worker running maintenance schedules. Releases and restore drills are pending.                                 |
+| Public web       | Every page is the same shell with status 200; no link previews; no policy pages; browser errors unseen; Chrome-only tests                                               |
 
 ## Target state
 
@@ -191,7 +191,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 19   | 07   | B     | Content policy draft, reports, cases, the queue API, decisions                                             | Decisions 4, 10       | Done 2026-12-03 |
 | 20   | 07   | C     | Notices, appeals, restrictions, bulk clean-up, statistics, external notices                                | —                     | Done 2026-12-03 |
 | 21   | 07   | D     | Web: report dialog, notices and appeals, the moderator queue                                               | Mock-ups approved     | Done 2026-12-04 |
-| 22   | 08   | A     | Model files, inference service, classifier, assessments, `shadow` mode                                     | Decision 18           | Not started     |
+| 22   | 08   | A     | Model files, inference service, classifier, assessments, `shadow` mode                                     | Decision 18           | Awaiting owner  |
 | 23   | 08   | B     | Golden set in twelve languages, evaluation runner, rules classifier, decision policy                       | —                     | Not started     |
 | 24   | 08   | C     | `flag` mode, the assessment panel, model comparison on the golden set, runbook, alert definitions          | —                     | Not started     |
 | 25   | 08   | D     | `enforce` mode built and tested, switched off                                                              | —                     | Not started     |
@@ -344,6 +344,6 @@ default.
 | 15  | Minimum age for an account                                                  | 16 years, confirmed by the owner on 2026-11-26                               | Step 14          |
 | 16  | The operator's contact details for users, legal notices and the authorities | Placeholders in the contact page; launch is blocked until filled             | Launch           |
 | 17  | AI moderation at launch                                                     | `flag` in languages that pass the golden-set flag gate, `shadow` in the rest | Step 41; step 47 |
-| 18  | Production model files                                                      | The downloaded conversions, pinned by hash after the template check          | Step 22          |
+| 18  | Production model files                                                      | Pending owner choice. Local hashes and official chat templates verified.     | Step 22          |
 | 19  | Site description and preview image for link previews                        | A one-line description and a plain branded image, previewed first            | Step 31          |
 | 20  | API keys: self-service or granted on request                                | Self-service for verified accounts                                           | Step 43          |

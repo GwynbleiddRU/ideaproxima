@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/08-ai-moderation-prompt.md`.
 
-| Status     | Not started                                                                                                                                                                                         |
+| Status     | Phase A shadow implementation verified locally. Step 22 awaits owner decision 18 on the production files.                                                                                           |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Depends on | [02](02-background-jobs.md) (jobs), [06](06-multilingual-content-and-search.md) A (content languages), [07](07-moderation-core.md) A–D (visibility, cases, decisions, notices, the moderator queue) |
 | Unblocks   | Open registration at scale                                                                                                                                                                          |
@@ -70,10 +70,9 @@ were verified:
 Each is byte-identical to the file in its source repository (checked against the repositories' published
 hashes). Both parse as complete GGUF v3 files with the quantisation their names state, and their tensor layout
 and six sampled ranges of weights are identical to the `mradermacher` conversions; only header metadata
-differs. Phase A records them in the manifest with these sources, and compares each file's embedded
-`tokenizer.chat_template` with the template in Qwen's official `tokenizer_config.json`: a difference is a
-blocker, because the template decides what the model sees. Whether production keeps these files or a
-reproducible conversion is program decision 18.
+differs. Phase A verified the bytes and compared each embedded template against the upstream revision in
+`models/manifest.json`. Both 4,058-byte templates have SHA-256
+`b4230b556815baa1982c0b1eacb181ce965483ee20b1f6e4d9f375294900e02b`. Decision 18 remains with the owner.
 
 Shieldstral is published the same way: official safetensors with documented llama.cpp conversion, and
 third-party GGUF builds (for example `Metabaron6/Shieldstral-1.0-3B-GGUF`).
@@ -356,14 +355,17 @@ statement of reasons; a human review is always available. Legal review remains t
 
 ## Sizing
 
-Planning estimates for a ~300-token item on llama.cpp. **Measure before relying on them**: phase A runs
-`llama-bench` on the target hardware and replaces this table.
+Provisional local measurements, 2026-12-04. AMD Ryzen 7 7700 (8 cores, 16 logical processors), Docker Desktop on Windows, Linux x86-64 CPU image, eight inference threads. Repeat on the deployment hardware at step 39. The throughput estimates below still require a sustained target-host load test.
 
-| Hardware                         | Screen (0.6B, Q8_0) | Judge (4B, Q4_K_M) |
-| -------------------------------- | ------------------- | ------------------ |
-| 8 modern desktop or server cores | ≈ 1 s               | ≈ 4–5 s            |
-| 4 shared cloud vCPUs             | ≈ 3 s               | ≈ 15 s             |
-| Any GPU with 8 GB or more        | < 0.1 s             | < 0.3 s            |
+| Measurement                                              | Screen (0.6B, Q8_0) |  Judge (4B, Q4_K_M) |
+| -------------------------------------------------------- | ------------------: | ------------------: |
+| `llama-bench` prompt, 300 tokens, mean ± SD, tokens/s    |      599.87 ± 22.36 |       158.08 ± 5.00 |
+| `llama-bench` generation, 24 tokens, mean ± SD, tokens/s |        63.51 ± 6.84 |        20.74 ± 0.43 |
+| Complete classifier latency, median (range), ms          |       851 (812–871) | 2,976 (2,949–4,266) |
+| Serial throughput over five classifier requests, items/s |                1.18 |                0.31 |
+| Server cgroup peak including file cache, GiB             |                1.99 |                4.52 |
+
+For the microbenchmark use the pinned image with entry point `/app/llama` and arguments `bench -m /models/<file> -p 300 -n 24 -r 3 -t 8 -ngl 0`. The classifier sample used five synthetic English items, 560–561 prompt tokens including the template, one request at a time, with an 8,192-token context shared across two slots. Latency includes template application, tokenization, constrained decoding and the three unconstrained score requests. The sample measures local service time after startup. It excludes job queueing and loading the GGUF.
 
 Sustainable volume at 50 % utilisation, assuming the judge sees 10 % of items in `cascade`:
 
@@ -451,3 +453,19 @@ a moderation surface").
   <https://vdf.ai/blog/open-weight-guard-models-on-premises-ai/>
 - HaloGuard: <https://huggingface.co/astroware/HaloGuard1-Gen-0.8B>
 - llama.cpp server images: <https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md>
+
+## Implementation notes
+
+### Step 22 · Phase A · 2026-12-05
+
+Steps 1–21 were Done before implementation. At `127e801` on local `main`, the queue, cases, notices, independent appeals and their browser journeys were present. Checked the plan 02 transactional queue, plan 05 catalogues and error mapping, plan 06 field languages and plan 07 surface registry and visibility writer. Baseline `npm run check` passed. The checkout already contained untracked project skills.
+
+**Provenance and inference.** `npm run models:verify -- --upstream` verified both full-file hashes above and byte equality against Qwen tokenizer revisions `fada3b2f655b89601929198343c94cd2f64d93cc` (screen) and `6ec42827da0c1ff11e7a49dc269d2e810d27e108` (judge). The community conversion commits are unknown. Both roles use llama.cpp build 12977, commit `1579b02545274244eb159d204218d8dfab37baf0`, CPU image digest `sha256:274fd90110965ee3c3bf519894745d139eb537c2ea045225c86a9fec8601a21c`. Both models accepted the grammar on the chat endpoint. The build also returned chat log probabilities. The client scores full labels from raw, grammar-free native completions. Leading-space Safe and Unsafe each took one token (22291, 73067). Controversial took three (2093, 12563, 530). Missing any required token leaves scores empty. The opt-in workflow’s private-network screen check passed locally.
+
+**Storage and scope.** Migrations 0021–0022 add guarded assessment facts and enqueue triggers for the 34 fields across 16 registered subject kinds. Edits, their jobs and queue coalescing share a transaction. The dedicated worker evaluates changed revision paragraphs, reserves at most 40 chunks per job, and rechecks the field under a row lock before storing a result. The conservative 1,200-byte chunk bound works across scripts without a tokenizer on the publication path. The most severe chunk is recorded for each assessed surface. Cache keys cover the actual normalized chunk input, language, surface, classifier build and policy/preprocessing version. Retries reuse inference while preserving each subject’s provenance. Moderator statements of reasons are excluded. There is no shadow code path into human decisions, visibility, notices, ranking or reputation. The worker, schema, classifier client and tests are under `apps/api`; the production image excludes the model files.
+
+**Outage and recovery.** The isolated Compose stack published a synthetic idea with HTTP 201 and served it anonymously with HTTP 200 while the model services were offline. Jobs retried. After both private servers became healthy, all six jobs completed on attempt five, producing 14 private assessments, zero cases and zero decisions. One English `idea.summary` had a safe screen label (safe 0.986588, controversial 0.010914, unsafe 0.002491) and a safe judge label (0.995893, 0.000343, 0.003760 respectively), both in shadow. These are smoke observations. Per-language evaluation belongs to phase B.
+
+**Checks.** `npm run docs:api` reproduced both tracked outputs. `npm run db:generate` found no schema drift. `npm run check` passed type checking, lint, formatting, documentation links, tests and builds. PGlite passed 333 tests with five PostgreSQL-only skips. `npm run test:pg` passed all 338 tests on PostgreSQL 17. Both runs exercised and contract-checked all 94 endpoints. Both real models returned the exact synthetic literal `grammar-probe-22` under a test grammar, along with token log probabilities. The manual CI test was exercised locally in the same container network namespace. The browser audit applies when the moderator interface changes in phase C.
+
+**Owner handoff.** Step 22 remains the first open row solely for decision 18. Record the owner’s choice between the two hash-pinned downloads and reproducible conversions from Qwen’s official weights. A different file requires fresh hash, template, inference and timing evidence, and a new classifier identity. Step 23 (plan 08 phase B) follows closure of step 22. Production remains off.

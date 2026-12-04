@@ -346,6 +346,12 @@ PostgreSQL's built-in configurations stem text in nine product languages. ICU su
 
 An accepted idea revision, a searchable contribution and a visibility change update the index in the same transaction as the facts. A per-subject lock serializes these writers with rebuilds. People have a moderator name vector and a public vector that omits a redacted display name. Both retain the handle. Deactivated accounts are excluded for every reader. Source titles and profile names have no recorded language and use `und`. Search ranks matches within each kind and breaks ties by subject creation time and ID. Idea lenses retain their own ordering when filtered by text.
 
+### ADR-27 Shadow moderation records private classifier observations
+
+In shadow mode a database trigger enqueues a subject and field in the transaction that changes the text. A dedicated worker reads the field, calls both private inference services and checks the current field under a row lock before appending an assessment. A failed request retries through the job queue. The API can publish while either model is offline.
+
+The append-only fact identifies the classifier, policy, language, content hash and most severe chunk. Only interchangeable text inference is reusable. Human moderation, public visibility, evaluations, reputation and quality metrics have independent writers. A later policy that acts must check the current revision, author context and human decisions under lock and pass its language-specific gate.
+
 ## How to extend safely
 
 - **New vocabulary value** (stage, relation type, stance kind, …): add it in `packages/domain/src/vocabulary/*`,
