@@ -228,6 +228,37 @@ const accountRoute = createRoute({
   ),
 });
 
+const inboxRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "account/moderation",
+  beforeLoad: requireSession,
+  component: lazyRouteComponent(
+    () => withExtendedEnglish(import("@/pages/moderation/NoticesPage")),
+    "NoticesPage",
+  ),
+});
+
+async function requireModerator(args: { context: RouterContext; location: { href: string } }) {
+  await requireSession(args);
+  const role = args.context.queryClient.getQueryData(meQuery.queryKey)?.person.role;
+  if (role !== "admin" && role !== "moderator") throw notFound();
+}
+const queueRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "moderation/cases",
+  beforeLoad: requireModerator,
+  component: lazyRouteComponent(
+    () => withExtendedEnglish(import("@/pages/moderation/QueuePage")),
+    "QueuePage",
+  ),
+});
+const caseRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "moderation/cases/$caseId",
+  beforeLoad: requireModerator,
+  component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/moderation/CasePage")), "CasePage"),
+});
+
 const searchRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "search",
@@ -326,6 +357,9 @@ const routeTree = rootRoute.addChildren([
   sourceRoute,
   personRoute,
   accountRoute,
+  inboxRoute,
+  queueRoute,
+  caseRoute,
   searchRoute,
   activityRoute,
   aboutRoute,

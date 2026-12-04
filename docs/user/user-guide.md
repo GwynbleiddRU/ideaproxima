@@ -402,9 +402,9 @@ a source, a counterargument) belongs in an argument, evidence or claim, where ot
 
 ## Roles, moderation and transparency
 
-Signed-in members can send `POST /v1/reports` with the target kind and ID, a policy reason and an optional private note. Include the field name to report part of a contribution. Repeating a report returns its original receipt. The public log shows the deciding moderator and their explanation. The reporter’s identity and note stay in the moderator queue. [Content policy and reason codes](content-policy.md)
+When signed in, choose **Report** beside the contribution. Select the affected field if appropriate, choose a policy reason and send an optional private note. The receipt confirms that a moderator can review the report. The contribution remains visible until a moderator acts. Moderators can see the reporter’s identity and note. The public log shows the deciding moderator and their explanation. [Content policy and reason codes](content-policy.md)
 
-The moderation inbox at `GET /v1/me/moderation` lists decisions about your content and account, and the outcomes of your reports. You also receive an email in your saved interface language. If a decision affects you, submit your explanation to `POST /v1/moderation/decisions/:decision/appeal` within six calendar months. A different moderator reviews it. If deactivation prevents sign-in, contact the operator with the decision ID.
+Open **Moderation notices** from your account menu or account settings to see decisions about your contributions and the outcomes of your reports. You also receive an email in your saved interface language. If a decision affects your contribution or account, use **Appeal this decision** within six calendar months. Explain what you would like a different moderator to review. The original notice shows when the appeal is pending, upheld or overturned. If deactivation prevents sign-in, contact the operator with the decision ID.
 
 A restriction reduces the account’s posting budget until its expiry. Deactivation ends existing sessions, substitutes the handle for the public display name and redacts the bio and affiliation by default. Reactivation allows sign-in again. A moderator can restore each profile field separately.
 

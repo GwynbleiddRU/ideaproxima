@@ -1,3 +1,4 @@
+import { ReportButton } from "@/components/ReportButton";
 import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
 import { LocalizedText, useMessage } from "@/locales/react";
@@ -174,6 +175,7 @@ function RelationRow({ relation, idea }: { relation: IdeaRelationView; idea: Ide
           <RatingMeter dimension="validity" summary={relation.derived.validity} size="sm" />
         </div>
         <div className={styles.actions}>
+          {relation.rationale && <ReportButton kind="relation" id={relation.id} field="rationale" />}
           <Button variant="quiet" size="sm" onClick={() => gate(() => setAssessing(true))}>
             {t("idea.connections.accurate")}
           </Button>

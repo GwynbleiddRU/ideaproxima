@@ -93,7 +93,7 @@ What is missing is everything around it. The [audit](api-audit.md) records 58 fi
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Abuse protection | Trusted network ceiling before session lookup, shared endpoint budgets by trust tier, per-email login and recovery throttling, and adaptive registration proof of work.              |
 | Accounts         | E-mail verification, password recovery and confirmed address changes. Both registration modes are available. Staff second factors are scheduled for step 27.                         |
-| Moderation       | Private reports, language-filtered review, named decisions, notices, independent appeals, reversible account and bulk actions, and public statistics. Step 21 adds the web journeys. |
+| Moderation       | Members can report content and appeal from their notices. Moderators have a language-filtered queue, named decisions and reversible account and bulk actions. Statistics are public. |
 | Languages        | Localised API and interface, recorded content languages and Unicode idea URLs. Extension-free multilingual search covers five subject kinds.                                         |
 | Scale            | Metrics refresh synchronously by default, with coalesced async refresh available. Lists and offset pagination await plan 09.                                                         |
 | Operations       | Logs, private metrics, probes, drain, DB deadlines and a worker running maintenance schedules. Releases and restore drills are pending.                                              |
@@ -190,7 +190,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 18   | 06   | C     | Fair minimum lengths, database locale check, language display and filter in the web app                    | Decision 11; mock-ups | Done 2026-12-02 |
 | 19   | 07   | B     | Content policy draft, reports, cases, the queue API, decisions                                             | Decisions 4, 10       | Done 2026-12-03 |
 | 20   | 07   | C     | Notices, appeals, restrictions, bulk clean-up, statistics, external notices                                | —                     | Done 2026-12-03 |
-| 21   | 07   | D     | Web: report dialog, notices and appeals, the moderator queue                                               | Mock-ups              | Awaiting owner  |
+| 21   | 07   | D     | Web: report dialog, notices and appeals, the moderator queue                                               | Mock-ups approved     | Done 2026-12-04 |
 | 22   | 08   | A     | Model files, inference service, classifier, assessments, `shadow` mode                                     | Decision 18           | Not started     |
 | 23   | 08   | B     | Golden set in twelve languages, evaluation runner, rules classifier, decision policy                       | —                     | Not started     |
 | 24   | 08   | C     | `flag` mode, the assessment panel, model comparison on the golden set, runbook, alert definitions          | —                     | Not started     |

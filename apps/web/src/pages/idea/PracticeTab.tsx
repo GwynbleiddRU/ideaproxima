@@ -1,3 +1,4 @@
+import { ReportButton } from "@/components/ReportButton";
 import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
 import { LocalizedText, useMessage } from "@/locales/react";
@@ -101,9 +102,12 @@ function People({ idea }: { idea: IdeaDetail }) {
                         {vocabularyField("capacities", i.capacity, "label", CAPACITY_INFO[i.capacity].label)}
                       </Badge>
                       {i.note && (
-                        <p lang="und" dir="auto" className={styles.note}>
-                          {i.note}
-                        </p>
+                        <>
+                          <p lang="und" dir="auto" className={styles.note}>
+                            {i.note}
+                          </p>
+                          <ReportButton kind="involvement" id={i.id} field="note" />
+                        </>
                       )}
                     </li>
                   ))}
@@ -228,6 +232,7 @@ function InitiativeCard({ initiative, idea }: { initiative: InitiativeDto; idea:
                   />
                 </span>
               </div>
+              <ReportButton kind="outcome" id={o.id} />
               <p {...contentAttrs(o.language)}>{o.summary}</p>
               {o.lessons && (
                 <p className={styles.lessons}>
@@ -263,7 +268,12 @@ function InitiativeCard({ initiative, idea }: { initiative: InitiativeDto; idea:
               </Button>
             </>
           )}
-          <ModerateButton kind="initiative" id={initiative.id} hidden={initiative.hidden} />
+          <ModerateButton
+            kind="initiative"
+            id={initiative.id}
+            hidden={initiative.hidden}
+            fields={["organization", "url"]}
+          />
         </div>
       </footer>
       <StatusDialog

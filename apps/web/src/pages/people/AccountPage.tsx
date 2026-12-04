@@ -57,6 +57,9 @@ export function AccountPage() {
       />
       <div className={styles.account}>
         <section className={styles.panel}>
+          <ButtonLink to="/account/moderation">{t("nav.moderationNotices")}</ButtonLink>
+        </section>
+        <section className={styles.panel}>
           <LanguageSwitcher settings />
         </section>
         <ReadingPreferences handle={me.handle} />
@@ -151,6 +154,7 @@ function ProfileForm({ me }: { me: PersonDto }) {
   const [displayName, setDisplayName] = useState(me.displayName);
   const [affiliation, setAffiliation] = useState(me.affiliation);
   const [bio, setBio] = useState(me.bio);
+  const [languages, setLanguages] = useState(me.languages.join(", "));
   const [capacities, setCapacities] = useState<Capacity[]>(me.capacities);
   const errors = isApiError(update.error) ? update.error.fieldErrors : {};
   const toggle = (c: Capacity) =>
@@ -161,6 +165,10 @@ function ProfileForm({ me }: { me: PersonDto }) {
       displayName: displayName.trim(),
       affiliation: affiliation.trim(),
       bio: bio.trim(),
+      languages: languages
+        .split(",")
+        .map((tag) => tag.trim())
+        .filter(Boolean),
       capacities,
     });
   };
@@ -206,6 +214,24 @@ function ProfileForm({ me }: { me: PersonDto }) {
               onChange={(e) => setBio(e.target.value)}
               maxLength={LIMITS.bio.max}
               rows={4}
+            />
+          )}
+        </Field>
+        <Field
+          label={t("review.publicLanguages")}
+          hint={t("review.languagesHint")}
+          error={
+            Object.entries(errors).find(
+              ([path]) => path === "languages" || path.startsWith("languages."),
+            )?.[1]
+          }
+        >
+          {(p) => (
+            <input
+              {...p}
+              className={control}
+              value={languages}
+              onChange={(event) => setLanguages(event.target.value)}
             />
           )}
         </Field>

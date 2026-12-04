@@ -141,7 +141,12 @@ export function EvidenceItem({ evidence, ideaSlug }: { evidence: EvidenceDto; id
               {t("common.withdraw")}
             </Button>
           )}
-          <ModerateButton kind="evidence" id={evidence.id} hidden={evidence.hidden} />
+          <ModerateButton
+            kind="evidence"
+            id={evidence.id}
+            hidden={evidence.hidden}
+            fields={["limitations", "locator", "withdrawnReason"]}
+          />
         </div>
       </footer>
       <EvaluateDialog

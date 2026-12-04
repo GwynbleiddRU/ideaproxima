@@ -1,3 +1,4 @@
+import { ReportButton } from "@/components/ReportButton";
 import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
 import { Link } from "@tanstack/react-router";
@@ -430,23 +431,34 @@ function Entry({
       <span className={cx(styles.icon, styles[tone])} aria-hidden>
         <Icon />
       </span>
-      <p className={cx(styles.what, !showActor && styles.capital)}>
-        {showActor ? (
-          <LocalizedText
-            id="activity.withActors"
-            components={{
-              0: (
-                <span>
-                  <Actors entries={group.entries} />
-                </span>
-              ),
-              1: <span>{description}</span>,
-            }}
-          />
-        ) : (
-          description
-        )}
-      </p>
+      <div className={styles.what}>
+        <p className={!showActor ? styles.capital : undefined}>
+          {showActor ? (
+            <LocalizedText
+              id="activity.withActors"
+              components={{
+                0: (
+                  <span>
+                    <Actors entries={group.entries} />
+                  </span>
+                ),
+                1: <span>{description}</span>,
+              }}
+            />
+          ) : (
+            description
+          )}
+        </p>
+        {first.note && <ReportButton kind="activity_note" id={first.id} field="note" />}
+        {group.entries
+          .filter((e) => e.subject.kind === "evaluation_submission" && e.subject.label && !e.subject.hidden)
+          .map((e) => (
+            <div key={e.id}>
+              <blockquote dir="auto">{e.subject.label}</blockquote>
+              <ReportButton kind="evaluation_submission" id={e.subject.id} field="rationale" />
+            </div>
+          ))}
+      </div>
       <time dateTime={when} title={formatDateTime(when)} className={styles.time}>
         {byDay && !isToday(when) ? clockTime(when) : shortAgo(when)}
       </time>

@@ -1,3 +1,4 @@
+import { ReportButton } from "@/components/ReportButton";
 import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
 import { LocalizedText, useMessage } from "@/locales/react";
@@ -77,9 +78,12 @@ export function HistoryTab() {
                     />
                   </p>
                   {t.rationale && (
-                    <p lang="und" dir="auto" className={tabs.muted}>
-                      {t.rationale}
-                    </p>
+                    <>
+                      <p lang="und" dir="auto" className={tabs.muted}>
+                        {t.rationale}
+                      </p>
+                      <ReportButton kind="stage_transition" id={t.id} field="rationale" />
+                    </>
                   )}
                   <MetaLine>
                     <span>
@@ -191,6 +195,7 @@ function RevisionRow({
         )}
       </MetaLine>
       <div className={styles.revisionActions}>
+        <ReportButton kind="revision" id={revision.id} fields={["changeNote", "decisionNote"]} />
         <Button variant="quiet" size="sm" onClick={onView}>
           {t("idea.history.view")}
         </Button>

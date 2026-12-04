@@ -1,0 +1,61 @@
+@use "mixins" as *;
+
+.sheet {
+  @include card;
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 2rem);
+  overflow-wrap: anywhere;
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  h2,
+  h3 {
+    margin: 0;
+  }
+  blockquote {
+    margin: 0;
+    border-inline-start: 3px solid var(--border-strong);
+    padding-inline-start: var(--space-4);
+    white-space: pre-wrap;
+  }
+  summary {
+    cursor: pointer;
+    color: var(--primary);
+  }
+}
+.stack {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 48rem;
+}
+.layout {
+  display: grid;
+  align-items: start;
+  gap: var(--space-5);
+  @include up(md) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+.filters,
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+.filters {
+  align-items: end;
+  > * {
+    min-width: 0;
+  }
+}
+.meta {
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}
+.row {
+  border-block-start: 1px solid var(--border);
+  padding-block-start: var(--space-4);
+  display: grid;
+  gap: var(--space-2);
+}

@@ -12,7 +12,7 @@ const compile = (entries: Record<string, string>) =>
   Object.fromEntries(Object.entries(entries).map(([id, source]) => [id, compileMessageOrThrow(source)]));
 // These messages are only needed by the dedicated pages and the routes that render the activity feed.
 const extendedNamespace =
-  /^(about|account|activity|activityPage|claimPage|editor|person|search|sourcePage|topic|topics)\./;
+  /^(about|account|activity|activityPage|claimPage|editor|person|review|search|sourcePage|topic|topics)\./;
 const englishEntries = Object.entries(englishMessages);
 const english = JSON.stringify(
   compile(Object.fromEntries(englishEntries.filter(([id]) => !extendedNamespace.test(id)))),

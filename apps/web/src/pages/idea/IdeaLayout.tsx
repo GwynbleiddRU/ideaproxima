@@ -262,7 +262,7 @@ function ActionBar({ idea }: { idea: IdeaDetail }) {
           {t("idea.stage")}
         </Button>
       )}
-      {can.isModerator && (
+      {can.signedIn && (
         <Suspense fallback={null}>
           <ModerateButton kind="idea" id={idea.id} hidden={idea.hidden} />
         </Suspense>

@@ -53,6 +53,13 @@
   white-space: nowrap;
 }
 
+// Keep the signed-in menu and its touch targets on screen on narrow phones.
+@media (max-width: 27rem) {
+  .headerInner .brand span {
+    @include visually-hidden;
+  }
+}
+
 .nav {
   display: none;
   gap: var(--space-1);

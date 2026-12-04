@@ -1,3 +1,5 @@
+import { ReportButton } from "@/components/ReportButton";
+import { AccountActions } from "@/pages/moderation/AccountActions";
 import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
 import { LocalizedText, useMessage } from "@/locales/react";
@@ -81,6 +83,7 @@ export function PersonPage() {
           {person.displayName}
         </h1>
         <div className={styles.headerActions}>
+          <ReportButton kind="person" id={person.id} fields={["displayName", "affiliation", "bio"]} />
           {isMe && (
             <ButtonLink to="/account" size="sm">
               <Settings /> {t("person.editProfile")}
@@ -113,6 +116,11 @@ export function PersonPage() {
             </>
           )}
         </p>
+        {person.languages.length > 0 && (
+          <p>
+            {t("review.publicLanguages")} · {person.languages.join(", ")}
+          </p>
+        )}
         {person.bio && (
           <p lang="und" dir="auto" className={styles.bio}>
             {person.bio}
@@ -150,6 +158,20 @@ export function PersonPage() {
         )}
       </header>
 
+      {profile.expertise.some((e) => e.note) && (
+        <section className={styles.panel}>
+          <h2>{t("account.expertise")}</h2>
+          {profile.expertise
+            .filter((e) => e.note)
+            .map((e) => (
+              <div key={e.id}>
+                <strong>{topicNames?.get(e.topic.slug) ?? e.topic.name}</strong>
+                <p dir="auto">{e.note}</p>
+                <ReportButton kind="expertise" id={e.id} field="note" />
+              </div>
+            ))}
+        </section>
+      )}
       <section className={styles.stats} aria-label={t("person.recordedContributions")}>
         {counts.length ? (
           <dl>
@@ -265,6 +287,7 @@ function ModerationControls({ handle, role, active }: { handle: string; role: Pe
   if (!canModerate) return null;
   return (
     <div className={styles.moderation}>
+      <AccountActions handle={handle} />
       {isAdmin && (
         <Segmented<PersonRole>
           label={t("person.role")}

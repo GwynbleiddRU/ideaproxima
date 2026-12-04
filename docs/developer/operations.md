@@ -311,9 +311,9 @@ The daily `trust.recompute` job rebuilds the established marker. The daily `secu
 
 ## Moderator handbook
 
-Open `GET /v1/moderation/cases` as a moderator. Start with critical cases (target four hours), then standard (48 hours) and low (seven days). Filter by severity, reason, target language, assignee or state. Unknown field languages use `und`. Report weight and waiting time affect the order.
+Choose **Moderator queue** from the account menu, or request `GET /v1/moderation/cases`. Start with critical cases (target four hours), then standard (48 hours) and low (seven days). Filter by severity, reason, target language, assignee or state. Unknown field languages use `und`. Report weight and waiting time affect the order.
 
-Read the subject, reports, author history and earlier decisions in case detail. For older entries, pass the last returned ID as `beforeReport` or `beforeDecision`. Claim the case for 30 minutes. Claim again to renew or release it when handing it over. Leave cases you reported or authored to another moderator.
+Read the subject, reports, author history and earlier decisions in case detail. Choose **Show more** for older evidence. API clients pass the last returned ID as `beforeReport` or `beforeDecision`. Claim the case for 30 minutes. Claim again to renew or release it when handing it over. Leave cases you reported or authored to another moderator.
 
 Apply the [content policy](../user/content-policy.md). Choose `no_action` with reason `none` for permitted or doubtful content. Hide a whole subject or redact a particular field for a policy violation. State the reason in public terms without quoting the harmful text, naming the reporter or including private evidence. The internal note is visible only to moderators. Restore and unredact decisions retain the earlier history.
 
@@ -321,9 +321,9 @@ For confirmed child-safety material, hide it immediately. Limit handling of the 
 
 For a deactivated author who contacts the operator, verify their identity against the account through the private contact channel. Use the same endpoint with the original decision ID, appellant ID, reference and their statement. A reviewer independent of the intake moderator and original decision maker can uphold the decision with `no_action` or reverse its original action. Reinstatement preserves profile redactions.
 
-Set public review languages with `PATCH /v1/me` and `languages`. An empty list includes every language. An explicit queue language overrides the list. Use `moderation_decision_seconds{severity}` to monitor the four-hour, 48-hour and seven-day targets. Public time-range statistics use the decision date for outcomes and the filing date for appeals.
+Set **Public review languages** on your account profile, or use `PATCH /v1/me` with `languages`. An empty list includes every language. An explicit queue language overrides the list. Use `moderation_decision_seconds{severity}` to monitor the four-hour, 48-hour and seven-day targets. Public time-range statistics use the decision date for outcomes and the filing date for appeals.
 
-Bulk clean-up runs on the default job queue. Each transaction processes at most 32 contributions on one registered surface and records an itemised activity for each change. Retrying a committed page preserves subsequent decisions. The appeal restoration job restores rows that still point to the original bulk decision. Follow the existing dead-letter replay procedure for failed jobs.
+From case detail or the member’s profile, open the account actions and choose **Restrict posting**, **Lift posting restriction** or **Hide visible contributions**. Record the policy reason and public explanation. Restriction dates use local time. Bulk clean-up runs on the default job queue. Each transaction processes at most 32 contributions on one registered surface and records an itemised activity for each change. Retrying a committed page preserves subsequent decisions. The appeal restoration job restores rows that still point to the original bulk decision. Follow the existing dead-letter replay procedure for failed jobs.
 
 ### Legally required erasure
 

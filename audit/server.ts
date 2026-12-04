@@ -38,6 +38,15 @@ if (seed.status !== 0) {
   process.exit(seed.status ?? 1);
 }
 
+// Roles belong only to the throwaway audit database. The reporter also has a staff role
+// so the appeal exercises the independent-review rule for a moderator who filed the report.
+for (const handle of ["demo-teodor", "demo-idris", "demo-lucia"]) {
+  const role = spawnSync(process.execPath, [join(root, "apps/api/dist/set-role.js"), handle, "moderator"], {
+    env,
+    stdio: "inherit",
+  });
+  if (role.status !== 0) throw new Error("Could not prepare moderation audit roles");
+}
 const server = spawn(process.execPath, [join(root, "apps/api/dist/main.js")], { env, stdio: "inherit" });
 
 let cleaned = false;

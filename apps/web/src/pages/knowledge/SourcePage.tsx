@@ -1,3 +1,4 @@
+import { ReportButton } from "@/components/ReportButton";
 import { vocabularyField } from "@/lib/vocabulary";
 import { LocalizedText, useMessage } from "@/locales/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -81,6 +82,7 @@ export function SourcePage() {
           </span>
           <TimeAgo iso={source.createdAt} />
         </MetaLine>
+        <ReportButton kind="source" id={source.id} />
         <p className={styles.explain}>{t("sourcePage.deduplicationHelp")}</p>
       </header>
     </div>

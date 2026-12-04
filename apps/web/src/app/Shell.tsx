@@ -96,6 +96,14 @@ function AccountMenu() {
           <Link to="/account" className={menuItemClass} role="menuitem" onClick={close}>
             <Settings /> {t("nav.settings")}
           </Link>
+          <Link to="/account/moderation" className={menuItemClass} role="menuitem" onClick={close}>
+            <Shield /> {t("nav.moderationNotices")}
+          </Link>
+          {isModerator && (
+            <Link to="/moderation/cases" className={menuItemClass} role="menuitem" onClick={close}>
+              <Shield /> {t("nav.moderatorQueue")}
+            </Link>
+          )}
           {isModerator && (
             <Link
               to="/activity"
