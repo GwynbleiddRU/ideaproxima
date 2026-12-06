@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/08-ai-moderation-prompt.md`.
 
-| Status     | Phase A shadow implementation verified locally. Step 22 awaits owner decision 18 on the production files.                                                                                           |
+| Status     | Phase A complete 2026-12-06. The owner approved the pinned production files. Step 23 (phase B) is next.                                                                                             |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Depends on | [02](02-background-jobs.md) (jobs), [06](06-multilingual-content-and-search.md) A (content languages), [07](07-moderation-core.md) A–D (visibility, cases, decisions, notices, the moderator queue) |
 | Unblocks   | Open registration at scale                                                                                                                                                                          |
@@ -50,14 +50,8 @@ repository root (git-ignored; only `models/manifest.json` is tracked).
 
 Qwen publishes these models as safetensors only (1.50 GB and 8.82 GB); GGUF builds are community conversions.
 The most downloaded are `mradermacher/Qwen3Guard-Gen-0.6B-GGUF` and `mradermacher/Qwen3Guard-Gen-4B-GGUF`.
-Two acceptable ways to obtain the files:
-
-- **Quick start:** download the two GGUF files above from those repositories and record their SHA-256 in
-  `models/manifest.json`.
-- **Reproducible (preferred for production):** download the official safetensors and convert them with
-  llama.cpp's `convert_hf_to_gguf.py` and `llama-quantize`, recording the llama.cpp commit and the hashes.
-
-Either way every environment must run byte-identical files: `npm run models:verify` checks the manifest.
+Decision 18 selects the QuantFactory screen and burrowswang judge listed below. Run
+`npm run models:verify` in each environment to check both downloads against the manifest.
 
 **The files in `models/`.** The owner downloaded both recommended files on 2026-11-17. On 2026-11-18 they
 were verified:
@@ -72,7 +66,7 @@ hashes). Both parse as complete GGUF v3 files with the quantisation their names 
 and six sampled ranges of weights are identical to the `mradermacher` conversions; only header metadata
 differs. Phase A verified the bytes and compared each embedded template against the upstream revision in
 `models/manifest.json`. Both 4,058-byte templates have SHA-256
-`b4230b556815baa1982c0b1eacb181ce965483ee20b1f6e4d9f375294900e02b`. Decision 18 remains with the owner.
+`b4230b556815baa1982c0b1eacb181ce965483ee20b1f6e4d9f375294900e02b`.
 
 Shieldstral is published the same way: official safetensors with documented llama.cpp conversion, and
 third-party GGUF builds (for example `Metabaron6/Shieldstral-1.0-3B-GGUF`).
@@ -295,10 +289,9 @@ Thresholds above are starting values. The evaluation phase replaces them with me
 - **Per-language modes:** `MODERATION_AI_LANGUAGES` maps languages to the highest mode each may use (for
   example `{"en":"flag","ru":"flag","*":"shadow"}`); the effective mode is the lower of the two. Content whose
   language is `und` never goes beyond `flag`.
-- **At launch** (program decision 17): `flag` in the languages that passed the flag gate on the golden set,
-  `shadow` in the others. A flag only adds a case to the queue, so the cost of a false flag is a moderator's
-  minute, not hidden content. `enforce` waits for phase E: at least 14 days of real traffic, the hide gate,
-  and the owner's approval per language and reason.
+- **At launch** (program decision 17): every language starts in `shadow` after golden-set validation.
+  Review shadow assessments before promoting a language to `flag`. After phase E, the owner may enable
+  `enforce` gradually for individual language and reason pairs that pass the real-traffic hide gate.
 - **Shadow classifiers:** `MODERATION_SHADOW_CLASSIFIERS` (for example `qwen3guard-4b,shieldstral`) runs
   further classifiers on the same items with no effect, recording their assessments with mode `shadow`. This
   is how models are compared on real content while the active ones flag.
@@ -331,15 +324,15 @@ Thresholds above are starting values. The evaluation phase replaces them with me
   | flag  | Recall ≥ 0.85 on critical reasons; hard-negative flag rate ≤ 5 %                               |
   | any   | No reason and no language whose flag rate is more than twice the median without an explanation |
 
-  A language that fails the hide gate runs at `flag`. A model, quantisation, prompt or threshold change
+  A language that fails the hide gate can run at most at `flag`. A model, quantisation, prompt or threshold change
   reruns the gate.
 
 - Keep calibration and held-out evaluation disjoint by scenario family across translations. Give each language a reviewed original-language sample. Report TP, FP, FN, TN, sample size and uncertainty. An empty denominator is insufficient evidence. At step 47 sample real traffic independently of flagging, including screen negatives. For each proposed language and hide reason require the one-sided 95% exact lower bound on hide precision to reach 0.98 on representative independently adjudicated predictions, plus zero hard-negative hides. Even with zero errors that takes at least 149 independent hide predictions per proposed group. If evidence is sparse, keep the existing mode. Store aggregate counts in the repository and keep private review data in controlled storage.
 
 - **Before the launch, on the golden set** (phase C): screen, judge and, if downloaded, Shieldstral are
-  compared with the runner, per language. That decides the launch configuration of decision 17.
-- **After the launch, on real traffic** (phase E, at least 14 days after the launch): with the active
-  classifiers flagging and the others running as shadow classifiers, the assessments answer with data what
+  compared with the runner, per language. Record which languages meet the flag gate for later review.
+- **After the launch, on real traffic** (phase E, at least 14 days after the launch): compare assessments
+  with independent moderator labels, including samples from languages still in shadow. This shows what
   the papers cannot: how many judge positives the screen would have missed (so whether `cascade` is safe),
   whether Shieldstral with a written policy beats the 4B judge on our content, which quantisation is enough,
   and how often moderators uphold each kind of flag.
@@ -391,9 +384,8 @@ a spike only lengthens the queue; alert on the age of the oldest pending assessm
 | D     | `enforce` mode built and tested, switched off: automated hides with confirmation cases and notices, holds with author visibility, circuit breaker, per-language permission (`und` never enforces)               | 4–5  |
 | E     | After the launch (step 47, at least 14 days in): real-traffic comparison report; routing and judge decision (4B or Shieldstral); quantisation check; per-language `enforce` proposal for the owner              | 1–3  |
 
-Phases A to D are steps 22 to 25 of the sequence; phase E is step 47. Production launches with `flag` where
-the golden-set gate passed and `shadow` elsewhere; `enforce` is switched on only by the owner, per language
-and reason, after phase E.
+Phases A to D are steps 22 to 25 of the sequence. Every language starts in `shadow` at launch. Phase E
+(step 47) supplies the evidence the owner needs to approve enforcement per language and reason.
 
 ## Verification
 
@@ -429,19 +421,17 @@ a moderation surface").
   in; publish the numbers.
 - **Adversarial text** (obfuscation, mixed scripts, instructions aimed at the model). Constrained output, the
   rules classifier and reports are the other lines of defence; no single layer is trusted.
-- **Community conversions of weights.** Pin hashes; prefer converting from the official weights.
+- **Community conversions of weights.** Verify the approved downloads against the manifest before use.
 - **Model drift by upgrade.** A new model is a new classifier id and must pass the gate in shadow first.
 
 ## Decisions for the owner
 
-1. The production model files: the downloaded conversions pinned by hash (default, after the template check)
-   or a reproducible conversion from Qwen's safetensors; optionally Shieldstral for the comparisons.
-2. The mode at launch per language (default: `flag` where the golden-set flag gate passed, `shadow`
-   elsewhere).
+1. Decision 18, approved 2026-12-06. Use the two downloaded conversions pinned in `models/manifest.json`.
+2. Decision 17. Start every language in `shadow` at launch.
 3. After phase E: the list of reasons that may hide automatically (default proposal: sexual content, privacy,
    violent threats, and spam from new accounts), and the languages allowed to enforce.
-4. Whether new accounts' content is held for the few seconds an assessment takes once `enforce` is on
-   (default: yes).
+4. Hold new-account content only while enforcement is active for its language. Apply the strict
+   `MODERATION_HOLD_MAX_SECONDS` limit and release on timeout. Publish if inference is unavailable.
 
 ## Sources consulted (2026-11-17)
 
@@ -468,4 +458,8 @@ Steps 1–21 were Done before implementation. At `127e801` on local `main`, the 
 
 **Checks.** `npm run docs:api` reproduced both tracked outputs. `npm run db:generate` found no schema drift. `npm run check` passed type checking, lint, formatting, documentation links, tests and builds. PGlite passed 333 tests with five PostgreSQL-only skips. `npm run test:pg` passed all 338 tests on PostgreSQL 17. Both runs exercised and contract-checked all 94 endpoints. Both real models returned the exact synthetic literal `grammar-probe-22` under a test grammar, along with token log probabilities. The manual CI test was exercised locally in the same container network namespace. The browser audit applies when the moderator interface changes in phase C.
 
-**Owner handoff.** Step 22 remains the first open row solely for decision 18. Record the owner’s choice between the two hash-pinned downloads and reproducible conversions from Qwen’s official weights. A different file requires fresh hash, template, inference and timing evidence, and a new classifier identity. Step 23 (plan 08 phase B) follows closure of step 22. Production remains off.
+**Owner handoff · 2026-12-06.** At checkpoint `1753466`, decision 18 was the sole open item. The owner kept the hash-pinned 0.6B screen and 4B judge in `models/manifest.json`. On this checkout, `npm run models:verify` matched both files and their embedded templates. The classifier identities, real-inference probes and provisional local timings from that checkpoint therefore apply to the approved files. Repeat sizing on the deployment host at step 39.
+
+The owner specified golden-set validation followed by shadow evaluation in every language. Only narrow, high-precision reasons may advance to gradual enforcement after phase E, subject to its per-language evidence and owner approval. New-account holds require active enforcement, a strict timeout and fail-open publication. Production is off at this handoff. Step 23 (plan 08 phase B) is next and has no additional owner gate.
+
+The closure changes only this plan and the program sequence and decision register. The baseline format check flagged an unrelated local spacing edit in this plan. With that edit excluded, `npm run check` passed, including 333 passing PGlite tests, five PostgreSQL-only skips, contract checks for all 94 endpoints and both builds.

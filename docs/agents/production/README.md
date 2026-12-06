@@ -163,7 +163,7 @@ The order satisfies every dependency between phases. Its main choices:
 - **Operations last among the builds** (steps 33–39), when there is a complete product to deploy, alert on,
   restore and stress.
 - **Nothing before the launch depends on real traffic.** The comparison of models on real content (step 47)
-  happens after the launch, while the AI flags for human review.
+  uses post-launch assessments and independent human review. Every language starts in `shadow`.
 
 Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for the owner: …`, or
 `Done YYYY-MM-DD`.
@@ -191,7 +191,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 19   | 07   | B     | Content policy draft, reports, cases, the queue API, decisions                                             | Decisions 4, 10       | Done 2026-12-03 |
 | 20   | 07   | C     | Notices, appeals, restrictions, bulk clean-up, statistics, external notices                                | —                     | Done 2026-12-03 |
 | 21   | 07   | D     | Web: report dialog, notices and appeals, the moderator queue                                               | Mock-ups approved     | Done 2026-12-04 |
-| 22   | 08   | A     | Model files, inference service, classifier, assessments, `shadow` mode                                     | Decision 18           | Awaiting owner  |
+| 22   | 08   | A     | Model files, inference service, classifier, assessments, `shadow` mode                                     | Decision 18 approved  | Done 2026-12-06 |
 | 23   | 08   | B     | Golden set in twelve languages, evaluation runner, rules classifier, decision policy                       | —                     | Not started     |
 | 24   | 08   | C     | `flag` mode, the assessment panel, model comparison on the golden set, runbook, alert definitions          | —                     | Not started     |
 | 25   | 08   | D     | `enforce` mode built and tested, switched off                                                              | —                     | Not started     |
@@ -331,8 +331,8 @@ default.
 | 2   | The twelve languages, and which must be `released` at launch                | en, zh-Hans, es, ar, pt-BR, id, fr, ja, ru, de, hi, ko; all `beta`           | Step 6           |
 | 3   | Native reviewers for each language                                          | None yet: languages ship as `beta` until reviewed                            | Step 38          |
 | 4   | The content policy and its reason codes                                     | Plan 07 policy, twelve codes and severities approved 2026-12-03              | Step 19          |
-| 5   | Which reasons may hide content automatically                                | Sexual content, privacy, violent threats, spam from new accounts             | Step 47          |
-| 6   | Hold new accounts' content for the seconds an assessment takes              | Yes, once `enforce` is approved                                              | Step 47          |
+| 5   | Which reasons may hide content automatically                                | Owner selects narrow, high-precision reasons per language after phase E      | Step 47          |
+| 6   | Hold new accounts' content for the seconds an assessment takes              | Only during active enforcement, with a strict timeout and fail-open release  | Step 47          |
 | 7   | Registration: immediate sign-in, or only after verifying the e-mail         | Immediate sign-in, confirmed by the owner on 2026-11-26                      | Step 13          |
 | 8   | Terms, privacy notice, and the licence for contributions (question 12)      | Undecided: the mechanism and skeletons are built, the texts are missing      | Launch; step 44  |
 | 9   | Code licence (question 25)                                                  | Undecided                                                                    | Publication      |
@@ -343,7 +343,7 @@ default.
 | 14  | The date of the `/v1` freeze                                                | Immediately before launch                                                    | Step 40          |
 | 15  | Minimum age for an account                                                  | 16 years, confirmed by the owner on 2026-11-26                               | Step 14          |
 | 16  | The operator's contact details for users, legal notices and the authorities | Placeholders in the contact page; launch is blocked until filled             | Launch           |
-| 17  | AI moderation at launch                                                     | `flag` in languages that pass the golden-set flag gate, `shadow` in the rest | Step 41; step 47 |
-| 18  | Production model files                                                      | Pending owner choice. Local hashes and official chat templates verified.     | Step 22          |
+| 17  | AI moderation at launch                                                     | Every language starts in `shadow`. Owner confirmed 2026-12-06                | Step 41; step 47 |
+| 18  | Production model files                                                      | Owner approved both GGUF files pinned in `models/manifest.json` (2026-12-06) | Step 22          |
 | 19  | Site description and preview image for link previews                        | A one-line description and a plain branded image, previewed first            | Step 31          |
 | 20  | API keys: self-service or granted on request                                | Self-service for verified accounts                                           | Step 43          |
