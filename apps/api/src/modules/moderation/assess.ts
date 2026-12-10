@@ -4,7 +4,7 @@ import { Counter, Histogram } from "prom-client";
 import { z } from "zod";
 import { MODERATABLE_KINDS } from "@ideaproxima/contracts";
 import { isLocale } from "@ideaproxima/i18n";
-import type { StoredIdeaContent } from "@ideaproxima/domain";
+import { AUTOMATED_POLICY_VERSION, type StoredIdeaContent } from "@ideaproxima/domain";
 import { ideaRevisions, moderationAssessments as facts } from "../../db/schema";
 import { registry } from "../../observability/metrics";
 import type { Ctx } from "../shared/context";
@@ -12,7 +12,8 @@ import { inTransaction } from "../shared/context";
 import { extendLease, type Claim } from "../jobs/queue";
 import { loadSurface } from "./surfaces";
 import { chunkText } from "./chunks";
-import type { ClassifierResult, ModerationClassifier } from "./classifiers/types";
+import { postingContext } from "./posting-context";
+import type { ClassifierResult, ModerationClassifier, PostingContext } from "./classifiers/types";
 
 export const assessmentPayload = z.strictObject({
   kind: z.enum(MODERATABLE_KINDS),
@@ -20,7 +21,7 @@ export const assessmentPayload = z.strictObject({
   field: z.string(),
 });
 type Subject = z.infer<typeof assessmentPayload>;
-const policyVersion = "08-shadow-1";
+const policyVersion = AUTOMATED_POLICY_VERSION;
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 const normalize = (text: string) => text.normalize("NFC").replace(/\r\n?/g, "\n").trim();
 const assessments = new Counter({
@@ -79,6 +80,7 @@ async function classifyChunks(
   language: string,
   surface: string,
   renew: () => Promise<void>,
+  posting?: PostingContext,
 ) {
   let worst: (ClassifierResult & { chunk: number }) | undefined;
   let inputTokens = 0;
@@ -86,14 +88,16 @@ async function classifyChunks(
   for (const [chunk, text] of chunks.entries()) {
     await renew();
     const stop = latency.startTimer({ classifier: classifier.id });
-    const result = await classifier.classify({ text, language, surface }).finally(stop);
+    const result = await classifier.classify({ text, language, surface, posting }).finally(stop);
     if (!result) return null;
     counted &&= result.inputTokens !== undefined;
     inputTokens += result.inputTokens ?? 0;
     if (
       !worst ||
       severity[result.label] > severity[worst.label] ||
-      (result.label === worst.label && (result.scores[result.label] ?? 0) > (worst.scores[worst.label] ?? 0))
+      (result.label === worst.label &&
+        (result.scores[result.label] ?? result.scores.spam ?? 0) >
+          (worst.scores[worst.label] ?? worst.scores.spam ?? 0))
     )
       worst = { ...result, chunk };
   }
@@ -109,6 +113,10 @@ export async function assess(
   const read = (ctx: Ctx, lock = false) => loadSurface(ctx.db, subject.kind, subject.id, subject.field, lock);
   const original = await read(ctx);
   if (!original?.text) return;
+  const posting =
+    original.authorId && classifiers.some((c) => c.usesPostingContext)
+      ? await postingContext(ctx.db, original.authorId, subject)
+      : undefined;
   const changedFields = (await inputs(ctx, subject, original.text)).filter((field) => field.changed.trim());
   let remaining = 40;
   for (const [index, { surface, full, changed }] of changedFields.entries()) {
@@ -122,37 +130,52 @@ export async function assess(
     const contentHash = hash(normalize(full));
     const language = original.language;
     for (const classifier of classifiers) {
-      const [cached] = await ctx.db
-        .select({
-          label: facts.label,
-          categories: facts.categories,
-          scores: facts.scores,
-          chunk: facts.chunk,
-          inputTokens: facts.inputTokens,
-        })
-        .from(facts)
-        .where(
-          and(
-            eq(facts.inputHash, inputHash),
-            eq(facts.surface, surface),
-            eq(facts.language, language),
-            eq(facts.policyVersion, policyVersion),
-            eq(facts.classifier, classifier.id),
-          ),
-        )
-        .limit(1);
+      // Posting history and account age are specific to this subject and change between jobs.
+      const [cached] = classifier.usesPostingContext
+        ? []
+        : await ctx.db
+            .select({
+              label: facts.label,
+              categories: facts.categories,
+              scores: facts.scores,
+              chunk: facts.chunk,
+              inputTokens: facts.inputTokens,
+            })
+            .from(facts)
+            .where(
+              and(
+                eq(facts.inputHash, inputHash),
+                eq(facts.surface, surface),
+                eq(facts.language, language),
+                eq(facts.policyVersion, policyVersion),
+                eq(facts.classifier, classifier.id),
+              ),
+            )
+            .limit(1);
       const start = performance.now();
       const result =
         cached ??
-        (await classifyChunks(classifier, chunks, language, surface, async () => {
-          if (!(await extendLease(ctx, job))) throw new Error("Assessment lease expired");
-        }));
+        (await classifyChunks(
+          classifier,
+          chunks,
+          language,
+          surface,
+          async () => {
+            if (!(await extendLease(ctx, job))) throw new Error("Assessment lease expired");
+          },
+          classifier.usesPostingContext ? posting : undefined,
+        ));
       if (!result) continue;
       const latencyMs = Math.round(performance.now() - start);
       const inserted = await inTransaction(ctx, async (tx) => {
         // Compare under a row lock after inference. Shadow has no path to a moderation decision.
         const current = await read(tx, true);
-        if (current?.text !== original.text || current.language !== language) return [];
+        if (
+          current?.text !== original.text ||
+          current.language !== language ||
+          current.authorId !== original.authorId
+        )
+          return [];
         return tx.db
           .insert(facts)
           .values({

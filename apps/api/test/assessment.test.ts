@@ -9,6 +9,7 @@ import { assess, assessmentPayload } from "../src/modules/moderation/assess";
 import { chunkText } from "../src/modules/moderation/chunks";
 import { fake, none, type ModerationClassifier } from "../src/modules/moderation/classifiers/types";
 import { neutraliseControls, Qwen3Guard } from "../src/modules/moderation/classifiers/qwen3guard";
+import { rules } from "../src/modules/moderation/classifiers/rules";
 
 let h: Harness;
 let author: Awaited<ReturnType<Harness["user"]>>;
@@ -34,6 +35,33 @@ const nextJob = async () => {
   expect(job).toBeDefined();
   return job as Claim;
 };
+
+it("recomputes repetition for each author and keeps all rule signals in shadow", async () => {
+  const second = await h.user("distinct-poster");
+  const idea = await h.idea(author.token);
+  await drain();
+  const text = "Invest now and contact @marketdesk for payment.";
+  const history: string[][] = [];
+  for (const token of [author.token, author.token, author.token, second.token]) {
+    const comment = await h.call("POST", `/ideas/${idea.id}/comments`, { token, body: { body: text } });
+    expect(comment.status).toBe(201);
+    await drainJobs(h.ctx, registry(rules), queue);
+    const [fact] = await h.db
+      .select()
+      .from(moderationAssessments)
+      .where(
+        and(
+          eq(moderationAssessments.subjectId, comment.body.id),
+          eq(moderationAssessments.classifier, rules.id),
+        ),
+      );
+    expect(fact).toMatchObject({ cached: false, mode: "shadow" });
+    history.push(fact!.categories);
+  }
+  expect(history.map((features) => features.includes("repetition"))).toEqual([false, false, true, false]);
+  expect(await h.db.select().from(moderationCases)).toHaveLength(0);
+  expect(await h.db.select().from(moderationDecisions)).toHaveLength(0);
+});
 
 it("publishes during an outage, retries without copying text, then records an immutable signal", async () => {
   const text = "公開 [unsafe] private assessment marker";

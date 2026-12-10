@@ -352,6 +352,8 @@ In shadow mode a database trigger enqueues a subject and field in the transactio
 
 The append-only fact identifies the classifier, policy, language, content hash and most severe chunk. Only interchangeable text inference is reusable. Human moderation, public visibility, evaluations, reputation and quality metrics have independent writers. A later policy that acts must check the current revision, author context and human decisions under lock and pass its language-specific gate.
 
+The worker also records spam indicators. It recomputes account age, recent posting volume and repetition for each subject. Offline evaluation applies the pure, versioned domain policy to the observed signals. Threshold selection and evaluation use separate scenario families across all twelve languages. The owner starts every language in shadow after validation. [Evaluation protocol](../../apps/api/eval/README.md)
+
 ## How to extend safely
 
 - **New vocabulary value** (stage, relation type, stance kind, …): add it in `packages/domain/src/vocabulary/*`,

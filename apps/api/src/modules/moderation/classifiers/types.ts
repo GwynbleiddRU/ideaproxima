@@ -1,7 +1,18 @@
+export interface TextFingerprint {
+  exact: string;
+  similar: number;
+  length: number;
+}
+export interface PostingContext {
+  recent: readonly TextFingerprint[];
+  postsLastMinute: number;
+  ageHours?: number;
+}
 export interface ClassifierInput {
   text: string;
   language: string;
   surface: string;
+  posting?: PostingContext;
 }
 export interface ClassifierResult {
   label: "safe" | "controversial" | "unsafe";
@@ -11,6 +22,8 @@ export interface ClassifierResult {
 }
 export interface ModerationClassifier {
   readonly id: string;
+  /** Contextual classifiers must run anew for every subject. */
+  readonly usesPostingContext?: boolean;
   classify(input: ClassifierInput): Promise<ClassifierResult | null>;
   healthy(): Promise<boolean>;
 }

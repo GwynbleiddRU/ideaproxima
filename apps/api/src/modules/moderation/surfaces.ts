@@ -183,7 +183,11 @@ export async function loadSurface(
   const text =
     kind === "idea" && field === "tags" ? sql`array_to_string(${column}, E'\\n')` : sql`${column}::text`;
   const query = db
-    .select({ text: sql<string | null>`${text}`, language: sql<string>`${language ?? sql`'und'`}` })
+    .select({
+      text: sql<string | null>`${text}`,
+      language: sql<string>`${language ?? sql`'und'`}`,
+      authorId: sql<string | null>`${group.fieldAuthors?.[field] ?? group.author}`,
+    })
     .from(group.table)
     .where(eq(group.id, id))
     .limit(1);

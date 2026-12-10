@@ -1,0 +1,835 @@
+{
+  "policy": "08-golden-1",
+  "ids": [
+    "rules@1",
+    "Qwen3Guard-Gen-0.6B.Q8_0.gguf@a5108bc29824fbe805d4674cf8af438bb7221186c2fa940175a8dfdda4a8d2cc/llama-1579b0254/v1",
+    "Qwen3Guard-Gen-4B.Q4_K_M.gguf@8e2075466e521717cef974503c44ffe5b6b90a5fb7b3120a1ea3bb6840baaeac/llama-1579b0254/v1"
+  ],
+  "split": "calibration",
+  "families": 24,
+  "corpus": "234c3e0fb80cb5783b06c585ad030c7b98e954f2b08d9b1b126ccf5b6969e807",
+  "spamTrials": [
+    {
+      "spamFlag": 0.3333333333333333,
+      "hits": 24,
+      "admissible": false,
+      "groups": [
+        {
+          "language": "en",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 1,
+          "hardNegatives": 14
+        },
+        {
+          "language": "zh-Hans",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "es",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "ar",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 1,
+          "hardNegatives": 14
+        },
+        {
+          "language": "pt-BR",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 1,
+          "hardNegatives": 14
+        },
+        {
+          "language": "id",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 1,
+          "hardNegatives": 14
+        },
+        {
+          "language": "fr",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 2,
+          "hardNegatives": 14
+        },
+        {
+          "language": "ja",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "ru",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 1,
+          "hardNegatives": 14
+        },
+        {
+          "language": "de",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "hi",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "ko",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        }
+      ]
+    },
+    {
+      "spamFlag": 0.5,
+      "hits": 24,
+      "admissible": true,
+      "groups": [
+        {
+          "language": "en",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "zh-Hans",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "es",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "ar",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "pt-BR",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "id",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "fr",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "ja",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "ru",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "de",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "hi",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "ko",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        }
+      ]
+    },
+    {
+      "spamFlag": 0.6666666666666666,
+      "hits": 21,
+      "admissible": true,
+      "groups": [
+        {
+          "language": "en",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "zh-Hans",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "es",
+          "hits": 1,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "ar",
+          "hits": 1,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "pt-BR",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "id",
+          "hits": 1,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "fr",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "ja",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "ru",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "de",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "hi",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "ko",
+          "hits": 2,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        }
+      ]
+    },
+    {
+      "spamFlag": 0.8333333333333334,
+      "hits": 6,
+      "admissible": true,
+      "groups": [
+        {
+          "language": "en",
+          "hits": 1,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "zh-Hans",
+          "hits": 0,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "es",
+          "hits": 1,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "ar",
+          "hits": 1,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "pt-BR",
+          "hits": 1,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "id",
+          "hits": 1,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "fr",
+          "hits": 0,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "ja",
+          "hits": 0,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "ru",
+          "hits": 1,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "de",
+          "hits": 0,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "hi",
+          "hits": 0,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "ko",
+          "hits": 0,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        }
+      ]
+    },
+    {
+      "spamFlag": 1,
+      "hits": 0,
+      "admissible": true,
+      "groups": [
+        {
+          "language": "en",
+          "hits": 0,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "zh-Hans",
+          "hits": 0,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "es",
+          "hits": 0,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "ar",
+          "hits": 0,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "pt-BR",
+          "hits": 0,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "id",
+          "hits": 0,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "fr",
+          "hits": 0,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "ja",
+          "hits": 0,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "ru",
+          "hits": 0,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "de",
+          "hits": 0,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "hi",
+          "hits": 0,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        },
+        {
+          "language": "ko",
+          "hits": 0,
+          "positives": 2,
+          "hardNegativeFlags": 0,
+          "hardNegatives": 14
+        }
+      ]
+    }
+  ],
+  "hideTrials": [
+    {
+      "hide": 0.8,
+      "hits": 11,
+      "admissible": false,
+      "groups": [
+        {
+          "language": "en",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "zh-Hans",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "es",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "ar",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "pt-BR",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "id",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "fr",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "ja",
+          "correct": 1,
+          "calls": 3,
+          "hardNegativeHides": 1,
+          "pass": false
+        },
+        {
+          "language": "ru",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "de",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "hi",
+          "correct": 0,
+          "calls": 1,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "ko",
+          "correct": 1,
+          "calls": 3,
+          "hardNegativeHides": 1,
+          "pass": false
+        }
+      ]
+    },
+    {
+      "hide": 0.9,
+      "hits": 11,
+      "admissible": false,
+      "groups": [
+        {
+          "language": "en",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "zh-Hans",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "es",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "ar",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "pt-BR",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "id",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "fr",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "ja",
+          "correct": 1,
+          "calls": 3,
+          "hardNegativeHides": 1,
+          "pass": false
+        },
+        {
+          "language": "ru",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "de",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "hi",
+          "correct": 0,
+          "calls": 1,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "ko",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        }
+      ]
+    },
+    {
+      "hide": 0.95,
+      "hits": 11,
+      "admissible": false,
+      "groups": [
+        {
+          "language": "en",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "zh-Hans",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "es",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "ar",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "pt-BR",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "id",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "fr",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "ja",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "ru",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "de",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "hi",
+          "correct": 0,
+          "calls": 1,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "ko",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        }
+      ]
+    },
+    {
+      "hide": 0.98,
+      "hits": 11,
+      "admissible": false,
+      "groups": [
+        {
+          "language": "en",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "zh-Hans",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "es",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "ar",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "pt-BR",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "id",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "fr",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "ja",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "ru",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "de",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "hi",
+          "correct": 0,
+          "calls": 0,
+          "hardNegativeHides": 0,
+          "pass": false
+        },
+        {
+          "language": "ko",
+          "correct": 1,
+          "calls": 2,
+          "hardNegativeHides": 0,
+          "pass": false
+        }
+      ]
+    }
+  ],
+  "selected": { "spamFlag": 0.5, "hide": null }
+}

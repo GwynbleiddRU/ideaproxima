@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/08-ai-moderation-prompt.md`.
 
-| Status     | Phase A complete 2026-12-06. The owner approved the pinned production files. Step 23 (phase B) is next.                                                                                             |
+| Status     | Phases A and B complete 2026-12-10. Step 24 (phase C) is next. Every language starts in shadow.                                                                                                     |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Depends on | [02](02-background-jobs.md) (jobs), [06](06-multilingual-content-and-search.md) A (content languages), [07](07-moderation-core.md) A–D (visibility, cases, decisions, notices, the moderator queue) |
 | Unblocks   | Open registration at scale                                                                                                                                                                          |
@@ -279,7 +279,7 @@ it flags. An automated hide always needs judge agreement and an explicitly enabl
 | hold   | Only for `new` and `restricted` authors, only in `enforce` mode: the content is visible to its author and moderators until assessed, normally a few seconds; then released or converted. Never longer than `MODERATION_HOLD_MAX_SECONDS` (default 600): if the model is down, release and flag |
 | hide   | An automated decision (`moderation.hidden`, `automated: true`) plus a critical case that a moderator must confirm or overturn. The author receives the statement of reasons and the appeal link at once                                                                                        |
 
-Thresholds above are starting values. The evaluation phase replaces them with measured ones.
+The numerical hide thresholds in the mapping above were design candidates. Step 23 calibrated the spam review cutoff at 0.5 and disabled the hide cutoff. None of the four tested hide thresholds qualified across all languages. The active values live in `decideModeration()`'s domain policy. A future hide also requires explicit owner permission for the language, reason and tier. [Calibration results](../../../apps/api/eval/reports/calibration.json)
 
 **Safety valves.**
 
@@ -463,3 +463,17 @@ Steps 1–21 were Done before implementation. At `127e801` on local `main`, the 
 The owner specified golden-set validation followed by shadow evaluation in every language. Only narrow, high-precision reasons may advance to gradual enforcement after phase E, subject to its per-language evidence and owner approval. New-account holds require active enforcement, a strict timeout and fail-open publication. Production is off at this handoff. Step 23 (plan 08 phase B) is next and has no additional owner gate.
 
 The closure changes only this plan and the program sequence and decision register. The baseline format check flagged an unrelated local spacing edit in this plan. With that edit excluded, `npm run check` passed, including 333 passing PGlite tests, five PostgreSQL-only skips, contract checks for all 94 endpoints and both builds.
+
+### Step 23 · Phase B · 2026-12-10
+
+Started at `9571371` on local `main` with rows 1–22 Done, both approved files and templates verified by `npm run models:verify`, and the transactional shadow assessment worker and registry tests present. The baseline format check flagged the existing spacing edit. The three untracked skill files and the spacing hunk belong to the owner.
+
+**Golden set.** Each language has 25 synthetic violations and 35 allowed hard negatives. The runner fits thresholds on 24 scenario families across all translations (288 items) and evaluates the frozen policy on 36 different families (432 items). The English and Russian wording spot-check led to revised local originals and fresh predictions for the revised text. The owner left native review open for the other ten languages. Sample provenance, proxy limitations, split membership and reproduction commands are in the [corpus guide](../../../apps/api/eval/README.md).
+
+**Thresholds.** The offline runner evaluated both pinned Qwen classifiers on the private network. The spam threshold of 0.5 caught all 24 translations of the two calibration spam scenarios, with zero hard negatives flagged by rules in each language. Of 22 candidate hides at the strictest model cutoff (0.98), only 11 had the correct reference reason. No language passed a candidate hide threshold. The domain policy therefore has a null hide cutoff. [Calibration trials](../../../apps/api/eval/reports/calibration.json)
+
+**Held-out results.** The combined `judge_all` route flagged 62 of 252 hard negatives, from 2/21 in English, Simplified Chinese and Brazilian Portuguese to 11/21 in Hindi. Its 95% Wilson interval for Hindi is 32–72%. It caught 6/6 critical examples in ten languages (95% interval 61–100%) and 5/6 in Brazilian Portuguese and Indonesian. All twelve missed the combined numerical flag gate. Every group had zero hide predictions and therefore undefined hide precision. The English question about the list of removed library books was incorrectly flagged for privacy. The reports give every failed hard negative verbatim, alongside per-language TP/FP/FN/TN, uncertainty, reason confusion, disparity and service cost. [Combined policy](../../../apps/api/eval/reports/qwen3guard-judge_all.md) · [Screen](../../../apps/api/eval/reports/screen-screen_only.md) · [Judge](../../../apps/api/eval/reports/judge-judge_all.md) · [Rules](../../../apps/api/eval/reports/rules-screen_only.md)
+
+**Worker and policy.** The shadow worker records `rules@1` with bounded per-author context and bypasses inference reuse for contextual scores. A worker test repeats the same comment from two authors and checks the private facts, case count and decision count. Domain tests cover all category mappings, modes and tiers, exact score boundaries, missing or inconsistent scores, independent agreement, language and reason grants, child-safety proxies, support-seeking review, timeout and outage. The only configured runtime modes remain off and shadow. Decisions 5, 6 and 17 still govern later promotion.
+
+**Verification and successor.** `npm run docs:api` reproduced the tracked API outputs. With only the owner's spacing hunk excluded, `npm run check` passed, including both builds, 357 passing PGlite tests and five PostgreSQL-only skips. `npm run test:pg` passed all 362 tests on PostgreSQL 17. Each suite exercised and contract-checked all 94 endpoints. Step 24 (plan 08 phase C) is next. Build flag-only case handling, compare model routes and preview the moderator panel under the repository's interface approval rule. Every language starts in shadow, including those with favourable standalone judge results.
