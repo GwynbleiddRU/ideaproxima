@@ -40,6 +40,8 @@ npm run moderation:eval -- --classifier qwen3guard --routing judge_all --replay
 
 Wait for both models to load before capture. The collector resumes a completed prediction only for the same classifier build and hash of item ID, surface and text. It retries incomplete responses on a subsequent invocation. Missing inputs or a changed build stop replay. The ignored capture directory contains synthetic prediction data and timings. Gates run against all items, including incomplete verdicts. The default test suite uses fixtures and needs no model.
 
+The [Phase C comparison](reports/phase-c-routes.md) gives the measured route trade-offs and launch cap for each language.
+
 ## Choosing an operating point
 
 Only the 24 calibration families (10 violations and 14 hard negatives per language) enter threshold selection. All items use the same synthetic context of one post in the last minute, no prior matching posts and a 48-hour-old account. The worker's separate history test exercises repeat posting by different authors. The rules score is an ordinal feature count. Choose the cutoff with the most spam hits subject to a hard-negative flag rate at or below 5% in every language. Break ties in favour of the higher cutoff.

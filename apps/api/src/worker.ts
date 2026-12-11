@@ -29,14 +29,21 @@ if (config.jobs.mode === "worker") {
       ...config.db,
       statementTimeoutMs: config.jobs.statementTimeoutMs,
     });
-    if (config.moderation.mode === "shadow") {
-      const models = [rules, new Qwen3Guard("screen"), new Qwen3Guard("judge")];
+    if (config.moderation.mode !== "off") {
+      // Read posting context after remote inference, immediately before committing an active route.
+      const models = [new Qwen3Guard("screen"), new Qwen3Guard("judge"), rules];
       jobRegistry.register("moderation.assess", assessmentPayload, (ctx, payload, job) =>
-        assess(ctx, payload, job, models),
+        assess(ctx, payload, job, models, config.moderation),
       );
     }
     const worker = await startWorker(
-      { db: database.db, actor: null, weights: uniformWeights, mail: workerMail(config) },
+      {
+        db: database.db,
+        actor: null,
+        weights: uniformWeights,
+        mail: workerMail(config),
+        requireVerifiedEmail: config.rateLimits.requireVerifiedEmail,
+      },
       config.jobs,
       logger,
     );

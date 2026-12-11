@@ -4,6 +4,7 @@
  * Rate limits are off so tests can sign in repeatedly. It never touches apps/api/.data.
  */
 import { randomBytes } from "node:crypto";
+import { seedAssessmentCase } from "./assessment-fixture";
 import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -47,6 +48,7 @@ for (const handle of ["demo-teodor", "demo-idris", "demo-lucia"]) {
   });
   if (role.status !== 0) throw new Error("Could not prepare moderation audit roles");
 }
+await seedAssessmentCase(env.DATABASE_URL);
 const server = spawn(process.execPath, [join(root, "apps/api/dist/main.js")], { env, stdio: "inherit" });
 
 let cleaned = false;

@@ -6,10 +6,11 @@ import {
   SCREENING_CUTOFFS,
 } from "@ideaproxima/domain";
 import { z } from "zod";
+import { routeJudge } from "../src/modules/moderation/routing";
 import { Qwen3Guard } from "../src/modules/moderation/classifiers/qwen3guard";
 import { classifySpam, rules } from "../src/modules/moderation/classifiers/rules";
 import { cachePath, inputKey, predictions, type Prediction } from "./capture";
-import { digest, readCorpus, type Item, type Split } from "./corpus";
+import { readCorpus, type Item, type Split } from "./corpus";
 import { summarize, type Verdict } from "./metrics";
 
 export const classifiers = z.enum(["rules", "screen", "judge", "qwen3guard"]);
@@ -59,13 +60,9 @@ export async function observe(which: Classifier, routing: Routing, split: Split,
       incomplete = !row.result;
     }
     // Stable 5% audit of screen negatives; the golden corpus consists of independent comment bodies.
-    const audit = parseInt(digest(item.id).slice(0, 8), 16) / 0x100000000 < 0.05;
     if (
       which === "judge" ||
-      (which === "qwen3guard" &&
-        (routing === "judge_all" ||
-          (routing === "cascade" &&
-            (signals.screen?.label !== "safe" || item.surface.startsWith("idea.") || audit))))
+      (which === "qwen3guard" && routeJudge(routing, signals.screen?.label, item.surface, item.id))
     ) {
       const row = await classify("judge", item);
       signals.judge = row.result;

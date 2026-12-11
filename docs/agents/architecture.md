@@ -354,6 +354,8 @@ The append-only fact identifies the classifier, policy, language, content hash a
 
 The worker also records spam indicators. It recomputes account age, recent posting volume and repetition for each subject. Offline evaluation applies the pure, versioned domain policy to the observed signals. Threshold selection and evaluation use separate scenario families across all twelve languages. The owner starts every language in shadow after validation. [Evaluation protocol](../../apps/api/eval/README.md)
 
+Flag mode can attach an immutable classifier assessment to an open human review case. The subject field chooses the language cap. The worker checks the field and the job lease under lock, shares the target lock with human reports, and respects a human decision recorded since the job was enqueued. Shadow classifiers run separately. Case evidence is available only through the staff detail endpoint. Decision 17 keeps every launch language in shadow. [Phase C routing evidence](../../apps/api/eval/reports/phase-c-routes.md)
+
 ## How to extend safely
 
 - **New vocabulary value** (stage, relation type, stance kind, …): add it in `packages/domain/src/vocabulary/*`,

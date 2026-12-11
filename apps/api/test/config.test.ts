@@ -37,7 +37,19 @@ describe("runtime configuration", () => {
     expect(() => loadConfig({ JOBS_QUEUES: "default,default=2" })).toThrow(/JOBS_QUEUES/);
     expect(() => loadConfig({ METRICS_REFRESH_MODE: "later" })).toThrow(/METRICS_REFRESH_MODE/);
     expect(() => loadConfig({ MODERATION_AI_MODE: "shadow" })).toThrow(/dedicated worker/);
-    expect(() => loadConfig({ MODERATION_AI_MODE: "flag" })).toThrow(/MODERATION_AI_MODE/);
+    expect(() => loadConfig({ MODERATION_AI_MODE: "flag" })).toThrow(/dedicated worker/);
+    expect(() => loadConfig({ MODERATION_AI_MODE: "enforce", JOBS_MODE: "worker" })).toThrow(
+      /MODERATION_AI_MODE/,
+    );
+    expect(() => loadConfig({ MODERATION_AI_LANGUAGES: '{"und":"enforce"}' })).toThrow(
+      /MODERATION_AI_LANGUAGES/,
+    );
+    expect(() => loadConfig({ MODERATION_SHADOW_CLASSIFIERS: "unknown" })).toThrow(
+      /MODERATION_SHADOW_CLASSIFIERS/,
+    );
+    expect(loadConfig({ MODERATION_AI_MODE: "flag", JOBS_MODE: "worker" }).moderation.languages).toEqual({
+      "*": "shadow",
+    });
     expect(loadConfig({ MODERATION_AI_MODE: "shadow", JOBS_MODE: "worker" }).jobs.queues).toContainEqual({
       name: "moderation",
       cap: 1,

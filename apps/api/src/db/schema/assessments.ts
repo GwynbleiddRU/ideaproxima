@@ -1,5 +1,7 @@
 import { boolean, check, index, integer, jsonb, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import type { ModeratableKind } from "@ideaproxima/contracts";
+import { moderationCases } from "./moderation";
+import type { ModerationReason } from "@ideaproxima/domain";
 import { createdAt, inList, pk } from "./_columns";
 
 export const moderationAssessments = pgTable(
@@ -25,7 +27,9 @@ export const moderationAssessments = pgTable(
     cached: boolean("cached").notNull(),
     latencyMs: integer("latency_ms").notNull(),
     inputTokens: integer("input_tokens"),
-    mode: text("mode").notNull().default("shadow"),
+    mode: text("mode").$type<"shadow" | "flag">().notNull().default("shadow"),
+    caseId: uuid("case_id").references(() => moderationCases.id),
+    reason: text("reason").$type<ModerationReason>(),
     createdAt: createdAt(),
   },
   (t) => [
@@ -33,6 +37,7 @@ export const moderationAssessments = pgTable(
     index("assessment_history").on(t.subjectKind, t.subjectId, t.createdAt),
     index("assessment_inference").on(t.inputHash, t.classifier, t.policyVersion, t.surface, t.language),
     check("assessment_label", inList("label", ["safe", "controversial", "unsafe"])),
-    check("assessment_mode", inList("mode", ["shadow"])),
+    index("assessment_case").on(t.caseId),
+    check("assessment_mode", inList("mode", ["shadow", "flag"])),
   ],
 );

@@ -78,6 +78,7 @@ export function classifySpam(text: string, context?: PostingContext): Classifier
 }
 export const rules: ModerationClassifier = {
   id: "rules@1",
+  role: "rules",
   usesPostingContext: true,
   healthy: async () => true,
   classify: async ({ text, posting }) => classifySpam(text, posting),

@@ -32,7 +32,7 @@ export const moderationCases = pgTable(
     subjectId: uuid("subject_id").notNull(),
     field: text("field").notNull().default(""),
     state: text("state").$type<(typeof CASE_STATES)[number]>().notNull().default("open"),
-    origin: text("origin").$type<"report" | "moderator" | "notice" | "appeal">().notNull(),
+    origin: text("origin").$type<"report" | "moderator" | "notice" | "appeal" | "automated">().notNull(),
     reference: text("reference"),
     noticeReason: text("notice_reason").$type<ModerationReason>(),
     severity: text("severity").$type<ModerationSeverity>().notNull(),
@@ -49,13 +49,16 @@ export const moderationCases = pgTable(
   (t) => [
     uniqueIndex("moderation_cases_open_key")
       .on(t.subjectKind, t.subjectId, t.field)
-      .where(sql`state <> 'decided' and origin in ('report', 'moderator')`),
+      .where(sql`state <> 'decided' and origin in ('report', 'moderator', 'automated')`),
     index("moderation_cases_subject_history").on(t.subjectKind, t.subjectId, t.field, t.openedAt),
     index("moderation_cases_author_history").on(t.authorId, t.state),
     check("moderation_cases_kind", inList("subject_kind", MODERATABLE_KINDS)),
     check("moderation_cases_state", inList("state", CASE_STATES)),
     check("moderation_cases_severity", inList("severity", MODERATION_SEVERITIES)),
-    check("moderation_cases_origin", inList("origin", ["report", "moderator", "appeal", "notice"])),
+    check(
+      "moderation_cases_origin",
+      inList("origin", ["report", "moderator", "appeal", "notice", "automated"]),
+    ),
   ],
 );
 

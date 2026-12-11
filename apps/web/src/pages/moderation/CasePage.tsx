@@ -6,7 +6,7 @@ import { useApiMutation } from "@/api/mutation";
 import { useSession } from "@/api/session";
 import { PageHeader } from "@/components/PageHeader";
 import { PersonLink } from "@/components/meta";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatNumber } from "@/lib/format";
 import { useMessage } from "@/locales/react";
 import { Badge } from "@/ui/Badge";
 import { Button } from "@/ui/Button";
@@ -136,6 +136,51 @@ function CaseView({ caseId, viewer }: { caseId: string; viewer: string }) {
                 ))}
               </details>
             </>
+          )}
+          {review.assessments.length > 0 && (
+            <section className={styles.assessments}>
+              <h3>{t("review.assessments")}</h3>
+              {review.assessments.map((a) => {
+                const score = a.scores[a.label];
+                const [name, build] = a.classifier.split("@");
+                return (
+                  <div key={a.id} className={styles.assessment}>
+                    <div className={styles.line}>
+                      <strong title={a.classifier}>
+                        {name?.replace(/\.gguf$/, "")}
+                        {!build || build.includes("/") ? "" : "@" + build}
+                      </strong>
+                      <Badge tone="neutral">{t(`review.label.${a.label}`)}</Badge>
+                    </div>
+                    {a.categories.length > 0 && <div dir="auto">{a.categories.join(", ")}</div>}
+                    <div className={styles.meta}>
+                      {a.scores.spam !== undefined
+                        ? t("review.spamScore", { score: formatNumber(a.scores.spam) })
+                        : score === undefined
+                          ? t("review.noScore")
+                          : t("review.labelScore", { score: formatNumber(score) })}
+                      {" · "}
+                      {t(`review.mode.${a.mode}`)}
+                      <div>
+                        <bdi>{a.surface}</bdi> · {t("review.chunk", { chunk: a.chunk + 1, total: a.chunks })}{" "}
+                        · <bdi>{a.language}</bdi>
+                      </div>
+                      {a.truncated && <div>{t("review.truncated")}</div>}
+                      <div>
+                        {formatDateTime(a.createdAt)}
+                        {a.flagged && (
+                          <>
+                            {" "}
+                            · {t("review.flagged")}
+                            {a.reason && <> · {t(`review.${a.reason}`)}</>}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </section>
           )}
           {reports.length > 0 && (
             <section>

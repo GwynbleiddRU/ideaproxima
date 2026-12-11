@@ -22,6 +22,7 @@ export interface ClassifierResult {
 }
 export interface ModerationClassifier {
   readonly id: string;
+  readonly role?: "screen" | "judge" | "rules";
   /** Contextual classifiers must run anew for every subject. */
   readonly usesPostingContext?: boolean;
   classify(input: ClassifierInput): Promise<ClassifierResult | null>;

@@ -93,7 +93,7 @@ What is missing is everything around it. The [audit](api-audit.md) records 58 fi
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Abuse protection | Trusted network ceiling before session lookup, shared endpoint budgets by trust tier, per-email login and recovery throttling, and adaptive registration proof of work. |
 | Accounts         | E-mail verification, password recovery and confirmed address changes. Both registration modes are available. Staff second factors are scheduled for step 27.            |
-| Moderation       | Private reports, appeals, named reviewer decisions and reversible actions are live in the code. Optional worker-only shadow screening records private assessments.      |
+| Moderation       | Private reports, appeals, named reviewer decisions and reversible actions. Worker screening can record assessments or flag cases under a language cap.                  |
 | Languages        | Localised API and interface, recorded content languages and Unicode idea URLs. Extension-free multilingual search covers five subject kinds.                            |
 | Scale            | Metrics refresh synchronously by default, with coalesced async refresh available. Lists and offset pagination await plan 09.                                            |
 | Operations       | Logs, private metrics, probes, drain, DB deadlines and a worker running maintenance schedules. Releases and restore drills are pending.                                 |
@@ -193,7 +193,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 21   | 07   | D     | Web: report dialog, notices and appeals, the moderator queue                                               | Mock-ups approved     | Done 2026-12-04 |
 | 22   | 08   | A     | Model files, inference service, classifier, assessments, `shadow` mode                                     | Decision 18 approved  | Done 2026-12-06 |
 | 23   | 08   | B     | Golden set in twelve languages, evaluation runner, rules classifier, decision policy                       | —                     | Done 2026-12-10 |
-| 24   | 08   | C     | `flag` mode, the assessment panel, model comparison on the golden set, runbook, alert definitions          | —                     | Not started     |
+| 24   | 08   | C     | `flag` mode, the assessment panel, model comparison on the golden set, runbook, alert definitions          | Panel approved        | Done 2026-12-11 |
 | 25   | 08   | D     | `enforce` mode built and tested, switched off                                                              | —                     | Not started     |
 | 26   | 04   | C     | Sign-in with ORCID, then Google and GitHub                                                                 | Decision 13; mock-ups | Not started     |
 | 27   | 04   | D     | Staff second factor, export, deletion with grace period                                                    | Mock-ups              | Not started     |

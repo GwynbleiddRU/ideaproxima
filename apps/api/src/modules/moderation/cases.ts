@@ -15,6 +15,8 @@ import type { Database } from "../../db/client";
 import {
   accounts,
   appeals,
+  jobs,
+  moderationAssessments as facts,
   moderationCases as cases,
   moderationDecisions as decisions,
   people,
@@ -25,7 +27,7 @@ import { inTransaction, isModerator, type Ctx } from "../shared/context";
 import { lockKey } from "../shared/locks";
 import { encodeCursor, offsetFrom, splitPage } from "../shared/pagination";
 import { iso, isoOrNull } from "../shared/refs";
-import { caseSubject } from "./surfaces";
+import { caseSubject, surfaces } from "./surfaces";
 
 export type CaseRow = typeof cases.$inferSelect;
 type DecisionRow = typeof decisions.$inferSelect;
@@ -58,7 +60,7 @@ export function caseDto(row: CaseRow): CaseDto {
 
 export const decisionDto = (row: DecisionRow) => ({ ...row, createdAt: iso(row.createdAt) });
 
-async function subjectAuthor(ctx: Ctx, id: string | null) {
+export async function subjectAuthor(ctx: Ctx, id: string | null) {
   if (!id) return null;
   const [row] = await ctx.db
     .select({
@@ -128,7 +130,7 @@ export async function openCase(
               eq(cases.subjectId, target.id),
               eq(cases.field, field),
               ne(cases.state, "decided"),
-              inArray(cases.origin, ["moderator", "report"]),
+              inArray(cases.origin, ["moderator", "report", "automated"]),
             ),
           )
           .for("update");
@@ -150,6 +152,49 @@ export async function openCase(
     })
     .returning();
   return { row: row!, tier: author?.tier ?? null };
+}
+
+function affectedCases(target: ModerationTarget) {
+  return and(
+    eq(cases.subjectKind, target.kind),
+    eq(cases.subjectId, target.id),
+    inArray(cases.field, target.field ? ["", target.field] : [""]),
+  );
+}
+
+/** Take target and case locks before the surface row, in the same order as human moderation. */
+export async function lockFlagTarget(tx: Ctx, target: ModerationTarget) {
+  await lockKey(tx, "moderation-case", target.kind, target.id, "");
+  if (target.field) await lockKey(tx, "moderation-case", target.kind, target.id, target.field);
+  await tx.db
+    .select({ id: cases.id })
+    .from(cases)
+    .where(and(affectedCases(target), ne(cases.state, "decided")))
+    .orderBy(cases.id)
+    .for("update");
+}
+
+/** Called with lockFlagTarget held. A human decision after the write wins. */
+export async function flagCase(
+  tx: Ctx,
+  target: ModerationTarget,
+  severity: ModerationSeverity,
+  jobId: string,
+) {
+  const [later] = await tx.db
+    .select({ id: cases.id })
+    .from(cases)
+    .innerJoin(jobs, eq(jobs.id, jobId))
+    .where(and(affectedCases(target), sql`${cases.decidedAt} >= ${jobs.createdAt}`))
+    .limit(1);
+  if (later || (await caseSubject(tx.db, target)).hidden) return null;
+  const { row, tier } = await openCase(tx, target, "automated", severity);
+  if (MODERATION_SEVERITIES.indexOf(severity) > MODERATION_SEVERITIES.indexOf(row.severity))
+    await tx.db
+      .update(cases)
+      .set({ severity, priority: moderationPriority(severity, row.reportWeight, tier, 0) })
+      .where(eq(cases.id, row.id));
+  return row.id;
 }
 
 export async function fileReport(ctx: Ctx, input: ReportRequest) {
@@ -235,6 +280,12 @@ export async function listCases(ctx: Ctx, query: CaseQuery) {
         eq(cases.noticeReason, query.reason),
         exists(
           ctx.db
+            .select({ id: facts.id })
+            .from(facts)
+            .where(and(eq(facts.caseId, cases.id), eq(facts.reason, query.reason))),
+        ),
+        exists(
+          ctx.db
             .select({ id: reports.id })
             .from(reports)
             .where(and(eq(reports.caseId, cases.id), eq(reports.reason, query.reason))),
@@ -293,54 +344,90 @@ export async function getCase(
         eq(cases.field, row.field),
       ),
     );
-  const [subject, author, authorHistory, signals, totalReports, prior, totalDecisions] = await Promise.all([
-    caseSubject(ctx.db, caseTarget(row), true),
-    subjectAuthor(ctx, row.authorId),
-    row.authorId
-      ? ctx.db
-          .select({
-            total: sql<number>`count(*) over ()`.mapWith(Number),
-            id: decisions.id,
-            caseId: decisions.caseId,
-            outcome: decisions.outcome,
-            reason: decisions.reason,
-            createdAt: decisions.createdAt,
-          })
-          .from(cases)
-          .innerJoin(decisions, eq(decisions.caseId, cases.id))
-          .where(and(eq(cases.authorId, row.authorId), eq(cases.state, "decided"), ne(cases.id, id)))
-          .orderBy(desc(decisions.id))
-          .limit(10)
-      : [],
-    ctx.db
-      .select({
-        id: reports.id,
-        reporterId: reports.reporterId,
-        reason: reports.reason,
-        note: reports.note,
-        language: reports.language,
-        createdAt: reports.createdAt,
-      })
-      .from(reports)
-      .where(
-        and(eq(reports.caseId, id), before.beforeReport ? lt(reports.id, before.beforeReport) : undefined),
-      )
-      .orderBy(desc(reports.id))
-      .limit(100),
-    ctx.db.select({ total: count() }).from(reports).where(eq(reports.caseId, id)),
-    ctx.db
-      .select()
-      .from(decisions)
-      .where(
-        and(
-          inArray(decisions.caseId, subjectCases),
-          before.beforeDecision ? lt(decisions.id, before.beforeDecision) : undefined,
-        ),
-      )
-      .orderBy(desc(decisions.id))
-      .limit(100),
-    ctx.db.select({ total: count() }).from(decisions).where(inArray(decisions.caseId, subjectCases)),
-  ]);
+  const assessmentFields = row.field
+    ? [row.field]
+    : Object.keys(surfaces[row.subjectKind].whole ?? surfaces[row.subjectKind].fields ?? {});
+  const [assessed, subject, author, authorHistory, signals, totalReports, prior, totalDecisions] =
+    await Promise.all([
+      ctx.db
+        .select({
+          id: facts.id,
+          classifier: facts.classifier,
+          label: facts.label,
+          categories: facts.categories,
+          scores: facts.scores,
+          language: facts.language,
+          surface: facts.surface,
+          chunk: facts.chunk,
+          chunks: facts.chunks,
+          truncated: facts.truncated,
+          mode: facts.mode,
+          policyVersion: facts.policyVersion,
+          createdAt: facts.createdAt,
+          caseId: facts.caseId,
+          reason: facts.reason,
+        })
+        .from(facts)
+        .where(
+          and(
+            eq(facts.subjectKind, row.subjectKind),
+            eq(facts.subjectId, row.subjectId),
+            inArray(facts.field, assessmentFields),
+            or(isNull(facts.caseId), eq(facts.caseId, id)),
+            row.decidedAt
+              ? sql`${facts.createdAt} <= (select c.decided_at from moderation_cases c where c.id=${id})`
+              : undefined,
+          ),
+        )
+        .orderBy(desc(facts.createdAt), desc(facts.id))
+        .limit(60),
+      caseSubject(ctx.db, caseTarget(row), true),
+      subjectAuthor(ctx, row.authorId),
+      row.authorId
+        ? ctx.db
+            .select({
+              total: sql<number>`count(*) over ()`.mapWith(Number),
+              id: decisions.id,
+              caseId: decisions.caseId,
+              outcome: decisions.outcome,
+              reason: decisions.reason,
+              createdAt: decisions.createdAt,
+            })
+            .from(cases)
+            .innerJoin(decisions, eq(decisions.caseId, cases.id))
+            .where(and(eq(cases.authorId, row.authorId), eq(cases.state, "decided"), ne(cases.id, id)))
+            .orderBy(desc(decisions.id))
+            .limit(10)
+        : [],
+      ctx.db
+        .select({
+          id: reports.id,
+          reporterId: reports.reporterId,
+          reason: reports.reason,
+          note: reports.note,
+          language: reports.language,
+          createdAt: reports.createdAt,
+        })
+        .from(reports)
+        .where(
+          and(eq(reports.caseId, id), before.beforeReport ? lt(reports.id, before.beforeReport) : undefined),
+        )
+        .orderBy(desc(reports.id))
+        .limit(100),
+      ctx.db.select({ total: count() }).from(reports).where(eq(reports.caseId, id)),
+      ctx.db
+        .select()
+        .from(decisions)
+        .where(
+          and(
+            inArray(decisions.caseId, subjectCases),
+            before.beforeDecision ? lt(decisions.id, before.beforeDecision) : undefined,
+          ),
+        )
+        .orderBy(desc(decisions.id))
+        .limit(100),
+      ctx.db.select({ total: count() }).from(decisions).where(inArray(decisions.caseId, subjectCases)),
+    ]);
   return {
     ...caseDto(row),
     reference: row.reference,
@@ -360,7 +447,11 @@ export async function getCase(
     },
     reports: signals.map((r) => ({ ...r, createdAt: iso(r.createdAt) })),
     reportCount: totalReports[0]!.total,
-    assessments: [],
+    assessments: assessed.map(({ caseId, createdAt, ...fact }) => ({
+      ...fact,
+      createdAt: iso(createdAt),
+      flagged: caseId === id,
+    })),
     decisions: prior.map(decisionDto),
     decisionCount: totalDecisions[0]!.total,
   };

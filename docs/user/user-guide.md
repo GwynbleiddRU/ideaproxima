@@ -402,7 +402,7 @@ a source, a counterargument) belongs in an argument, evidence or claim, where ot
 
 ## Roles, moderation and transparency
 
-When shadow screening is enabled, local software checks published text against the content policy. It records a private assessment. You can still read, report or appeal content through the usual moderation process, including while screening is unavailable.
+Local screening starts in shadow for every language and records private assessments after publication. In a language where flagging is later enabled, a signal can send a contribution to a moderator for review. A flag keeps the contribution visible. Reports and appeals remain available during model outages.
 
 When signed in, choose **Report** beside the contribution. Select the affected field if appropriate, choose a policy reason and send an optional private note. The receipt confirms that a moderator can review the report. The contribution remains visible until a moderator acts. Moderators can see the reporter’s identity and note. The public log shows the deciding moderator and their explanation. [Content policy and reason codes](content-policy.md)
 

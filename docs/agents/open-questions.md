@@ -34,7 +34,8 @@ default is fine; record the decision here and in the relevant document.
 12. **Licensing of contributions.** Data dumps for researchers (a public good) need an explicit licence (e.g.
     CC BY-SA). _Default:_ unspecified. Decide before public launch, and record acceptance per account.
 13. **AI-assisted contributions.** The concept implies AI help must be labelled and never counted as human
-    judgement. Step 22 records automated moderation provenance in private assessment facts. Human contribution
+    judgement. Automated moderation records private classifier provenance. Step 24 links the triggering facts
+    to a staff review case while the decision remains with a human. Human contribution
     provenance remains open for any feature that creates or assists revisions, claims, evidence or arguments.
 14. **Organisation accounts** (labs, NGOs, companies, foundations). _Default:_ free-text `initiatives.organization`.
 

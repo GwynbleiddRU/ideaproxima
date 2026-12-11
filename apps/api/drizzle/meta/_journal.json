@@ -162,6 +162,13 @@
       "when": 1796392825376,
       "tag": "0022_assessment_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796992323526,
+      "tag": "0023_spicy_kang",
+      "breakpoints": true
     }
   ]
 }

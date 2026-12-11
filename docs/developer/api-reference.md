@@ -2481,7 +2481,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `severity` | `low` \| `standard` \| `critical` | yes |  |
 | `priority` | number | yes |  |
 | `language` | string | yes | BCP 47 content language, or und when undetermined. |
-| `origin` | `report` \| `moderator` \| `appeal` \| `notice` | yes |  |
+| `origin` | `report` \| `moderator` \| `appeal` \| `notice` \| `automated` | yes |  |
 | `authorId` | string (uuid) \| null | yes (nullable) |  |
 | `assignedTo` | string (uuid) \| null | yes (nullable) |  |
 | `assignedUntil` | string (date-time) \| null | yes (nullable) |  |
@@ -2502,7 +2502,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `severity` | `low` \| `standard` \| `critical` | yes |  |
 | `priority` | number | yes |  |
 | `language` | string | yes | BCP 47 content language, or und when undetermined. |
-| `origin` | `report` \| `moderator` \| `appeal` \| `notice` | yes |  |
+| `origin` | `report` \| `moderator` \| `appeal` \| `notice` \| `automated` | yes |  |
 | `authorId` | string (uuid) \| null | yes (nullable) |  |
 | `assignedTo` | string (uuid) \| null | yes (nullable) |  |
 | `assignedUntil` | string (date-time) \| null | yes (nullable) |  |
@@ -2533,7 +2533,22 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `appeal.decisionId` | string (uuid) | yes |  |
 | `appeal.statement` | string | yes |  |
 | `appeal.language` | string | yes | BCP 47 content language, or und when undetermined. |
-| `assessments` | any[] | yes |  |
+| `assessments` | object[] | yes | 0–60 items |
+| `assessments[].id` | string (uuid) | yes |  |
+| `assessments[].classifier` | string | yes |  |
+| `assessments[].label` | `safe` \| `controversial` \| `unsafe` | yes |  |
+| `assessments[].categories` | string[] | yes |  |
+| `assessments[].scores` | map (string → number) | yes |  |
+| `assessments[].language` | string | yes | BCP 47 content language, or und when undetermined. |
+| `assessments[].surface` | string | yes |  |
+| `assessments[].chunk` | integer | yes |  |
+| `assessments[].chunks` | integer | yes |  |
+| `assessments[].truncated` | boolean | yes |  |
+| `assessments[].mode` | `shadow` \| `flag` | yes |  |
+| `assessments[].policyVersion` | string | yes |  |
+| `assessments[].createdAt` | string (date-time) | yes |  |
+| `assessments[].flagged` | boolean | yes |  |
+| `assessments[].reason` | `child_safety` \| `violence_threats` \| `dangerous_instructions` \| `harassment_hate` \| `privacy` \| `sexual_content` \| `self_harm` \| `spam_scam` \| `manipulation` \| `intellectual_property` \| `illegal_other` \| `not_a_contribution` \| null | yes (nullable) |  |
 | `decisions` | [`CaseDecision`](#schema-casedecision)[] | yes |  |
 | `reportCount` | integer | yes |  |
 | `decisionCount` | integer | yes |  |

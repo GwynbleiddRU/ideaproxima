@@ -93,6 +93,20 @@ async function auditScreen(page: Page) {
 }
 
 for (const scheme of ["light", "dark"] as const) {
+  test(`automated case evidence is readable (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: scheme === "dark" ? 390 : 1280, height: 850 });
+    await signIn(page, { email: "demo-idris@demo.ideaproxima.invalid", password: DEMO.password });
+    await page.goto("/moderation/cases");
+    await page.getByRole("link", { name: /Automated review · comment / }).click();
+    await expect(page.getByRole("heading", { name: "Automated assessments" })).toBeVisible();
+    await expect(page.getByText("Unethical Acts", { exact: true })).toBeVisible();
+    await expect(page.getByText(/Label score 1 · Flag mode/)).toBeVisible();
+    await expect(page.getByText(/Label score unavailable · Shadow mode/)).toBeVisible();
+    await expect(page.getByText(/comment.body · Chunk 1 of 1/)).toHaveCount(2);
+    await auditScreen(page);
+  });
+
   test(`private report, notices and independent restoration (${scheme})`, async ({ browser, baseURL }) => {
     test.setTimeout(150_000);
     const contexts = await Promise.all(

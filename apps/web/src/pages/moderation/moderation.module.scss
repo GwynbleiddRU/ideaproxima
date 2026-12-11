@@ -23,6 +23,23 @@
     color: var(--primary);
   }
 }
+.assessments {
+  display: grid;
+  gap: var(--space-5);
+  margin-block: var(--space-4);
+}
+.assessment {
+  display: grid;
+  gap: var(--space-4);
+  padding-block: var(--space-5) var(--space-2);
+  border-block-start: 1px solid var(--border);
+  .line {
+    justify-content: space-between;
+  }
+  .meta {
+    line-height: 1.85;
+  }
+}
 .stack {
   display: grid;
   gap: var(--space-4);

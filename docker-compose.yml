@@ -119,6 +119,9 @@ services:
       DATABASE_URL: postgres://ideaproxima:ideaproxima@postgres:5432/ideaproxima
       JOBS_MODE: worker
       MODERATION_AI_MODE: "${MODERATION_AI_MODE:-off}"
+      MODERATION_AI_LANGUAGES: "${MODERATION_AI_LANGUAGES:-}"
+      MODERATION_ROUTING: "${MODERATION_ROUTING:-judge_all}"
+      MODERATION_SHADOW_CLASSIFIERS: "${MODERATION_SHADOW_CLASSIFIERS:-}"
       INTERNAL_PORT: 9100
     depends_on:
       migrate:

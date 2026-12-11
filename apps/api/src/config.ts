@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import {
+  canonicalLanguage,
   RATE_LIMIT_POLICIES,
   resolveRateLimitPolicy,
   type RateLimitPolicyName,
@@ -78,7 +79,32 @@ const overrides = z.partialRecord(
 );
 
 const envSettings = z.object({
-  MODERATION_AI_MODE: z.enum(["off", "shadow"]).default("off"),
+  MODERATION_AI_MODE: z.enum(["off", "shadow", "flag"]).default("off"),
+  MODERATION_AI_LANGUAGES: z
+    .string()
+    .transform((raw, ctx) => {
+      try {
+        return z
+          .record(
+            z.string().refine((tag) => tag === "*" || canonicalLanguage(tag) === tag),
+            z.enum(["off", "shadow", "flag"]),
+          )
+          .parse(raw.trim() ? JSON.parse(raw) : {});
+      } catch {
+        ctx.addIssue({
+          code: "custom",
+          message: "expected canonical language tags or * mapped to off, shadow or flag",
+        });
+        return z.NEVER;
+      }
+    })
+    .default({ "*": "shadow" }),
+  MODERATION_ROUTING: z.enum(["judge_all", "screen_only", "cascade"]).default("judge_all"),
+  MODERATION_SHADOW_CLASSIFIERS: z
+    .string()
+    .default("")
+    .transform((raw) => (raw.trim() ? raw.split(",").map((s) => s.trim()) : []))
+    .pipe(z.array(z.enum(["rules", "screen", "judge"]))),
   NODE_ENV: z.enum(["development", "test", "production"]).optional(),
   APP_COMMIT: z
     .string()
@@ -193,9 +219,9 @@ function validSettings(...keys: (keyof typeof envSettings.shape)[]) {
 }
 
 const envSchema = envSettings
-  .refine((env) => env.MODERATION_AI_MODE !== "shadow" || env.JOBS_MODE === "worker", {
+  .refine((env) => env.MODERATION_AI_MODE === "off" || env.JOBS_MODE === "worker", {
     path: ["MODERATION_AI_MODE"],
-    error: "shadow requires a dedicated worker (JOBS_MODE=worker)",
+    error: "screening requires a dedicated worker (JOBS_MODE=worker)",
   })
   .refine((env) => env.NODE_ENV !== "production" || !!env.PUBLIC_BASE_URL, {
     path: ["PUBLIC_BASE_URL"],
@@ -312,9 +338,9 @@ export function loadConfig(
     policyRules.set(tier, resolved);
   }
   const queues = values.JOBS_QUEUES.filter(
-    (queue) => queue.name !== "moderation" || values.MODERATION_AI_MODE === "shadow",
+    (queue) => queue.name !== "moderation" || values.MODERATION_AI_MODE !== "off",
   );
-  if (values.MODERATION_AI_MODE === "shadow" && env.JOBS_QUEUES === undefined)
+  if (values.MODERATION_AI_MODE !== "off" && env.JOBS_QUEUES === undefined)
     queues.push({ name: "moderation", cap: 1 });
   const production = values.NODE_ENV === "production";
   const trustProxyHops = values.TRUST_PROXY_HOPS ?? Number(values.TRUST_PROXY);
@@ -385,7 +411,12 @@ export function loadConfig(
       baseUrl: values.PUBLIC_BASE_URL ?? "http://127.0.0.1:3000",
     },
     i18n: {},
-    moderation: { mode: values.MODERATION_AI_MODE },
+    moderation: {
+      mode: values.MODERATION_AI_MODE,
+      languages: values.MODERATION_AI_LANGUAGES,
+      routing: values.MODERATION_ROUTING,
+      shadowClassifiers: values.MODERATION_SHADOW_CLASSIFIERS,
+    },
   } as const;
 }
 

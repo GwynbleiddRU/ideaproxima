@@ -9841,7 +9841,8 @@
               "report",
               "moderator",
               "appeal",
-              "notice"
+              "notice",
+              "automated"
             ]
           },
           "authorId": {
@@ -9997,7 +9998,8 @@
               "report",
               "moderator",
               "appeal",
-              "notice"
+              "notice",
+              "automated"
             ]
           },
           "authorId": {
@@ -10294,9 +10296,117 @@
             ]
           },
           "assessments": {
+            "maxItems": 60,
             "type": "array",
             "items": {
-              "not": {}
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "classifier": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string",
+                  "enum": [
+                    "safe",
+                    "controversial",
+                    "unsafe"
+                  ]
+                },
+                "categories": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "scores": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "type": "number"
+                  }
+                },
+                "language": {
+                  "type": "string",
+                  "description": "BCP 47 content language, or und when undetermined."
+                },
+                "surface": {
+                  "type": "string"
+                },
+                "chunk": {
+                  "type": "integer"
+                },
+                "chunks": {
+                  "type": "integer"
+                },
+                "truncated": {
+                  "type": "boolean"
+                },
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "shadow",
+                    "flag"
+                  ]
+                },
+                "policyVersion": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "flagged": {
+                  "type": "boolean"
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "child_safety",
+                        "violence_threats",
+                        "dangerous_instructions",
+                        "harassment_hate",
+                        "privacy",
+                        "sexual_content",
+                        "self_harm",
+                        "spam_scam",
+                        "manipulation",
+                        "intellectual_property",
+                        "illegal_other",
+                        "not_a_contribution"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "classifier",
+                "label",
+                "categories",
+                "scores",
+                "language",
+                "surface",
+                "chunk",
+                "chunks",
+                "truncated",
+                "mode",
+                "policyVersion",
+                "createdAt",
+                "flagged",
+                "reason"
+              ],
+              "additionalProperties": false
             }
           },
           "decisions": {
