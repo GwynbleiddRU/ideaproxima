@@ -43,6 +43,12 @@ export const surfaces: Record<ModeratableKind, SurfaceGroup> = {
     table: ideas,
     id: ideas.id,
     author: ideas.proposedBy,
+    fieldAuthors: Object.fromEntries(
+      ["title", "summary", "tags"].map((field) => [
+        field,
+        sql`(select r.author_id from idea_revisions r where r.id=ideas.current_revision_id)`,
+      ]),
+    ),
     otherWholeAuthor: sql`(select r.author_id from idea_revisions r where r.id = ideas.current_revision_id)`,
     language: ideas.language,
     whole: { title: ideas.title, summary: ideas.summary, tags: ideas.tags },
@@ -184,6 +190,7 @@ export async function loadSurface(
     kind === "idea" && field === "tags" ? sql`array_to_string(${column}, E'\\n')` : sql`${column}::text`;
   const query = db
     .select({
+      revision: kind === "idea" ? sql<string | null>`ideas.current_revision_id` : sql<null>`null::uuid`,
       text: sql<string | null>`${text}`,
       language: sql<string>`${language ?? sql`'und'`}`,
       authorId: sql<string | null>`${group.fieldAuthors?.[field] ?? group.author}`,

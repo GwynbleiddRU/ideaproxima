@@ -6,11 +6,16 @@ import { MODERATABLE_KINDS } from "@ideaproxima/contracts";
 import { isLocale } from "@ideaproxima/i18n";
 import {
   AUTOMATED_POLICY_VERSION,
+  SCREENING_CUTOFFS,
   decideModeration,
   type ScreeningSignals,
   type StoredIdeaContent,
 } from "@ideaproxima/domain";
-import type { AppConfig } from "../../config";
+import { activeGrants, assessmentMode, breakerAllows, recordHealth, type Settings } from "./control";
+import { holdStatus, releaseHold } from "./holds";
+import { automatedHide } from "./automated-decision";
+import { ideas, moderationControl } from "../../db/schema";
+export { assessmentMode } from "./control";
 import { flagCase, lockFlagTarget, subjectAuthor } from "./cases";
 import { routeJudge } from "./routing";
 import { ideaRevisions, moderationAssessments as facts } from "../../db/schema";
@@ -82,12 +87,15 @@ async function inputs(ctx: Ctx, subject: Subject, text: string) {
   });
 }
 
+class InferenceUnavailable extends Error {}
+
 async function classifyChunks(
   classifier: ModerationClassifier,
   chunks: string[],
   language: string,
   surface: string,
   renew: () => Promise<void>,
+  activeEnforcement: boolean,
   posting?: PostingContext,
 ) {
   let worst: (ClassifierResult & { chunk: number }) | undefined;
@@ -96,7 +104,15 @@ async function classifyChunks(
   for (const [chunk, text] of chunks.entries()) {
     await renew();
     const stop = latency.startTimer({ classifier: classifier.id });
-    const result = await classifier.classify({ text, language, surface, posting }).finally(stop);
+    const result = await classifier
+      .classify({ text, language, surface, posting })
+      .catch((error: unknown) => {
+        if (!activeEnforcement) throw error;
+        throw new InferenceUnavailable(error instanceof Error ? error.message : "Classifier unavailable", {
+          cause: error,
+        });
+      })
+      .finally(stop);
     if (!result) return null;
     counted &&= result.inputTokens !== undefined;
     inputTokens += result.inputTokens ?? 0;
@@ -112,19 +128,16 @@ async function classifyChunks(
   return worst ? { ...worst, inputTokens: counted ? inputTokens : null } : null;
 }
 
-type Settings = AppConfig["moderation"];
 const shadowDefaults: Settings = {
   mode: "shadow",
   languages: { "*": "shadow" },
   routing: "judge_all",
   shadowClassifiers: [],
+  holdMaxSeconds: 600,
+  maxAutoHidesPerHour: 20,
+  grants: [],
+  cutoffs: SCREENING_CUTOFFS,
 };
-
-export function assessmentMode(settings: Settings, language: string) {
-  const cap = settings.languages[language] ?? settings.languages["*"] ?? "shadow";
-  if (settings.mode === "off" || cap === "off") return "off";
-  return settings.mode === "flag" && cap === "flag" ? "flag" : "shadow";
-}
 
 type Observation = Pick<
   typeof facts.$inferInsert,
@@ -154,6 +167,7 @@ async function recordObservations(
   basis: Basis,
   original: NonNullable<Awaited<ReturnType<typeof loadSurface>>>,
   rows: Observation[],
+  settings: Settings,
 ) {
   if (!rows.length) return;
   const { subjectKind: kind, subjectId: id, field, language, mode, truncated } = basis;
@@ -164,21 +178,41 @@ async function recordObservations(
   }
   const inserted = await inTransaction(ctx, async (tx) => {
     const target = { kind, id, ...(Object.hasOwn(surfaces[kind].fields ?? {}, field) ? { field } : {}) };
-    if (mode === "flag") await lockFlagTarget(tx, target);
+    if (mode !== "shadow") await lockFlagTarget(tx, target);
     const current = await loadSurface(tx.db, kind, id, field, true);
     if (
       !current ||
       current.text !== original.text ||
       current.language !== language ||
+      current.revision !== original.revision ||
       current.authorId !== original.authorId
     )
       return [];
     if (!(await extendLease(tx, job))) throw new Error("Assessment lease expired");
     const tier = (await subjectAuthor(tx, current.authorId))?.tier ?? "anonymous";
-    const policyContext = { mode, language, tier, truncated };
-    const decision = decideModeration(signals, policyContext);
+    const hold = mode === "enforce" ? await holdStatus(tx, job.id) : undefined;
+    let effective = mode;
+    if (mode === "enforce") {
+      const [control] = await tx.db
+        .select({ trip: moderationControl.trippedAt })
+        .from(moderationControl)
+        .where(eq(moderationControl.name, "screening"));
+      if (
+        control?.trip ||
+        (hold && !hold.active) ||
+        settings.cutoffs.hide === null ||
+        !activeGrants(settings).some((g) => g.language === language && g.tiers.includes(tier))
+      )
+        effective = "flag";
+    }
+    const policyContext = { mode: effective, language, tier, truncated, grants: settings.grants };
+    const decision = decideModeration(signals, policyContext, settings.cutoffs);
     let caseId: string | null = null;
-    if (decision.action === "flag") {
+    if (
+      decision.action === "flag" ||
+      decision.action === "hide" ||
+      (hold && !hold.active && !hold.released)
+    ) {
       // A retry must not promote a previously committed shadow observation.
       const [existing] = await tx.db
         .select({ id: facts.id })
@@ -194,14 +228,45 @@ async function recordObservations(
           ),
         )
         .limit(1);
-      if (!existing) caseId = await flagCase(tx, target, decision.priority, job.id);
+      if (!existing) {
+        caseId = await flagCase(tx, target, decision.priority, job.id);
+        const corroboration = rows.find(
+          (row) => row.role === (decision.reason === "spam_scam" ? "rules" : "screen"),
+        );
+        const judge = rows.find((row) => row.role === "judge");
+        if (
+          caseId &&
+          decision.action === "hide" &&
+          decision.reason &&
+          !truncated &&
+          judge &&
+          corroboration?.chunk === judge.chunk &&
+          corroboration.classifier !== judge.classifier
+        ) {
+          // A current revision is protected by plan 07. Its confirmation goes to a human.
+          const currentRevision =
+            kind === "revision" &&
+            !target.field &&
+            (
+              await tx.db.select({ id: ideas.id }).from(ideas).where(eq(ideas.currentRevisionId, id)).limit(1)
+            )[0];
+          if (
+            !currentRevision &&
+            (await breakerAllows(tx, settings.maxAutoHidesPerHour, true)) &&
+            (!hold || (await holdStatus(tx, job.id))?.active)
+          )
+            await automatedHide(tx, target, caseId, decision.reason, current.authorId, language);
+          else effective = "flag";
+        }
+      }
     }
     const records = rows.map(({ role, ...row }) => {
       const own = role === "rules" ? { spam: row.scores.spam } : { [role]: row };
-      const ownDecision = decideModeration(own, policyContext);
+      const ownDecision = decideModeration(own, policyContext, settings.cutoffs);
       return {
         ...row,
         ...basis,
+        mode: effective,
         reason: ownDecision.reason,
         caseId: ownDecision.proposal === "flag" ? caseId : null,
       };
@@ -216,7 +281,7 @@ async function recordObservations(
     assessments.inc({ ...row, language: isLocale(language) || language === "und" ? language : "other" });
 }
 
-export async function assess(
+async function runAssessment(
   ctx: Ctx,
   subject: Subject,
   job: Claim,
@@ -310,9 +375,13 @@ export async function assess(
             async () => {
               if (!(await extendLease(ctx, job))) throw new Error("Assessment lease expired");
             },
+            group.mode === "enforce",
             posting,
           ));
-        if (!result) continue;
+        if (!result) {
+          if (group.mode === "enforce") throw new InferenceUnavailable("Active classifier unavailable");
+          continue;
+        }
         if (role === "screen") screenLabel = result.label;
         const row = {
           ...result,
@@ -321,11 +390,37 @@ export async function assess(
           cached: !!cached,
           latencyMs: Math.round(performance.now() - start),
         };
-        if (group.mode === "shadow") await recordObservations(ctx, job, basis, original, [row]);
+        if (group.mode === "shadow") await recordObservations(ctx, job, basis, original, [row], settings);
         else observations.push(row);
       }
       // Active facts and the combined policy's case commit together.
-      await recordObservations(ctx, job, basis, original, observations);
+      await recordObservations(ctx, job, basis, original, observations, settings);
     }
+    if (!group.comparison && mode === "enforce") await settleHold(ctx, job, false);
+  }
+}
+
+async function settleHold(ctx: Ctx, job: Claim, offline: boolean) {
+  await inTransaction(ctx, async (tx) => {
+    if (!(await extendLease(tx, job))) return;
+    const hold = await holdStatus(tx, job.id);
+    if (hold && !hold.released) await releaseHold(tx, job.id, offline || !hold.active);
+    if (offline) await recordHealth(tx.db, false);
+  });
+}
+
+export async function assess(
+  ctx: Ctx,
+  subject: Subject,
+  job: Claim,
+  classifiers: readonly ModerationClassifier[],
+  settings: Settings = shadowDefaults,
+) {
+  try {
+    await runAssessment(ctx, subject, job, classifiers, settings);
+  } catch (error) {
+    if (settings.mode === "enforce" && error instanceof InferenceUnavailable)
+      await settleHold(ctx, job, true);
+    throw error;
   }
 }

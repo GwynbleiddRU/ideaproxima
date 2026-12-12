@@ -1,3 +1,4 @@
+import { resetBreaker } from "../src/modules/moderation/control";
 import "../src/load-env";
 import { uniformWeights } from "@ideaproxima/domain";
 import { loadConfig } from "../src/config";
@@ -18,9 +19,13 @@ async function command(ctx: Ctx, args: string[]) {
     if (args.length === 3 && flag === "--kind" && value)
       return console.info(await retryFailed(ctx, { kind: value }));
   }
+  if (action === "reset-moderation-breaker" && flag && args.length === 2) {
+    if (!(await resetBreaker(ctx, flag))) throw new Error("Trip timestamp does not match the active breaker");
+    return console.info("Moderation breaker reset");
+  }
   if (action === "purge" && args.length === 1) return console.info("Purged jobs:", await purgeJobs(ctx));
   throw new Error(
-    "Usage: jobs list [--state pending|running|done|failed] | retry <id> | retry --kind <kind> | purge",
+    "Usage: jobs list [--state pending|running|done|failed] | retry <id> | retry --kind <kind> | purge | reset-moderation-breaker <trip-ISO-time>",
   );
 }
 

@@ -478,7 +478,7 @@ one.
 
 ### Register a new moderation surface
 
-Add the text column, subject identifier, author and field language to `modules/moderation/surfaces.ts`. Add a migration extending the table’s `assessment_write` trigger for inserts and edits. The job carries the registry field name. Extend the HTTP fixture in `visibility.test.ts` with a distinct marker and check that the write enqueues exactly one pending job for the field. Moderator statements of reasons are excluded.
+Add the text column, subject identifier, author and field language to `modules/moderation/surfaces.ts`. Add a migration extending the table’s `assessment_write` trigger for inserts and edits. The job carries the registry field name. Extend the HTTP fixture in `visibility.test.ts` with a distinct marker and check that the write enqueues exactly one pending job for the field. Moderator statements of reasons are excluded. For a new contribution with a recorded language, call `holdPublication` after the insert in the publication transaction. Test its normal response, all public projections (including ledger labels and search), author and staff access, deadline release and human review under a synthetic grant.
 
 ## Troubleshooting
 

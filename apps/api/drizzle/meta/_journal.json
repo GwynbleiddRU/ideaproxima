@@ -169,6 +169,27 @@
       "when": 1796992323526,
       "tag": "0023_spicy_kang",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797020911031,
+      "tag": "0024_faithful_speed",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797021503653,
+      "tag": "0025_conscious_krista_starr",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797021527870,
+      "tag": "0026_sturdy_krista_starr",
+      "breakpoints": true
     }
   ]
 }

@@ -36,6 +36,7 @@ import {
 } from "../../db/schema";
 import { refreshIdeaMetrics } from "../metrics/service";
 import { recordActivity } from "../shared/activity";
+import { holdPublication } from "../moderation/holds";
 import { inTransaction, type Ctx } from "../shared/context";
 import { lockKey } from "../shared/locks";
 import { iso, personRefs, refOrUnknown } from "../shared/refs";
@@ -158,6 +159,7 @@ export async function proposeIdea(ctx: Ctx, input: IdeaContentInput): Promise<Id
       rationale: "Idea proposed.",
       decidedBy: actorId,
     });
+    await holdPublication(tx, "revision", revision!.id, content.language, [idea.id]);
     await recordActivity(tx, {
       action: "idea.proposed",
       ideaIds: [idea.id],
@@ -239,6 +241,7 @@ export async function submitRevision(
       await applyRevision(tx, idea.id, revision!.id, content, topicIds);
       await refreshIdeaMetrics(tx, [idea.id]);
     }
+    await holdPublication(tx, "revision", revision!.id, content.language, [idea.id]);
     await recordActivity(tx, {
       action: publish ? "revision.published" : "revision.proposed",
       ideaIds: [idea.id],

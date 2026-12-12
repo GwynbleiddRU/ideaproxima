@@ -1,3 +1,4 @@
+import { visibleSubject } from "../moderation/holds";
 import { fieldRedactions } from "../moderation/visibility";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import type {
@@ -13,6 +14,7 @@ import { currentStewardIds, findIdea } from "../ideas/queries";
 import { sourceDto } from "../knowledge/service";
 import { refreshIdeaMetrics } from "../metrics/service";
 import { recordActivity } from "../shared/activity";
+import { holdPublication } from "../moderation/holds";
 import { contributionLanguage, inheritedLanguage } from "../search/language";
 import { inTransaction, isModerator, type Ctx } from "../shared/context";
 import { ideaRefs, iso, personRefs, refOrUnknown } from "../shared/refs";
@@ -28,7 +30,7 @@ async function initiativeDtos(ctx: Ctx, rows: InitiativeRow[]): Promise<Initiati
     .from(outcomes)
     .where(
       and(
-        isModerator(ctx) ? undefined : isNull(outcomes.hiddenAt),
+        isModerator(ctx) ? undefined : and(isNull(outcomes.hiddenAt), visibleSubject(ctx, "outcome")),
         inArray(
           outcomes.initiativeId,
           rows.map((r) => r.id),
@@ -50,9 +52,8 @@ async function initiativeDtos(ctx: Ctx, rows: InitiativeRow[]): Promise<Initiati
       ...sourceRows.map((s) => s.registeredBy),
     ]),
     ideaRefs(
-      ctx.db,
+      ctx,
       rows.map((r) => r.ideaId),
-      isModerator(ctx),
     ),
   ]);
   const sourceMap = new Map(sourceRows.map((s) => [s.id, sourceDto(s, refs)]));
@@ -94,7 +95,10 @@ async function initiativeDtos(ctx: Ctx, rows: InitiativeRow[]): Promise<Initiati
 }
 
 async function findInitiative(ctx: Ctx, id: string): Promise<InitiativeRow> {
-  const [row] = await ctx.db.select().from(initiatives).where(eq(initiatives.id, id));
+  const [row] = await ctx.db
+    .select()
+    .from(initiatives)
+    .where(and(eq(initiatives.id, id), visibleSubject(ctx, "initiative")));
   if (!row || (row.hiddenAt && !isModerator(ctx))) throw notFound("initiative_not_found");
   return row;
 }
@@ -131,6 +135,7 @@ export async function createInitiative(
         createdBy: ctx.actor!.id,
       })
       .returning();
+    await holdPublication(tx, "initiative", created!.id, created!.language, [idea.id]);
     await recordActivity(tx, {
       action: "initiative.created",
       ideaIds: [idea.id],
@@ -213,6 +218,7 @@ export async function recordOutcome(
         recordedBy: ctx.actor!.id,
       })
       .returning();
+    await holdPublication(tx, "outcome", outcome!.id, outcome!.language, [initiative.ideaId]);
     await recordActivity(tx, {
       action: "outcome.recorded",
       ideaIds: [initiative.ideaId],
@@ -229,7 +235,12 @@ export async function listIdeaInitiatives(ctx: Ctx, ideaRef: string): Promise<In
   const rows = await ctx.db
     .select()
     .from(initiatives)
-    .where(and(eq(initiatives.ideaId, idea.id), isModerator(ctx) ? undefined : isNull(initiatives.hiddenAt)))
+    .where(
+      and(
+        eq(initiatives.ideaId, idea.id),
+        isModerator(ctx) ? undefined : and(isNull(initiatives.hiddenAt), visibleSubject(ctx, "initiative")),
+      ),
+    )
     .orderBy(asc(initiatives.createdAt));
   return initiativeDtos(ctx, rows);
 }

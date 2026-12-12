@@ -1,3 +1,4 @@
+import { heldFromViewer, visibleIdea } from "../moderation/holds";
 import { inArray, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn, AnyPgTable } from "drizzle-orm/pg-core";
 import {
@@ -32,12 +33,18 @@ interface LabelSource {
   id: AnyPgColumn;
   label: AnyPgColumn | SQL;
   language?: AnyPgColumn | SQL;
-  parentHidden?: SQL;
+  parentHidden?: SQL | ((ctx: Ctx) => SQL);
 }
 
 /** Labels follow the subject, including claim links and outcomes embedded under an initiative. */
 const labels: Record<SubjectKind, LabelSource> = {
-  idea: { table: ideas, id: ideas.id, label: ideas.title, language: ideas.language },
+  idea: {
+    table: ideas,
+    id: ideas.id,
+    label: ideas.title,
+    language: ideas.language,
+    parentHidden: (ctx) => sql`not ${visibleIdea(ctx, sql`ideas.current_revision_id`)}`,
+  },
   revision: {
     table: ideaRevisions,
     id: ideaRevisions.id,
@@ -49,7 +56,8 @@ const labels: Record<SubjectKind, LabelSource> = {
     id: ideaClaims.id,
     label: sql`(select c.statement from claims c where c.id = idea_claims.claim_id)`,
     language: sql`(select c.language from claims c where c.id = idea_claims.claim_id)`,
-    parentHidden: sql`exists(select 1 from claims c where c.id = idea_claims.claim_id and c.hidden_at is not null)`,
+    parentHidden: (ctx) =>
+      sql`exists(select 1 from claims c where c.id = idea_claims.claim_id and (c.hidden_at is not null or ${heldFromViewer(ctx, "claim", sql`c.id`)}))`,
   },
   evidence: { table: evidence, id: evidence.id, label: evidence.summary, language: evidence.language },
   argument: {
@@ -72,7 +80,8 @@ const labels: Record<SubjectKind, LabelSource> = {
     id: outcomes.id,
     label: outcomes.summary,
     language: outcomes.language,
-    parentHidden: sql`exists(select 1 from initiatives i where i.id = outcomes.initiative_id and i.hidden_at is not null)`,
+    parentHidden: (ctx) =>
+      sql`exists(select 1 from initiatives i where i.id = outcomes.initiative_id and (i.hidden_at is not null or ${heldFromViewer(ctx, "initiative", sql`i.id`)}))`,
   },
   stage_transition: { table: stageTransitions, id: stageTransitions.id, label: stageTransitions.toStage },
   evaluation_submission: { table: evaluations, id: evaluations.submissionId, label: evaluations.rationale },
@@ -105,7 +114,7 @@ export async function activitySubjects(ctx: Ctx, items: (typeof activities.$infe
       const outerId = sql`${table}.${sql.identifier(id.name)}`;
       const hidden = isModerator(ctx)
         ? sql`false`
-        : sql`(exists(select 1 from ${contentVisibility} v where v.subject_kind = ${kind} and v.subject_id = ${outerId}) or ${parentHidden ?? sql`false`})`;
+        : sql`(exists(select 1 from ${contentVisibility} v where v.subject_kind = ${kind} and v.subject_id = ${outerId}) or ${heldFromViewer(ctx, kind, outerId)} or ${(typeof parentHidden === "function" ? parentHidden(ctx) : parentHidden) ?? sql`false`})`;
       const rows = await ctx.db
         .selectDistinct({
           id,

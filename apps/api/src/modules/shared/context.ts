@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import type { Actor, WeightPolicy } from "@ideaproxima/domain";
+import type { AppConfig } from "../../config";
 import type { Database } from "../../db/client";
 import type { MailSender } from "../mail/sender";
 import { isRetryableTransactionError, sqlState } from "../../db/errors";
@@ -18,6 +19,7 @@ export interface Ctx {
   weights: WeightPolicy;
   metricsRefreshMode?: "sync" | "async";
   requireVerifiedEmail?: boolean;
+  moderation?: AppConfig["moderation"];
   passwordBreachCheck?: "off" | "hibp";
   securityMetadata?: () => { networkKeyHash: string | null; userAgent: string | null };
   mail?: { baseUrl: string; key: string; sender: MailSender };

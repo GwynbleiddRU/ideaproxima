@@ -9882,6 +9882,10 @@
             "type": "string",
             "format": "date-time"
           },
+          "confirmationOf": {
+            "type": "string",
+            "format": "uuid"
+          },
           "decidedAt": {
             "anyOf": [
               {
@@ -10038,6 +10042,10 @@
           "openedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "confirmationOf": {
+            "type": "string",
+            "format": "uuid"
           },
           "decidedAt": {
             "anyOf": [
@@ -10351,7 +10359,8 @@
                   "type": "string",
                   "enum": [
                     "shadow",
-                    "flag"
+                    "flag",
+                    "enforce"
                   ]
                 },
                 "policyVersion": {

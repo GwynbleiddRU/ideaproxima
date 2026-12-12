@@ -36,20 +36,35 @@ export async function fileAppeal(
     if ((await tx.db.select({ id: appeals.id }).from(appeals).where(eq(appeals.decisionId, id))).length)
       throw new DomainError("conflict", "already_appealed");
     const { subjectKind, subjectId, field, authorId, severity, language, priority } = original.row;
-    const [row] = await tx.db
-      .insert(cases)
-      .values({
-        subjectKind,
-        subjectId,
-        field,
-        authorId,
-        severity,
-        language,
-        priority,
-        origin: "appeal",
-        reference: received?.reference,
-      })
-      .returning();
+    const [confirmation] = await tx.db.select().from(cases).where(eq(cases.confirmationOf, id)).for("update");
+    // One human review resolves both the mandatory confirmation and an appeal filed while it is pending.
+    const [row] =
+      confirmation && confirmation.state !== "decided"
+        ? await tx.db
+            .update(cases)
+            .set({
+              origin: "appeal",
+              state: "open",
+              assignedTo: null,
+              assignedUntil: null,
+              reference: received?.reference,
+            })
+            .where(eq(cases.id, confirmation.id))
+            .returning()
+        : await tx.db
+            .insert(cases)
+            .values({
+              subjectKind,
+              subjectId,
+              field,
+              authorId,
+              severity,
+              language,
+              priority,
+              origin: "appeal",
+              reference: received?.reference,
+            })
+            .returning();
     await tx.db.insert(appeals).values({
       decisionId: id,
       caseId: row!.id,

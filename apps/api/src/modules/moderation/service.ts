@@ -1,3 +1,5 @@
+import { breakerAllows } from "./control";
+import { contentVisibility, moderationHolds } from "../../db/schema";
 import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import { enqueue } from "../jobs/queue";
 import { lockKey } from "../shared/locks";
@@ -37,7 +39,15 @@ import { moderationDecisionSeconds } from "../../observability/metrics";
 import { recordedTarget } from "../shared/targets";
 import { uuidv7 } from "../../lib/ids";
 import { contributionLanguage } from "../search/language";
-import { caseTarget, checkAssignment, decisionDto, lockCase, openCase, type CaseRow } from "./cases";
+import {
+  caseTarget,
+  checkAssignment,
+  decisionDto,
+  lockCase,
+  openCase,
+  reportCaseFor,
+  type CaseRow,
+} from "./cases";
 import { setVisibility } from "./visibility";
 
 /** Resolve timelines from the recorded facts, including revisions and stages created without a ledger subject. */
@@ -152,6 +162,29 @@ async function applyDecision(tx: Ctx, row: CaseRow, input: DecisionInput) {
     )
       throw new DomainError("validation_failed", "invalid_appeal_resolution");
   }
+  let expectedDecision =
+    original && (outcome === "restore" || outcome === "unredact") ? original.id : undefined;
+  if (row.confirmationOf && !original) {
+    if (outcome === "no_action") {
+      const [active] = await tx.db
+        .select({ id: contentVisibility.decisionId })
+        .from(contentVisibility)
+        .where(eq(contentVisibility.decisionId, row.confirmationOf))
+        .limit(1);
+      if (active) throw new DomainError("validation_failed", "invalid_visibility_target");
+    } else {
+      if (!changingVisibility) throw new DomainError("validation_failed", "invalid_visibility_target");
+      expectedDecision = row.confirmationOf;
+    }
+  }
+  if (original?.automated && expectedDecision) {
+    const [confirmed] = await tx.db
+      .select({ id: moderationDecisions.id, outcome: moderationDecisions.outcome })
+      .from(moderationCases)
+      .innerJoin(moderationDecisions, eq(moderationDecisions.id, moderationCases.decisionId))
+      .where(eq(moderationCases.confirmationOf, original.id));
+    if (confirmed?.outcome === original.outcome) expectedDecision = confirmed.id;
+  }
   let account;
   if (action || outcome === "hide_contributions" || outcome === "restore_contributions") {
     if (!row.authorId) throw notFound("person_not_found");
@@ -206,10 +239,21 @@ async function applyDecision(tx: Ctx, row: CaseRow, input: DecisionInput) {
   if (action && account) await applyAccountAction(tx, account, action, decisionId);
   if (changingVisibility) {
     await setVisibility(tx, target, visibilityStates[outcome], decisionId, {
-      expectedDecision:
-        original && (outcome === "restore" || outcome === "unredact") ? original.id : undefined,
+      expectedDecision,
     });
   }
+  // A human decision ends outstanding publication holds on the reviewed target.
+  await tx.db
+    .update(moderationHolds)
+    .set({ releasedAt: sql`clock_timestamp()` })
+    .where(
+      and(
+        eq(moderationHolds.subjectKind, kind),
+        eq(moderationHolds.subjectId, id),
+        field ? eq(moderationHolds.field, field) : undefined,
+        sql`${moderationHolds.releasedAt} is null`,
+      ),
+    );
   if (outcome === "hide_contributions" || outcome === "restore_contributions")
     await enqueue(tx, { kind: "moderation.cleanup", payload: { decisionId } });
   const ideaIds = await moderationIdeaIds(tx, kind, id);
@@ -239,7 +283,11 @@ async function applyDecision(tx: Ctx, row: CaseRow, input: DecisionInput) {
     ["idea", "claim", "evidence", "argument", "comment", "initiative"].includes(kind)
   )
     await refreshIdeaMetrics(tx, ideaIds);
-  await queueDecisionMail(tx, row.id, decisionId, row.authorId, original?.caseId);
+  const sourceCase =
+    original || row.confirmationOf ? await reportCaseFor(tx, original?.caseId ?? row.id) : row.id;
+  if (row.confirmationOf || original?.automated || (original && sourceCase !== original.caseId))
+    await breakerAllows(tx, tx.moderation?.maxAutoHidesPerHour ?? 20, false);
+  await queueDecisionMail(tx, row.id, decisionId, row.authorId, sourceCase);
   afterCommit(tx, () =>
     moderationDecisionSeconds.observe(
       { severity: row.severity },

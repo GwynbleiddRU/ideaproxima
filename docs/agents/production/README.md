@@ -194,7 +194,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 22   | 08   | A     | Model files, inference service, classifier, assessments, `shadow` mode                                     | Decision 18 approved  | Done 2026-12-06 |
 | 23   | 08   | B     | Golden set in twelve languages, evaluation runner, rules classifier, decision policy                       | —                     | Done 2026-12-10 |
 | 24   | 08   | C     | `flag` mode, the assessment panel, model comparison on the golden set, runbook, alert definitions          | Panel approved        | Done 2026-12-11 |
-| 25   | 08   | D     | `enforce` mode built and tested, switched off                                                              | —                     | Not started     |
+| 25   | 08   | D     | `enforce` mode built and tested, switched off                                                              | —                     | Done 2026-12-13 |
 | 26   | 04   | C     | Sign-in with ORCID, then Google and GitHub                                                                 | Decision 13; mock-ups | Not started     |
 | 27   | 04   | D     | Staff second factor, export, deletion with grace period                                                    | Mock-ups              | Not started     |
 | 28   | 09   | A     | Load dataset, k6 scenarios, baseline report                                                                | —                     | Not started     |

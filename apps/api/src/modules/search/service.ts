@@ -1,3 +1,4 @@
+import { heldFromViewer, visibleIdea } from "../moderation/holds";
 import { inArray, sql } from "drizzle-orm";
 import type { SearchQuery, SearchResults } from "@ideaproxima/contracts";
 import { SEARCH_KINDS, type SearchKind } from "@ideaproxima/domain";
@@ -19,6 +20,7 @@ async function rankedPage(ctx: Ctx, kind: SearchKind, query: SearchQuery, locale
     sql`select d.subject_id as id from search_documents d
     where d.subject_kind = ${kind} and ${match}
       and ${isModerator(ctx) && kind !== "person" ? sql`true` : sql`d.visible`}
+      and ${kind === "idea" ? sql`exists(select 1 from ideas i where i.id=d.subject_id and ${visibleIdea(ctx, sql`i.current_revision_id`)})` : sql`not ${heldFromViewer(ctx, kind, sql`d.subject_id`)}`}
       ${query.language ? sql`and ${inArray(sql`d.language`, query.language)}` : sql.empty()}
     order by ${rank} desc, d.sort_at desc, d.subject_id desc limit ${limit + 1} offset ${offset}`,
   );

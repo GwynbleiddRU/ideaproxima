@@ -92,13 +92,30 @@ async function auditScreen(page: Page) {
   expect(width.page, page.url()).toBeLessThanOrEqual(width.viewport);
 }
 
+test("a human restores an automated hide from its confirmation case", async ({ page }) => {
+  await signIn(page, { email: "demo-idris@demo.ideaproxima.invalid", password: DEMO.password });
+  await page.goto("/moderation/cases");
+  await page
+    .getByRole("link", { name: "Automated review · comment 00000000-0000-4000-8000-000000000025" })
+    .click();
+  await expect(page.getByRole("heading", { name: "Review automated decision" })).toBeVisible();
+  await expect(page.getByText(/Label score 1 · Enforcement mode/)).toHaveCount(2);
+  await page.getByRole("button", { name: "Claim case" }).click();
+  await page.getByLabel("Outcome").selectOption("restore");
+  await page.getByLabel("Public statement").fill("The synthetic privacy flag was incorrect.");
+  await page.getByRole("button", { name: "Record decision" }).click();
+  await expect(page.getByText("Decided", { exact: true })).toBeVisible();
+});
+
 for (const scheme of ["light", "dark"] as const) {
   test(`automated case evidence is readable (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await page.setViewportSize({ width: scheme === "dark" ? 390 : 1280, height: 850 });
     await signIn(page, { email: "demo-idris@demo.ideaproxima.invalid", password: DEMO.password });
     await page.goto("/moderation/cases");
-    await page.getByRole("link", { name: /Automated review · comment / }).click();
+    await page
+      .getByRole("link", { name: "Automated review · comment 00000000-0000-4000-8000-000000000024" })
+      .click();
     await expect(page.getByRole("heading", { name: "Automated assessments" })).toBeVisible();
     await expect(page.getByText("Unethical Acts", { exact: true })).toBeVisible();
     await expect(page.getByText(/Label score 1 · Flag mode/)).toBeVisible();

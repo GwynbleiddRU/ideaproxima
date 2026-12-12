@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
 import {
   canonicalLanguage,
+  SCREENING_CUTOFFS,
+  type ScreeningContext,
   RATE_LIMIT_POLICIES,
   resolveRateLimitPolicy,
   type RateLimitPolicyName,
@@ -79,7 +81,9 @@ const overrides = z.partialRecord(
 );
 
 const envSettings = z.object({
-  MODERATION_AI_MODE: z.enum(["off", "shadow", "flag"]).default("off"),
+  MODERATION_AI_MODE: z.enum(["off", "shadow", "flag", "enforce"]).default("off"),
+  MODERATION_HOLD_MAX_SECONDS: integer(1, 600).default(600),
+  MODERATION_MAX_AUTO_HIDES_PER_HOUR: integer(1, 100000).default(20),
   MODERATION_AI_LANGUAGES: z
     .string()
     .transform((raw, ctx) => {
@@ -87,13 +91,13 @@ const envSettings = z.object({
         return z
           .record(
             z.string().refine((tag) => tag === "*" || canonicalLanguage(tag) === tag),
-            z.enum(["off", "shadow", "flag"]),
+            z.enum(["off", "shadow", "flag", "enforce"]),
           )
           .parse(raw.trim() ? JSON.parse(raw) : {});
       } catch {
         ctx.addIssue({
           code: "custom",
-          message: "expected canonical language tags or * mapped to off, shadow or flag",
+          message: "expected canonical language tags or * mapped to off, shadow, flag or enforce",
         });
         return z.NEVER;
       }
@@ -416,6 +420,10 @@ export function loadConfig(
       languages: values.MODERATION_AI_LANGUAGES,
       routing: values.MODERATION_ROUTING,
       shadowClassifiers: values.MODERATION_SHADOW_CLASSIFIERS,
+      holdMaxSeconds: values.MODERATION_HOLD_MAX_SECONDS,
+      maxAutoHidesPerHour: values.MODERATION_MAX_AUTO_HIDES_PER_HOUR,
+      grants: [] as NonNullable<ScreeningContext["grants"]>,
+      cutoffs: SCREENING_CUTOFFS,
     },
   } as const;
 }

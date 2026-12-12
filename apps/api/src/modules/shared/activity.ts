@@ -41,6 +41,8 @@ export const ACTIVITY_ACTIONS = [
   "initiative.status_changed",
   "outcome.recorded",
   "comment.posted",
+  "review.held",
+  "review.released",
   "moderation.hidden",
   "moderation.restored",
   "moderation.redacted",
@@ -140,6 +142,8 @@ const payloadKeys: Partial<Record<ActivityAction, readonly string[]>> = {
   "initiative.status_changed": ["from", "to", "on"],
   "outcome.recorded": ["initiativeId", "result", "hasLessons"],
   "comment.posted": ["kind", "parentId"],
+  "review.held": ["automated"],
+  "review.released": ["automated"],
   "moderation.person_restricted": ["decisionId", "reason", "automated"],
   "moderation.person_unrestricted": ["decisionId", "reason", "automated"],
   "moderation.appeal_decided": ["decisionId", "reason", "automated", "appealOf", "outcome", "accountAction"],
@@ -162,6 +166,8 @@ export function activityPayload(action: string, stored: Record<string, unknown>,
     // Old entries had free-text reasons. New decisions share their UUID with the ledger entry.
     if (
       ["decisionId", "reason", "automated"].includes(key) &&
+      action !== "review.held" &&
+      action !== "review.released" &&
       (!activityId || stored.decisionId !== activityId)
     )
       continue;

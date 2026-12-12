@@ -27,7 +27,7 @@ export const moderationAssessments = pgTable(
     cached: boolean("cached").notNull(),
     latencyMs: integer("latency_ms").notNull(),
     inputTokens: integer("input_tokens"),
-    mode: text("mode").$type<"shadow" | "flag">().notNull().default("shadow"),
+    mode: text("mode").$type<"shadow" | "flag" | "enforce">().notNull().default("shadow"),
     caseId: uuid("case_id").references(() => moderationCases.id),
     reason: text("reason").$type<ModerationReason>(),
     createdAt: createdAt(),
@@ -38,6 +38,6 @@ export const moderationAssessments = pgTable(
     index("assessment_inference").on(t.inputHash, t.classifier, t.policyVersion, t.surface, t.language),
     check("assessment_label", inList("label", ["safe", "controversial", "unsafe"])),
     index("assessment_case").on(t.caseId),
-    check("assessment_mode", inList("mode", ["shadow", "flag"])),
+    check("assessment_mode", inList("mode", ["shadow", "flag", "enforce"])),
   ],
 );

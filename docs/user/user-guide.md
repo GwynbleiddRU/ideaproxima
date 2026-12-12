@@ -402,7 +402,7 @@ a source, a counterargument) belongs in an argument, evidence or claim, where ot
 
 ## Roles, moderation and transparency
 
-Local screening starts in shadow for every language and records private assessments after publication. In a language where flagging is later enabled, a signal can send a contribution to a moderator for review. A flag keeps the contribution visible. Reports and appeals remain available during model outages.
+Local screening starts in shadow for every language and records private assessments after publication. In a language where flagging is later enabled, a signal can send a contribution to a moderator for review. A flag keeps the contribution visible. Reports and appeals remain available during model outages. Enforcement is switched off. If a language later qualifies, you can still read your contribution during a temporary hold. If an automated decision hides it, open your moderation notices to see the reason and appeal to a person.
 
 When signed in, choose **Report** beside the contribution. Select the affected field if appropriate, choose a policy reason and send an optional private note. The receipt confirms that a moderator can review the report. The contribution remains visible until a moderator acts. Moderators can see the reporter’s identity and note. The public log shows the deciding moderator and their explanation. [Content policy and reason codes](content-policy.md)
 

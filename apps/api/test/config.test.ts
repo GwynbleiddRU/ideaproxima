@@ -38,12 +38,9 @@ describe("runtime configuration", () => {
     expect(() => loadConfig({ METRICS_REFRESH_MODE: "later" })).toThrow(/METRICS_REFRESH_MODE/);
     expect(() => loadConfig({ MODERATION_AI_MODE: "shadow" })).toThrow(/dedicated worker/);
     expect(() => loadConfig({ MODERATION_AI_MODE: "flag" })).toThrow(/dedicated worker/);
-    expect(() => loadConfig({ MODERATION_AI_MODE: "enforce", JOBS_MODE: "worker" })).toThrow(
-      /MODERATION_AI_MODE/,
-    );
-    expect(() => loadConfig({ MODERATION_AI_LANGUAGES: '{"und":"enforce"}' })).toThrow(
-      /MODERATION_AI_LANGUAGES/,
-    );
+    const gated = loadConfig({ MODERATION_AI_MODE: "enforce", JOBS_MODE: "worker" }).moderation;
+    expect(gated.grants).toEqual([]);
+    expect(gated.cutoffs.hide).toBeNull();
     expect(() => loadConfig({ MODERATION_SHADOW_CLASSIFIERS: "unknown" })).toThrow(
       /MODERATION_SHADOW_CLASSIFIERS/,
     );

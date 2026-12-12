@@ -1,3 +1,4 @@
+import { visibleSubject, obscuredIds } from "../moderation/holds";
 import { indexSubject } from "../search/indexing";
 import { fieldRedactions } from "../moderation/visibility";
 import { and, asc, eq, inArray, isNull, max, sql } from "drizzle-orm";
@@ -39,6 +40,7 @@ import { refreshIdeaMetrics, summarizeTargets, usefulCounts } from "../metrics/s
 import { submitRatings } from "../signals/service";
 import { contributionLanguage, inheritedLanguage } from "../search/language";
 import { recordActivity } from "../shared/activity";
+import { holdPublication } from "../moderation/holds";
 import { inTransaction, isModerator, type Ctx } from "../shared/context";
 import { lockKey } from "../shared/locks";
 import { iso, isoOrNull, personRefs, ratingDto, refOrUnknown } from "../shared/refs";
@@ -52,7 +54,10 @@ type ArgumentRow = typeof argumentsTable.$inferSelect;
 // ---------------------------------------------------------------- helpers
 
 async function findClaim(ctx: Ctx, claimId: string): Promise<ClaimRow> {
-  const [claim] = await ctx.db.select().from(claims).where(eq(claims.id, claimId));
+  const [claim] = await ctx.db
+    .select()
+    .from(claims)
+    .where(and(eq(claims.id, claimId), visibleSubject(ctx, "claim")));
   if (!claim || (claim.hiddenAt && !isModerator(ctx))) throw notFound("claim_not_found");
   return claim;
 }
@@ -131,7 +136,7 @@ export async function listIdeaClaims(ctx: Ctx, ideaRef: string): Promise<IdeaCla
       and(
         eq(ideaClaims.ideaId, idea.id),
         isNull(ideaClaims.removedAt),
-        isModerator(ctx) ? undefined : isNull(claims.hiddenAt),
+        isModerator(ctx) ? undefined : and(isNull(claims.hiddenAt), visibleSubject(ctx, "claim")),
       ),
     )
     .orderBy(asc(ideaClaims.position), asc(ideaClaims.addedAt));
@@ -187,6 +192,7 @@ export async function addClaimToIdea(
         })
         .returning()) as [ClaimRow];
       await indexSubject(tx, { kind: "claim", id: claim.id });
+      await holdPublication(tx, "claim", claim.id, claim.language, [idea.id]);
       await recordActivity(tx, {
         action: "claim.stated",
         ideaIds: [idea.id],
@@ -286,7 +292,7 @@ export async function getClaim(ctx: Ctx, claimId: string): Promise<ClaimDetailDt
         and(
           eq(ideaClaims.claimId, claim.id),
           isNull(ideaClaims.removedAt),
-          isModerator(ctx) ? undefined : isNull(ideas.hiddenAt),
+          isModerator(ctx) ? undefined : and(isNull(ideas.hiddenAt), visibleSubject(ctx, "idea")),
         ),
       ),
     ctx.db
@@ -408,7 +414,10 @@ export async function evidenceDtos(ctx: Ctx, rows: EvidenceRow[]): Promise<Evide
           .select({ id: outcomes.id, initiativeId: outcomes.initiativeId, result: outcomes.result })
           .from(outcomes)
           .where(
-            and(inArray(outcomes.id, outcomeIds), isModerator(ctx) ? undefined : isNull(outcomes.hiddenAt)),
+            and(
+              inArray(outcomes.id, outcomeIds),
+              isModerator(ctx) ? undefined : and(isNull(outcomes.hiddenAt), visibleSubject(ctx, "outcome")),
+            ),
           )
       : [],
     summarizeTargets(
@@ -427,10 +436,15 @@ export async function evidenceDtos(ctx: Ctx, rows: EvidenceRow[]): Promise<Evide
     "evidence",
     rows.map((r) => r.id),
   );
+  const held = await obscuredIds(
+    ctx,
+    "evidence",
+    rows.map((r) => r.id),
+  );
   const outcomeMap = new Map(outcomeRows.map((o) => [o.id, o]));
   return rows.map((r) => {
     const s = summaries.get(r.id) ?? {};
-    const redact = !!r.hiddenAt && !isModerator(ctx);
+    const redact = (!!r.hiddenAt || held.has(r.id)) && !isModerator(ctx);
     return {
       id: r.id,
       claimId: r.claimId,
@@ -447,7 +461,7 @@ export async function evidenceDtos(ctx: Ctx, rows: EvidenceRow[]): Promise<Evide
       contributedBy: refOrUnknown(refs, r.contributedBy),
       createdAt: iso(r.createdAt),
       withdrawnAt: isoOrNull(r.withdrawnAt),
-      hidden: !!r.hiddenAt,
+      hidden: !!r.hiddenAt || redact,
       derived: {
         algorithm: BASELINE_ALGORITHM,
         quality: ratingDto(s.quality),
@@ -488,7 +502,7 @@ export async function attachEvidence(
           and(
             eq(outcomes.id, input.outcomeId),
             isNull(initiatives.hiddenAt),
-            isModerator(tx) ? undefined : isNull(outcomes.hiddenAt),
+            isModerator(tx) ? undefined : and(isNull(outcomes.hiddenAt), visibleSubject(tx, "outcome")),
           ),
         );
       if (!o) throw new DomainError("validation_failed", "unknown_outcome");
@@ -522,6 +536,7 @@ export async function attachEvidence(
         contributedBy: ctx.actor!.id,
       })
       .returning();
+    await holdPublication(tx, "evidence", created!.id, created!.language, ideaIds);
     await recordActivity(tx, {
       action: "evidence.attached",
       ideaIds,
@@ -584,7 +599,8 @@ export async function argumentDtos(ctx: Ctx, rows: ArgumentRow[]): Promise<Argum
       .groupBy(argumentsTable.parentArgumentId),
   ]);
   const replyMap = new Map(replies.map((r) => [r.parent!, r.n]));
-  const redact = (r: ArgumentRow) => !!r.hiddenAt && !isModerator(ctx);
+  const held = await obscuredIds(ctx, "argument", ids);
+  const redact = (r: ArgumentRow) => (!!r.hiddenAt || held.has(r.id)) && !isModerator(ctx);
   return rows.map((r) => ({
     id: r.id,
     target: argumentTarget(r),
@@ -595,7 +611,7 @@ export async function argumentDtos(ctx: Ctx, rows: ArgumentRow[]): Promise<Argum
     author: refOrUnknown(refs, r.authorId),
     createdAt: iso(r.createdAt),
     withdrawnAt: isoOrNull(r.withdrawnAt),
-    hidden: !!r.hiddenAt,
+    hidden: !!r.hiddenAt || redact(r),
     replyCount: replyMap.get(r.id) ?? 0,
     derived: {
       algorithm: BASELINE_ALGORITHM,
@@ -634,6 +650,7 @@ export async function createArgument(ctx: Ctx, input: CreateArgumentRequest): Pr
       })
       .returning();
     await indexSubject(tx, { kind: "argument", id: created!.id });
+    await holdPublication(tx, "argument", created!.id, created!.language, ideaIds);
     await recordActivity(tx, {
       action: "argument.made",
       ideaIds,

@@ -44,12 +44,18 @@ export const moderationCases = pgTable(
     assignedUntil: tstz("assigned_until"),
     openedAt: createdAt("opened_at"),
     decidedAt: tstz("decided_at"),
+    confirmationOf: uuid("confirmation_of")
+      .unique()
+      .references((): AnyPgColumn => moderationDecisions.id),
     decisionId: uuid("decision_id").references((): AnyPgColumn => moderationDecisions.id),
   },
   (t) => [
     uniqueIndex("moderation_cases_open_key")
       .on(t.subjectKind, t.subjectId, t.field)
       .where(sql`state <> 'decided' and origin in ('report', 'moderator', 'automated')`),
+    index("moderation_confirmed_recent")
+      .on(t.decidedAt.desc(), t.id.desc())
+      .where(sql`confirmation_of is not null and decided_at is not null`),
     index("moderation_cases_subject_history").on(t.subjectKind, t.subjectId, t.field, t.openedAt),
     index("moderation_cases_author_history").on(t.authorId, t.state),
     check("moderation_cases_kind", inList("subject_kind", MODERATABLE_KINDS)),
@@ -117,6 +123,9 @@ export const moderationDecisions = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
+    index("moderation_automated_recent")
+      .on(t.createdAt)
+      .where(sql`automated`),
     uniqueIndex("moderation_decisions_case").on(t.caseId),
     uniqueIndex("moderation_decisions_appeal").on(t.appealOf),
     check("moderation_account_action", inList("account_action", ACCOUNT_ACTIONS)),

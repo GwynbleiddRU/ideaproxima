@@ -83,7 +83,9 @@ function CaseView({ caseId, viewer }: { caseId: string; viewer: string }) {
     reports.some((report) => report.reporterId === viewer) ||
     original?.decidedBy === viewer;
   const mine = review.assignedTo === viewer;
-  const title = t(review.appeal ? "review.reviewAppeal" : "review.case");
+  const title = t(
+    review.appeal ? "review.reviewAppeal" : review.confirmationOf ? "review.confirmAutomated" : "review.case",
+  );
   return (
     <div className="container">
       <title>{t("common.pageTitle", { title })}</title>

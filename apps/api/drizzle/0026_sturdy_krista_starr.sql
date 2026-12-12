@@ -1,0 +1,1 @@
+ALTER TABLE "moderation_holds" ADD COLUMN "language" text DEFAULT 'und' NOT NULL;

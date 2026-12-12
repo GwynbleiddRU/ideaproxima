@@ -1005,6 +1005,8 @@ export const englishMessages = {
   "review.label.unsafe": "Unsafe",
   "review.mode.shadow": "Shadow mode",
   "review.mode.flag": "Flag mode",
+  "review.confirmAutomated": "Review automated decision",
+  "review.mode.enforce": "Enforcement mode",
   "review.labelScore": "Label score {score}",
   "review.spamScore": "Spam rule score {score}",
   "review.noScore": "Label score unavailable",

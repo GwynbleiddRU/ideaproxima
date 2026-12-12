@@ -17,7 +17,7 @@ export interface DatabaseHandle {
 }
 
 export interface DatabaseOptions {
-  moderationAiMode?: "off" | "shadow" | "flag";
+  moderationAiMode?: "off" | "shadow" | "flag" | "enforce";
   maxConnections?: number;
   statementTimeoutMs?: number;
   lockTimeoutMs?: number;
@@ -46,7 +46,7 @@ export async function openDatabase(url: string, options: DatabaseOptions = {}): 
     ...Object.fromEntries(timeouts),
     // The existing enqueue triggers use this session setting as an on/off switch.
     "ideaproxima.moderation_ai_mode":
-      options.moderationAiMode === "flag" ? "shadow" : (options.moderationAiMode ?? "off"),
+      options.moderationAiMode && options.moderationAiMode !== "off" ? "shadow" : "off",
   };
 
   if (url.startsWith("pglite:")) {

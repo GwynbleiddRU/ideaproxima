@@ -1,3 +1,4 @@
+import { obscuredIds } from "../moderation/holds";
 import { and, asc, eq, gt, or } from "drizzle-orm";
 import type { CommentDto, Page, PostCommentRequest } from "@ideaproxima/contracts";
 import { DomainError, authorize } from "@ideaproxima/domain";
@@ -5,6 +6,7 @@ import { argumentsTable, claims, comments, evidence } from "../../db/schema";
 import { findIdea } from "../ideas/queries";
 import { refreshIdeaMetrics, usefulCounts } from "../metrics/service";
 import { recordActivity } from "../shared/activity";
+import { holdPublication } from "../moderation/holds";
 import { contributionLanguage } from "../search/language";
 import { inTransaction, isModerator, type Ctx } from "../shared/context";
 import { encodeCursor, keysetFrom, splitPage } from "../shared/pagination";
@@ -13,7 +15,7 @@ import { iso, personRefs, refOrUnknown } from "../shared/refs";
 type CommentRow = typeof comments.$inferSelect;
 
 async function commentDtos(ctx: Ctx, rows: CommentRow[]): Promise<CommentDto[]> {
-  const [refs, useful] = await Promise.all([
+  const [refs, useful, held] = await Promise.all([
     personRefs(
       ctx,
       rows.map((r) => r.authorId),
@@ -22,10 +24,15 @@ async function commentDtos(ctx: Ctx, rows: CommentRow[]): Promise<CommentDto[]> 
       ctx.db,
       rows.map((r) => r.id),
     ),
+    obscuredIds(
+      ctx,
+      "comment",
+      rows.map((r) => r.id),
+    ),
   ]);
   return rows.map((r) => {
     // Hidden comments keep their place in the thread (so replies still make sense) but lose their content.
-    const redacted = !!r.hiddenAt && !isModerator(ctx);
+    const redacted = (!!r.hiddenAt || held.has(r.id)) && !isModerator(ctx);
     return {
       id: r.id,
       ideaId: r.ideaId,
@@ -42,7 +49,7 @@ async function commentDtos(ctx: Ctx, rows: CommentRow[]): Promise<CommentDto[]> 
             ? { kind: "argument", id: r.anchorArgumentId }
             : null,
       createdAt: iso(r.createdAt),
-      hidden: !!r.hiddenAt,
+      hidden: !!r.hiddenAt || redacted,
       derived: { usefulCount: useful.get(r.id) ?? 0 },
     };
   });
@@ -80,6 +87,7 @@ export async function postComment(ctx: Ctx, ideaRef: string, input: PostCommentR
         authorId: ctx.actor!.id,
       })
       .returning();
+    await holdPublication(tx, "comment", created!.id, created!.language, [idea.id]);
     await recordActivity(tx, {
       action: "comment.posted",
       ideaIds: [idea.id],

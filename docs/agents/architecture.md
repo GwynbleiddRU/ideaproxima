@@ -356,6 +356,8 @@ The worker also records spam indicators. It recomputes account age, recent posti
 
 Flag mode can attach an immutable classifier assessment to an open human review case. The subject field chooses the language cap. The worker checks the field and the job lease under lock, shares the target lock with human reports, and respects a human decision recorded since the job was enqueued. Shadow classifiers run separately. Case evidence is available only through the staff detail endpoint. Decision 17 keeps every launch language in shadow. [Phase C routing evidence](../../apps/api/eval/reports/phase-c-routes.md)
 
+Phase D adds a gated enforcement path. The publication transaction creates a separate deadline for each pending assessment on an eligible contribution. A reader checks that deadline and the worker’s health lease. The author and staff can read the original during a hold. Permanent visibility still has one writer. An automatic hide commits the visibility change, labelled decision, ledger entry, notice job, assessments and critical confirmation case together. An immediate appeal uses that same review. The hourly hide budget and rolling human overturn window are shared across workers. The production grant list is empty and the calibrated hide cutoff is null.
+
 ## How to extend safely
 
 - **New vocabulary value** (stage, relation type, stance kind, …): add it in `packages/domain/src/vocabulary/*`,

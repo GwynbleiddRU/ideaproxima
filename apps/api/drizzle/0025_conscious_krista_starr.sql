@@ -1,0 +1,2 @@
+CREATE INDEX "moderation_confirmed_recent" ON "moderation_cases" USING btree ("decided_at" DESC NULLS LAST,"id" DESC NULLS LAST) WHERE confirmation_of is not null and decided_at is not null;--> statement-breakpoint
+CREATE INDEX "moderation_automated_recent" ON "moderation_decisions" USING btree ("created_at") WHERE automated;

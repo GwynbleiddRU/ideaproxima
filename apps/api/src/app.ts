@@ -116,6 +116,7 @@ export function createApp(deps: AppDeps) {
       actor: session?.actor ?? null,
       weights,
       metricsRefreshMode: config.jobs.metricsRefreshMode,
+      moderation: config.moderation,
       requireVerifiedEmail: config.rateLimits.requireVerifiedEmail,
       passwordBreachCheck: config.passwordBreachCheck,
       securityMetadata: () =>

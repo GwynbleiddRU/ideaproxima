@@ -10,7 +10,7 @@ import {
 } from "@ideaproxima/contracts";
 import { uniformWeights, type PersonRole } from "@ideaproxima/domain";
 import { createApp } from "../src/app";
-import { loadConfig } from "../src/config";
+import { loadConfig, type AppConfig } from "../src/config";
 import type { Database } from "../src/db/client";
 import { ensureBaseTopics } from "../src/db/reference-data";
 import { people } from "../src/db/schema";
@@ -84,7 +84,10 @@ export function assertContract(method: string, fullPath: string, status: number,
   }
 }
 
-export async function createHarness(overrides: NodeJS.ProcessEnv = {}): Promise<Harness> {
+export async function createHarness(
+  overrides: NodeJS.ProcessEnv = {},
+  moderation?: Partial<AppConfig["moderation"]>,
+): Promise<Harness> {
   const config = loadConfig({
     NODE_ENV: "test",
     JOBS_MODE: "off",
@@ -94,6 +97,7 @@ export async function createHarness(overrides: NodeJS.ProcessEnv = {}): Promise<
     RATE_LIMITS: "off",
     ...overrides,
   });
+  Object.assign(config.moderation, moderation);
   const testDb = await openTestDatabase({ moderationAiMode: config.moderation.mode });
   const database = testDb.handle;
   await ensureBaseTopics(database.db);
@@ -122,6 +126,7 @@ export async function createHarness(overrides: NodeJS.ProcessEnv = {}): Promise<
       actor: null,
       weights: uniformWeights,
       metricsRefreshMode: config.jobs.metricsRefreshMode,
+      moderation: config.moderation,
     },
     driver: testDb.driver,
     call,

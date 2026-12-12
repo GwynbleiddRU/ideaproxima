@@ -1,3 +1,4 @@
+import { visibleIdea } from "../moderation/holds";
 import { fieldRedactions } from "../moderation/visibility";
 import { and, eq, isNull, or, sql } from "drizzle-orm";
 import type {
@@ -29,9 +30,8 @@ type RelationRow = typeof ideaRelations.$inferSelect;
 async function relationDtos(ctx: Ctx, rows: RelationRow[]): Promise<RelationDto[]> {
   const [ideasMap, refs, summaries] = await Promise.all([
     ideaRefs(
-      ctx.db,
+      ctx,
       rows.flatMap((r) => [r.fromIdeaId, r.toIdeaId]),
-      isModerator(ctx),
     ),
     personRefs(
       ctx,
@@ -178,7 +178,7 @@ export async function traverseGraph(ctx: Ctx, ideaRef: string, query: GraphQuery
         select n.next_id, w.distance + 1, w.path || n.next_id
         from walk w
         join lateral (${step}) n on true
-        join ideas i on i.id = n.next_id and ${isModerator(ctx) ? sql`true` : sql`i.hidden_at is null`}
+        join ideas i on i.id = n.next_id and ${isModerator(ctx) ? sql`true` : sql`i.hidden_at is null and ${visibleIdea(ctx, sql`i.current_revision_id`)}`}
         where w.distance < ${query.depth} and not (n.next_id = any(w.path))
       )
       select idea_id, min(distance)::int as distance from walk group by idea_id
@@ -194,10 +194,7 @@ export async function traverseGraph(ctx: Ctx, ideaRef: string, query: GraphQuery
             where r.retracted_at is null and r.from_idea_id in ${ids} and r.to_idea_id in ${ids} ${typeFilter}`,
       )
     : [];
-  const [refs, topicMap] = await Promise.all([
-    ideaRefs(ctx.db, ids, isModerator(ctx)),
-    topicRefsByIdea(ctx.db, ids),
-  ]);
+  const [refs, topicMap] = await Promise.all([ideaRefs(ctx, ids), topicRefsByIdea(ctx.db, ids)]);
   return {
     focusId: focus.id,
     nodes: ids

@@ -55,7 +55,7 @@ export async function setVisibility(
     throw new DomainError("conflict", "decision_superseded");
   }
   if (options.ifChanged && (prior?.state ?? null) === state) return false;
-  if ((prior?.state ?? null) === state)
+  if ((prior?.state ?? null) === state && !options.expectedDecision)
     throw new DomainError("conflict", state ? "already_hidden" : "already_visible");
   if (state) {
     await tx.db

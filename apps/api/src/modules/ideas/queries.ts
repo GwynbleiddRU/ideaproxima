@@ -1,4 +1,6 @@
+import { visibleSubject, visibleIdea } from "../moderation/holds";
 import { searchExpressions } from "../search/query";
+import { obscuredIds } from "../moderation/holds";
 import { fieldRedactions } from "../moderation/visibility";
 import { and, asc, count, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type {
@@ -41,7 +43,11 @@ export type IdeaRow = typeof ideas.$inferSelect;
 /** Finds an idea by id or slug. Hidden ideas are invisible except to moderators. */
 export async function findIdea(ctx: Ctx, ref: string): Promise<IdeaRow> {
   const where = isUuid(ref) ? eq(ideas.id, ref) : eq(ideas.slug, normalizeIdeaSlug(ref));
-  const [idea] = await ctx.db.select().from(ideas).where(where).limit(1);
+  const [idea] = await ctx.db
+    .select()
+    .from(ideas)
+    .where(and(where, visibleSubject(ctx, "idea")))
+    .limit(1);
   if (!idea || (idea.hiddenAt && !isModerator(ctx))) throw notFound("idea_not_found");
   return idea;
 }
@@ -52,7 +58,11 @@ export async function findIdea(ctx: Ctx, ref: string): Promise<IdeaRow> {
  * (stances, evaluations, comments take FOR KEY SHARE on it through their foreign keys).
  */
 export async function lockIdea(ctx: Ctx, ideaId: string): Promise<IdeaRow> {
-  const [idea] = await ctx.db.select().from(ideas).where(eq(ideas.id, ideaId)).for("no key update");
+  const [idea] = await ctx.db
+    .select()
+    .from(ideas)
+    .where(and(eq(ideas.id, ideaId), visibleSubject(ctx, "idea")))
+    .for("no key update");
   if (!idea || (idea.hiddenAt && !isModerator(ctx))) throw notFound("idea_not_found");
   return idea;
 }
@@ -79,7 +89,7 @@ export async function listIdeaItems(ctx: Ctx, ids: readonly string[]): Promise<I
     .where(
       isModerator(ctx)
         ? inArray(ideas.id, [...ids])
-        : and(inArray(ideas.id, [...ids]), isNull(ideas.hiddenAt)),
+        : and(inArray(ideas.id, [...ids]), isNull(ideas.hiddenAt), visibleSubject(ctx, "idea")),
     );
   const byId = new Map(rows.map((r) => [r.id, r]));
   const [people, topicMap, signals] = await Promise.all([
@@ -214,7 +224,11 @@ function lensPlan(lens: ListIdeasQuery["lens"]): LensPlan {
 
 export async function listIdeas(ctx: Ctx, query: ListIdeasQuery, locale = "en"): Promise<Page<IdeaListItem>> {
   const plan = lensPlan(query.lens);
-  const where: SQL[] = [isModerator(ctx) ? sql`true` : sql`i.hidden_at is null`, ...plan.where];
+  const where: SQL[] = [
+    isModerator(ctx) ? sql`true` : sql`i.hidden_at is null`,
+    visibleIdea(ctx, sql`i.current_revision_id`),
+    ...plan.where,
+  ];
   if (query.topic) {
     where.push(sql`exists (select 1 from idea_topics it join topics t on t.id = it.topic_id
       where it.idea_id = i.id and (t.slug = ${query.topic} or t.parent_id = (select id from topics where slug = ${query.topic})))`);
@@ -365,17 +379,22 @@ async function revisionDtos(ctx: Ctx, rows: RevisionRow[]): Promise<RevisionDto[
     ctx,
     rows.flatMap((r) => [r.authorId, r.decidedBy]),
   );
+  const held = await obscuredIds(
+    ctx,
+    "revision",
+    rows.map((r) => r.id),
+  );
   const project = await fieldRedactions(
     ctx,
     "revision",
     rows.map((r) => r.id),
   );
   return rows.map((r) => {
-    const hidden = !!r.hiddenAt && !isModerator(ctx);
+    const hidden = (!!r.hiddenAt || held.has(r.id)) && !isModerator(ctx);
     return {
       id: r.id,
       ideaId: r.ideaId,
-      hidden: !!r.hiddenAt,
+      hidden: !!r.hiddenAt || hidden,
       number: r.number,
       status: r.status,
       author: refOrUnknown(refs, r.authorId),

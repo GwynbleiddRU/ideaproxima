@@ -25,4 +25,6 @@ An affected author may appeal once within six months. The original reviewer and 
 
 Our own servers can screen contributions after publication. Every language starts in shadow, where the system records a private assessment. If flagging is later enabled for a language, a signal can open a case for a human moderator. The contribution stays visible. Moderators can see the model, its categories and its score when available. People decide cases and appeals.
 
+Automatic enforcement is switched off. If the owner later enables it for a language and policy reason, new or restricted accounts may briefly see their contribution before other readers do. A hold expires within ten minutes and publication proceeds during a screening outage. An automated hide opens a critical human review and immediately gives the author a reason and an appeal in their moderation inbox. A moderator can restore the contribution.
+
 Reports and moderation decisions do not change an evaluation, a quality score or a contributor’s intellectual reputation.

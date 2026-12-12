@@ -29,6 +29,16 @@ import { encodeCursor, offsetFrom, splitPage } from "../shared/pagination";
 import { iso, isoOrNull } from "../shared/refs";
 import { caseSubject, surfaces } from "./surfaces";
 
+/** Reports remain on the initial case when its automated decision opens a confirmation. */
+export async function reportCaseFor(tx: Ctx, caseId: string) {
+  const [source] = await tx.db
+    .select({ id: decisions.caseId })
+    .from(cases)
+    .innerJoin(decisions, eq(decisions.id, cases.confirmationOf))
+    .where(eq(cases.id, caseId));
+  return source?.id ?? caseId;
+}
+
 export type CaseRow = typeof cases.$inferSelect;
 type DecisionRow = typeof decisions.$inferSelect;
 export function caseTarget(row: CaseRow): ModerationTarget {
@@ -53,6 +63,7 @@ export function caseDto(row: CaseRow): CaseDto {
     assignedTo: leased ? row.assignedTo : null,
     assignedUntil: leased ? isoOrNull(row.assignedUntil) : null,
     openedAt: iso(row.openedAt),
+    ...(row.confirmationOf && { confirmationOf: row.confirmationOf }),
     decidedAt: isoOrNull(row.decidedAt),
     decisionId: row.decisionId,
   };
@@ -344,6 +355,7 @@ export async function getCase(
         eq(cases.field, row.field),
       ),
     );
+  const evidenceCaseId = row.confirmationOf ? await reportCaseFor(ctx, id) : id;
   const assessmentFields = row.field
     ? [row.field]
     : Object.keys(surfaces[row.subjectKind].whole ?? surfaces[row.subjectKind].fields ?? {});
@@ -373,7 +385,7 @@ export async function getCase(
             eq(facts.subjectKind, row.subjectKind),
             eq(facts.subjectId, row.subjectId),
             inArray(facts.field, assessmentFields),
-            or(isNull(facts.caseId), eq(facts.caseId, id)),
+            or(isNull(facts.caseId), eq(facts.caseId, evidenceCaseId)),
             row.decidedAt
               ? sql`${facts.createdAt} <= (select c.decided_at from moderation_cases c where c.id=${id})`
               : undefined,
@@ -410,11 +422,14 @@ export async function getCase(
         })
         .from(reports)
         .where(
-          and(eq(reports.caseId, id), before.beforeReport ? lt(reports.id, before.beforeReport) : undefined),
+          and(
+            eq(reports.caseId, evidenceCaseId),
+            before.beforeReport ? lt(reports.id, before.beforeReport) : undefined,
+          ),
         )
         .orderBy(desc(reports.id))
         .limit(100),
-      ctx.db.select({ total: count() }).from(reports).where(eq(reports.caseId, id)),
+      ctx.db.select({ total: count() }).from(reports).where(eq(reports.caseId, evidenceCaseId)),
       ctx.db
         .select()
         .from(decisions)
@@ -450,7 +465,7 @@ export async function getCase(
     assessments: assessed.map(({ caseId, createdAt, ...fact }) => ({
       ...fact,
       createdAt: iso(createdAt),
-      flagged: caseId === id,
+      flagged: caseId === evidenceCaseId,
     })),
     decisions: prior.map(decisionDto),
     decisionCount: totalDecisions[0]!.total,
@@ -482,19 +497,26 @@ export async function checkAssignment(tx: Ctx, row: CaseRow, independent: boolea
   if (row.state === "decided") throw new DomainError("conflict", "case_decided");
   const context = independent ? await appealContext(tx, row) : null;
   if (independent) {
+    const sourceCase =
+      context || row.confirmationOf ? await reportCaseFor(tx, context?.original.caseId ?? row.id) : row.id;
+    const [confirmed] = context?.original.automated
+      ? await tx.db
+          .select({ reviewer: decisions.decidedBy })
+          .from(cases)
+          .innerJoin(decisions, eq(decisions.id, cases.decisionId))
+          .where(eq(cases.confirmationOf, context.original.id))
+      : [];
     const [report] = await tx.db
       .select({ id: reports.id })
       .from(reports)
-      .where(
-        and(eq(reports.caseId, context?.original.caseId ?? row.id), eq(reports.reporterId, tx.actor!.id)),
-      )
+      .where(and(inArray(reports.caseId, [row.id, sourceCase]), eq(reports.reporterId, tx.actor!.id)))
       .limit(1);
     const subject = await caseSubject(tx.db, caseTarget(row));
     const isCreator = [row.authorId, subject.authorId, subject.otherAuthorId].includes(tx.actor!.id);
     authorize(tx.actor, "moderation.decide", {
       isCreator,
       reportedCase: !!report || context?.receivedBy === tx.actor!.id,
-      originalReviewer: context?.original.decidedBy === tx.actor!.id,
+      originalReviewer: context?.original.decidedBy === tx.actor!.id || confirmed?.reviewer === tx.actor!.id,
     });
   }
   if (

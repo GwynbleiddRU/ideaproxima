@@ -1,3 +1,4 @@
+import { recordHealth } from "./modules/moderation/control";
 import "./load-env";
 import { uniformWeights } from "@ideaproxima/domain";
 import { loadConfig } from "./config";
@@ -32,6 +33,27 @@ if (config.jobs.mode === "worker") {
     if (config.moderation.mode !== "off") {
       // Read posting context after remote inference, immediately before committing an active route.
       const models = [new Qwen3Guard("screen"), new Qwen3Guard("judge"), rules];
+      if (config.moderation.mode === "enforce" && config.jobs.queues.some((q) => q.name === "moderation")) {
+        let probing = false;
+        const probe = async () => {
+          if (probing) return;
+          probing = true;
+          try {
+            const results = await Promise.all(
+              models
+                .filter((m) => !config.moderation.shadowClassifiers.includes(m.role ?? "screen"))
+                .map((m) => m.healthy()),
+            );
+            await recordHealth(database.db, results.length > 0 && results.every(Boolean));
+          } catch {
+            logger.warn("Moderation health probe failed");
+          } finally {
+            probing = false;
+          }
+        };
+        await probe();
+        setInterval(() => void probe(), 10000).unref();
+      }
       jobRegistry.register("moderation.assess", assessmentPayload, (ctx, payload, job) =>
         assess(ctx, payload, job, models, config.moderation),
       );

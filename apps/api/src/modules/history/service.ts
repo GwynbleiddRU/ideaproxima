@@ -1,3 +1,4 @@
+import { visibleIdea } from "../moderation/holds";
 import { and, desc, eq, inArray, like, lt, or, sql, type SQL } from "drizzle-orm";
 import type { ActivityDto, Page } from "@ideaproxima/contracts";
 import { activities, activityNotes } from "../../db/schema";
@@ -27,7 +28,7 @@ async function page(
   const visibility = isModerator(ctx)
     ? undefined
     : sql`(${activities.action} like 'moderation.%' or not exists (
-        select 1 from ideas h where h.id = any(${activities.ideaIds}) and h.hidden_at is not null))`;
+        select 1 from ideas h where h.id = any(${activities.ideaIds}) and (h.hidden_at is not null or not ${visibleIdea(ctx, sql`h.current_revision_id`)})))`;
   const rows = await ctx.db
     .select()
     .from(activities)
@@ -53,9 +54,8 @@ async function page(
       items.map((r) => r.actorId),
     ),
     ideaRefs(
-      ctx.db,
+      ctx,
       items.map((r) => r.ideaIds[0]),
-      isModerator(ctx),
     ),
     items.length
       ? ctx.db

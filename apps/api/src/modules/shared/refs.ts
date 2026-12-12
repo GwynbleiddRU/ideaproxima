@@ -1,10 +1,11 @@
+import { visibleSubject } from "../moderation/holds";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import type { IdeaRef, PersonRef, RatingSummaryDto, TopicRef } from "@ideaproxima/contracts";
 import type { RatingSummary } from "@ideaproxima/domain";
 import type { Database } from "../../db/client";
 import { ideas, ideaTopics, people, topics } from "../../db/schema";
 import { fieldRedactions } from "../moderation/visibility";
-import type { Ctx } from "./context";
+import { isModerator, type Ctx } from "./context";
 
 /** Batch loaders used to hydrate DTOs without N+1 queries. */
 
@@ -36,13 +37,12 @@ export async function personRefDtos(ctx: Ctx, rows: PersonRef[]): Promise<Person
 
 /** Idea refs. Hidden ideas are omitted unless `includeHidden` (moderators). */
 export async function ideaRefs(
-  db: Database,
+  ctx: Ctx,
   ids: Iterable<string | null | undefined>,
-  includeHidden = false,
 ): Promise<Map<string, IdeaRef>> {
   const list = unique(ids);
   if (!list.length) return new Map();
-  const rows = await db
+  const rows = await ctx.db
     .select({
       id: ideas.id,
       slug: ideas.slug,
@@ -51,7 +51,11 @@ export async function ideaRefs(
       stage: ideas.stage,
     })
     .from(ideas)
-    .where(includeHidden ? inArray(ideas.id, list) : and(inArray(ideas.id, list), isNull(ideas.hiddenAt)));
+    .where(
+      isModerator(ctx)
+        ? inArray(ideas.id, list)
+        : and(inArray(ideas.id, list), isNull(ideas.hiddenAt), visibleSubject(ctx, "idea")),
+    );
   return new Map(rows.map((r) => [r.id, r]));
 }
 

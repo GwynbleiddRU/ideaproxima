@@ -32,8 +32,12 @@ async function noticesFor(ctx: Ctx, personId: string, limit: number, before?: st
   const recipients = sql`${cases.id} in (
     select c.id from moderation_cases c where c.author_id=${personId}
     union all select r.case_id from reports r where r.reporter_id=${personId}
+    union all select c.id from reports r join moderation_decisions d on d.case_id=r.case_id
+      join moderation_cases c on c.confirmation_of=d.id where r.reporter_id=${personId}
     union all select a.case_id from reports r join moderation_decisions d on d.case_id=r.case_id
-      join appeals a on a.decision_id=d.id where r.reporter_id=${personId})`;
+      join appeals a on a.decision_id=d.id where r.reporter_id=${personId}
+    union all select a.case_id from reports r join moderation_decisions machine on machine.case_id=r.case_id
+      join moderation_cases c on c.confirmation_of=machine.id join appeals a on a.decision_id=c.decision_id where r.reporter_id=${personId})`;
   const rows = await ctx.db
     .select({
       decision: decisions,

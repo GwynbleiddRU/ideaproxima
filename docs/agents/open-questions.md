@@ -35,7 +35,7 @@ default is fine; record the decision here and in the relevant document.
     CC BY-SA). _Default:_ unspecified. Decide before public launch, and record acceptance per account.
 13. **AI-assisted contributions.** The concept implies AI help must be labelled and never counted as human
     judgement. Automated moderation records private classifier provenance. Step 24 links the triggering facts
-    to a staff review case while the decision remains with a human. Human contribution
+    to a staff review case. Step 25 labels automated decisions in the ledger and author notice and requires independent human confirmation. Human contribution
     provenance remains open for any feature that creates or assists revisions, claims, evidence or arguments.
 14. **Organisation accounts** (labs, NGOs, companies, foundations). _Default:_ free-text `initiatives.organization`.
 

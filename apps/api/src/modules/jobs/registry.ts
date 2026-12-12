@@ -1,5 +1,6 @@
 import { reconcileSearch } from "../search/indexing";
 import { cleanupPage, cleanupPayload } from "../moderation/cleanup";
+import { expireHold } from "../moderation/holds";
 import { Counter } from "prom-client";
 import { registry } from "../../observability/metrics";
 import { z } from "zod";
@@ -40,6 +41,9 @@ export const jobRegistry = new JobRegistry();
 const emptyPayload = z.strictObject({});
 jobRegistry.register("mail.send", mailPayload, deliverMail);
 jobRegistry.register("moderation.cleanup", cleanupPayload, cleanupPage);
+jobRegistry.register("moderation.release", z.strictObject({ jobId: z.uuid() }), (ctx, { jobId }) =>
+  expireHold(ctx, jobId),
+);
 jobRegistry.register("account_tokens.purge", emptyPayload, purgeAccountTokens);
 jobRegistry.register("sessions.purge", emptyPayload, purgeSessions);
 jobRegistry.register("security_events.purge", emptyPayload, purgeSecurityEvents);

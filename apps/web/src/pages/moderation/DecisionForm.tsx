@@ -28,6 +28,8 @@ function choices(review: ReviewCase, original?: Decision): Action[] {
     const inverse = previous === "account_action" ? undefined : reverse[previous];
     return inverse ? ["no_action", inverse] : ["no_action"];
   }
+  if (review.confirmationOf)
+    return review.target.field ? ["redact", "unredact", "no_action"] : ["hide", "restore", "no_action"];
   if (review.target.field) return ["no_action", "redact", "unredact"];
   if (review.target.kind === "person")
     return ["no_action", "restrict", "unrestrict", "deactivate", "reactivate"];

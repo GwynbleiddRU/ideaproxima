@@ -2486,6 +2486,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `assignedTo` | string (uuid) \| null | yes (nullable) |  |
 | `assignedUntil` | string (date-time) \| null | yes (nullable) |  |
 | `openedAt` | string (date-time) | yes |  |
+| `confirmationOf` | string (uuid) | no |  |
 | `decidedAt` | string (date-time) \| null | yes (nullable) |  |
 | `decisionId` | string (uuid) \| null | yes (nullable) |  |
 
@@ -2507,6 +2508,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `assignedTo` | string (uuid) \| null | yes (nullable) |  |
 | `assignedUntil` | string (date-time) \| null | yes (nullable) |  |
 | `openedAt` | string (date-time) | yes |  |
+| `confirmationOf` | string (uuid) | no |  |
 | `decidedAt` | string (date-time) \| null | yes (nullable) |  |
 | `decisionId` | string (uuid) \| null | yes (nullable) |  |
 | `snapshot` | map (string → string \| null) | yes |  |
@@ -2544,7 +2546,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `assessments[].chunk` | integer | yes |  |
 | `assessments[].chunks` | integer | yes |  |
 | `assessments[].truncated` | boolean | yes |  |
-| `assessments[].mode` | `shadow` \| `flag` | yes |  |
+| `assessments[].mode` | `shadow` \| `flag` \| `enforce` | yes |  |
 | `assessments[].policyVersion` | string | yes |  |
 | `assessments[].createdAt` | string (date-time) | yes |  |
 | `assessments[].flagged` | boolean | yes |  |

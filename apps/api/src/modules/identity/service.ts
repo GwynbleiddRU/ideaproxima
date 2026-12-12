@@ -406,9 +406,8 @@ export async function getProfile(ctx: Ctx, handle: string): Promise<ProfileDto> 
       .orderBy(desc(involvements.createdAt)),
   ]);
   const refs = await ideaRefs(
-    ctx.db,
+    ctx,
     involvementRows.map((r) => r.ideaId),
-    isModerator(ctx),
   );
   return {
     person: await personDto(ctx, person),
