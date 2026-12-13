@@ -116,6 +116,13 @@ export function PersonPage() {
             </>
           )}
         </p>
+        {person.orcid && (
+          <p>
+            <a className="link" href={"https://orcid.org/" + person.orcid} dir="ltr">
+              {t("federation.profileId", { id: person.orcid })}
+            </a>
+          </p>
+        )}
         {person.languages.length > 0 && (
           <p>
             {t("review.publicLanguages")} · {person.languages.join(", ")}

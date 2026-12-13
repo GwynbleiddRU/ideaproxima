@@ -15,7 +15,7 @@
  *  - Schemas are non-strict for clients: unknown fields are ignored, so additive API changes never break them.
  */
 import { z } from "zod";
-import { ContentLanguage, LocaleTag, ModerationTarget } from "./requests";
+import { ContentLanguage, FederationProvider, LocaleTag, ModerationTarget } from "./requests";
 import {
   ACCOUNT_ACTIONS,
   ARGUMENT_STANCES,
@@ -214,6 +214,7 @@ export type IdeaSignals = z.infer<typeof IdeaSignals>;
 export const PersonDto = named(
   "Person",
   PersonRef.extend({
+    orcid: z.string().nullable(),
     bio: z.string(),
     affiliation: z.string(),
     capacities: z.array(z.enum(CAPACITIES)),
@@ -235,6 +236,15 @@ export const RegistrationPolicy = named(
   z.object({ minimumAge: int.nonnegative(), termsVersion: z.string().nullable() }),
 );
 export type RegistrationPolicy = z.infer<typeof RegistrationPolicy>;
+export const FederationOptions = named(
+  "FederationOptions",
+  z.object({
+    providers: z.array(FederationProvider),
+    linked: z.array(FederationProvider),
+    pending: z.object({ provider: FederationProvider, needsEmail: z.boolean() }).nullable(),
+  }),
+);
+export type FederationOptions = z.infer<typeof FederationOptions>;
 export const SessionPage = named(
   "SessionPage",
   page(
@@ -266,6 +276,7 @@ export const MeResponse = named(
   z.object({
     person: PersonDto,
     email: z.string(),
+    hasPassword: z.boolean(),
     emailVerified: z.boolean(),
     preferences: Preferences,
     trustTier: z.enum(TRUST_TIERS),

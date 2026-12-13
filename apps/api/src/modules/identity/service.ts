@@ -20,7 +20,16 @@ import type { PersonRole } from "@ideaproxima/domain";
 import { isLocale, type Locale } from "@ideaproxima/i18n";
 import { DomainError, authorize, isValidHandle, notFound, trustTier, type Actor } from "@ideaproxima/domain";
 import { queryRows, type Database } from "../../db/client";
-import { accounts, ideas, involvements, people, personExpertise, sessions, topics } from "../../db/schema";
+import {
+  accountIdentities,
+  accounts,
+  ideas,
+  involvements,
+  people,
+  personExpertise,
+  sessions,
+  topics,
+} from "../../db/schema";
 import { createAccount, registrationAcceptance } from "./registration";
 import { recordSecurityEvent } from "./security";
 import { revokeAllSessions } from "./sessions";
@@ -37,8 +46,15 @@ type PersonRow = typeof people.$inferSelect;
 
 async function personDto(ctx: Ctx, p: PersonRow): Promise<PersonDto> {
   const project = await fieldRedactions(ctx, "person", [p.id]);
+  const [identity] = !p.deactivatedAt
+    ? await ctx.db
+        .select({ subject: accountIdentities.subject })
+        .from(accountIdentities)
+        .where(and(eq(accountIdentities.personId, p.id), eq(accountIdentities.provider, "orcid")))
+    : [];
   return {
     id: p.id,
+    orcid: identity?.subject ?? null,
     ...project(p.id, {
       handle: p.handle,
       displayName: p.displayName,
@@ -55,7 +71,7 @@ async function personDto(ctx: Ctx, p: PersonRow): Promise<PersonDto> {
 
 // ---------------------------------------------------------------- sessions
 
-async function createSession(tx: Ctx, personId: string, ttlDays: number) {
+export async function createSession(tx: Ctx, personId: string, ttlDays: number) {
   const token = newSessionToken();
   const expiresAt = new Date(Date.now() + ttlDays * 86_400_000);
   await tx.db.insert(sessions).values({
@@ -131,16 +147,17 @@ export async function changePassword(
   if (!ctx.actor) throw new DomainError("unauthenticated", "sign_in_required");
   const actorId = ctx.actor.id;
   const [account] = await ctx.db.select().from(accounts).where(eq(accounts.personId, actorId));
-  if (!account || !(await verifyPassword(input.currentPassword, account.passwordHash))) {
+  if (!account?.passwordHash || !(await verifyPassword(input.currentPassword, account.passwordHash))) {
     throw new DomainError("forbidden", "incorrect_current_password");
   }
   const passwordHash = await hashPassword(input.newPassword, ctx.passwordBreachCheck);
+  const previousHash = account.passwordHash;
   await inTransaction(ctx, async (tx) => {
     await lockKey(tx, "account", actorId);
     const changed = await tx.db
       .update(accounts)
       .set({ passwordHash })
-      .where(and(eq(accounts.personId, actorId), eq(accounts.passwordHash, account.passwordHash)))
+      .where(and(eq(accounts.personId, actorId), eq(accounts.passwordHash, previousHash)))
       .returning({ id: accounts.personId });
     if (!changed.length) throw new DomainError("forbidden", "incorrect_current_password");
     await invalidateAccountTokens(tx, actorId, ["reset_password", "change_email"]);
@@ -306,6 +323,7 @@ export async function getMe(
     .select({
       person: people,
       email: accounts.email,
+      hasPassword: sql<boolean>`accounts.password_hash is not null`,
       termsVersion: accounts.termsVersion,
       locale: accounts.locale,
       contentLanguages: accounts.contentLanguages,
@@ -318,6 +336,7 @@ export async function getMe(
   return {
     person: await personDto(ctx, row.person),
     email: row.email,
+    hasPassword: row.hasPassword,
     trustTier: ctx.actor.trust,
     trustNextStep:
       ctx.actor.trust === "new"

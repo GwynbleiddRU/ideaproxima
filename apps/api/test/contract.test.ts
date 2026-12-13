@@ -36,6 +36,10 @@ describe("the endpoint catalogue is the API", () => {
   it("declares the limits of every read, member mutation and public credential operation", () => {
     const credentials: Record<string, string[]> = {
       register: ["auth.register"],
+      federationStart: ["auth.login"],
+      federationLink: ["auth.login"],
+      federationCallback: ["auth.login"],
+      federationRegister: ["auth.register"],
       login: ["auth.login", "auth.login.failures"],
       logout: [],
       verifyEmail: ["auth.recovery"],

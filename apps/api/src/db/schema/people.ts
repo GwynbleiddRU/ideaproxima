@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { FederationProvider } from "@ideaproxima/contracts";
 import {
   check,
   index,
@@ -68,7 +69,7 @@ export const accounts = pgTable(
       .primaryKey()
       .references(() => people.id),
     email: text("email").notNull(),
-    passwordHash: text("password_hash").notNull(),
+    passwordHash: text("password_hash"),
     emailVerifiedAt: tstz("email_verified_at"),
     establishedAt: tstz("established_at"),
     restrictedUntil: tstz("restricted_until"),
@@ -81,6 +82,23 @@ export const accounts = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("accounts_email_key").on(t.email)],
+);
+
+export const accountIdentities = pgTable(
+  "account_identities",
+  {
+    id: pk(),
+    personId: uuid("person_id")
+      .notNull()
+      .references(() => accounts.personId, { onDelete: "cascade" }),
+    provider: text("provider").$type<FederationProvider>().notNull(),
+    subject: text("subject").notNull(),
+    linkedAt: createdAt("linked_at"),
+  },
+  (t) => [
+    uniqueIndex("account_identities_subject_key").on(t.provider, t.subject),
+    uniqueIndex("account_identities_person_key").on(t.personId, t.provider),
+  ],
 );
 
 export const tokenPurposes = ["verify_email", "reset_password", "change_email"] as const;
@@ -112,7 +130,8 @@ export const accountTokens = pgTable(
     pendingRegistration: jsonb("pending_registration").$type<{
       handle: string;
       displayName: string;
-      passwordHash: string;
+      passwordHash: string | null;
+      identity?: { provider: FederationProvider; subject: string; browserHash: string };
       acceptance?: { termsVersion: string | null; minimumAge: number; confirmedAt: string };
       locale: string | null;
     }>(),

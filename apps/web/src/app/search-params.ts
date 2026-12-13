@@ -6,6 +6,7 @@ import {
   GRAPH_DIRECTIONS,
   IDEA_STAGES,
   MAX_GRAPH_DEPTH,
+  localReturnPath,
   type GraphDirection,
   type IdeaStage,
 } from "@ideaproxima/domain";
@@ -62,8 +63,7 @@ export interface RedirectSearch {
 }
 /** Only same-site paths are accepted as a post-login destination (no open redirects). */
 export const parseRedirectSearch = (s: Raw): RedirectSearch => {
-  const value = text(s.redirect, 500);
-  return { redirect: value && value.startsWith("/") && !value.startsWith("//") ? value : undefined };
+  return { redirect: localReturnPath(s.redirect) };
 };
 
 export interface GraphSearch {

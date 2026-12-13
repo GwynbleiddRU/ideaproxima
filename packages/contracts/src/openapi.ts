@@ -83,6 +83,13 @@ function operation(name: string, spec: EndpointSpec): Json {
   const statuses = Array.isArray(spec.status) ? spec.status : [spec.status ?? 200];
   const responses: Json = {};
   for (const status of statuses) {
+    if (status === 302) {
+      responses[String(status)] = {
+        description: "Redirect",
+        headers: { Location: { required: true, schema: { type: "string", format: "uri-reference" } } },
+      };
+      continue;
+    }
     responses[String(status)] =
       status >= 400
         ? { description: "Error", content: { "application/json": { schema: ref("Error") } } }

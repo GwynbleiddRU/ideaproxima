@@ -195,7 +195,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 23   | 08   | B     | Golden set in twelve languages, evaluation runner, rules classifier, decision policy                       | —                     | Done 2026-12-10 |
 | 24   | 08   | C     | `flag` mode, the assessment panel, model comparison on the golden set, runbook, alert definitions          | Panel approved        | Done 2026-12-11 |
 | 25   | 08   | D     | `enforce` mode built and tested, switched off                                                              | —                     | Done 2026-12-13 |
-| 26   | 04   | C     | Sign-in with ORCID, then Google and GitHub                                                                 | Decision 13; mock-ups | Not started     |
+| 26   | 04   | C     | Federated sign-in and linking (decision 13)                                                                | Mock-ups approved     | Done 2026-12-13 |
 | 27   | 04   | D     | Staff second factor, export, deletion with grace period                                                    | Mock-ups              | Not started     |
 | 28   | 09   | A     | Load dataset, k6 scenarios, baseline report                                                                | —                     | Not started     |
 | 29   | 09   | B     | Keyset lenses, bounded lists, the viewer split, materialised lens inputs                                   | —                     | Not started     |
@@ -339,7 +339,7 @@ default.
 | 10  | Whether moderators are named in the public moderation log                   | Name the deciding moderator. Owner confirmed 2026-12-03                      | Step 19          |
 | 11  | Lenses default to the reader's languages or to all languages                | Reader's languages, one click to all. Owner confirmed 2026-11-29             | Step 18          |
 | 12  | Hosting, CDN and mail providers; recovery objectives; who is on call        | One machine with compose, managed PostgreSQL; 5 min / 4 h                    | Step 33          |
-| 13  | Sign-in providers beyond ORCID                                              | ORCID first; Google and GitHub optional                                      | Step 26          |
+| 13  | Sign-in providers beyond ORCID                                              | Google, GitHub and Yandex. ORCID awaits verified S256 support                | Step 26          |
 | 14  | The date of the `/v1` freeze                                                | Immediately before launch                                                    | Step 40          |
 | 15  | Minimum age for an account                                                  | 16 years, confirmed by the owner on 2026-11-26                               | Step 14          |
 | 16  | The operator's contact details for users, legal notices and the authorities | Placeholders in the contact page; launch is blocked until filled             | Launch           |

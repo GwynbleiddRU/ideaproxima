@@ -179,6 +179,13 @@ const envSettings = z.object({
     })
     .default({}),
   REGISTRATION_MODE: z.enum(["immediate", "verified-first"]).default("immediate"),
+  GOOGLE_CLIENT_ID: z.string().trim().min(1).optional(),
+  OAUTH_COOKIE_SECRET: z.string().min(32).optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+  GITHUB_CLIENT_ID: z.string().trim().min(1).optional(),
+  GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
+  YANDEX_CLIENT_ID: z.string().trim().min(1).optional(),
+  YANDEX_CLIENT_SECRET: z.string().min(1).optional(),
   MINIMUM_AGE: integer(0).default(16),
   LEGAL_TERMS_VERSION: z.string().trim().max(100).optional(),
   PASSWORD_BREACH_CHECK: z.enum(["off", "hibp"]).default("off"),
@@ -223,6 +230,33 @@ function validSettings(...keys: (keyof typeof envSettings.shape)[]) {
 }
 
 const envSchema = envSettings
+  .refine(
+    (env) =>
+      !(env.GOOGLE_CLIENT_ID || env.GITHUB_CLIENT_ID || env.YANDEX_CLIENT_ID) || !!env.OAUTH_COOKIE_SECRET,
+    { path: ["OAUTH_COOKIE_SECRET"], error: "required when a sign-in provider is configured" },
+  )
+  .refine((env) => !!env.GOOGLE_CLIENT_ID === !!env.GOOGLE_CLIENT_SECRET, {
+    path: ["GOOGLE_CLIENT_ID"],
+    error: "configure both Google client credentials together",
+  })
+  .refine((env) => !!env.GITHUB_CLIENT_ID === !!env.GITHUB_CLIENT_SECRET, {
+    path: ["GITHUB_CLIENT_ID"],
+    error: "configure both GitHub client credentials together",
+  })
+  .refine((env) => !!env.YANDEX_CLIENT_ID === !!env.YANDEX_CLIENT_SECRET, {
+    path: ["YANDEX_CLIENT_ID"],
+    error: "configure both Yandex client credentials together",
+  })
+  .refine(
+    (env) =>
+      !(env.GOOGLE_CLIENT_ID || env.GITHUB_CLIENT_ID || env.YANDEX_CLIENT_ID) ||
+      env.NODE_ENV !== "production" ||
+      (env.PUBLIC_BASE_URL?.startsWith("https://") && env.COOKIE_SECURE !== false),
+    {
+      path: ["PUBLIC_BASE_URL"],
+      error: "federated sign-in requires HTTPS and secure cookies in production",
+    },
+  )
   .refine((env) => env.MODERATION_AI_MODE === "off" || env.JOBS_MODE === "worker", {
     path: ["MODERATION_AI_MODE"],
     error: "screening requires a dedicated worker (JOBS_MODE=worker)",
@@ -406,6 +440,12 @@ export function loadConfig(
       statementTimeoutMs: values.JOBS_STATEMENT_TIMEOUT_MS,
     },
     registrationMode: values.REGISTRATION_MODE,
+    federation: {
+      cookieSecret: values.OAUTH_COOKIE_SECRET ?? randomBytes(32).toString("base64url"),
+      google: { id: values.GOOGLE_CLIENT_ID, secret: values.GOOGLE_CLIENT_SECRET },
+      github: { id: values.GITHUB_CLIENT_ID, secret: values.GITHUB_CLIENT_SECRET },
+      yandex: { id: values.YANDEX_CLIENT_ID, secret: values.YANDEX_CLIENT_SECRET },
+    },
     registrationPolicy: { minimumAge: values.MINIMUM_AGE, termsVersion: values.LEGAL_TERMS_VERSION || null },
     passwordBreachCheck: values.PASSWORD_BREACH_CHECK,
     mail: {

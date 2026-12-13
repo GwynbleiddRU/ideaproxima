@@ -107,6 +107,12 @@ export const RegisterRequest = z.object({
   locale: LocaleTag.optional().describe("A supported locale tag from GET /v1/locales."),
 });
 export type RegisterRequest = z.infer<typeof RegisterRequest>;
+export const FederationProvider = z.enum(["orcid", "google", "github", "yandex"]);
+export type FederationProvider = z.infer<typeof FederationProvider>;
+export const FederationRegistration = RegisterRequest.omit({ password: true, email: true }).extend({
+  email: RegisterRequest.shape.email.optional(),
+});
+export type FederationRegistration = z.infer<typeof FederationRegistration>;
 
 export const AcceptTermsRequest = z.object({
   acceptTerms: z.literal(true),
@@ -575,6 +581,7 @@ export type EvaluationsQuery = z.infer<typeof EvaluationsQuery>;
 export const requestRegistry = z.registry<{ id: string }>();
 for (const [id, schema] of Object.entries({
   RegisterRequest,
+  FederationRegistration,
   AcceptTermsRequest,
   AccountTokenRequest,
   ResendVerificationRequest,

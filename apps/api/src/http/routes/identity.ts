@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
-import { deleteCookie, setCookie } from "hono/cookie";
+import { deleteCookie, getCookie } from "hono/cookie";
+import { federationCookieName, setSessionCookie } from "../auth-cookies";
 import {
   ChangePasswordRequest,
   ResendVerificationRequest,
@@ -17,7 +18,6 @@ import {
   RegisterRequest,
   SetRoleRequest,
   UpdateProfileRequest,
-  type AuthResponse,
 } from "@ideaproxima/contracts";
 import * as history from "../../modules/history/service";
 import * as identity from "../../modules/identity/service";
@@ -46,15 +46,6 @@ const limitRecovery = (c: Context<AppEnv>) => async (subject: string) => {
 async function acceptPrivately(work: () => Promise<void>) {
   await Promise.all([work(), delay(120)]);
 }
-
-const setSessionCookie = (c: Context<AppEnv>, auth: AuthResponse) =>
-  setCookie(c, SESSION_COOKIE, auth.token, {
-    httpOnly: true,
-    sameSite: "Lax",
-    secure: c.get("config").http.cookieSecure,
-    path: "/",
-    expires: new Date(auth.expiresAt),
-  });
 
 export const identityRoutes = new Hono<AppEnv>()
   .get("/auth/registration-policy", (c) => {
@@ -91,7 +82,15 @@ export const identityRoutes = new Hono<AppEnv>()
   })
   .post("/auth/verify-email", async (c) => {
     const { token } = await jsonBody(c, AccountTokenRequest);
-    await consumeToken(c.get("ctx"), token, "verify_email", requestLocale(c), limitRecovery(c));
+    await consumeToken(
+      c.get("ctx"),
+      token,
+      "verify_email",
+      requestLocale(c),
+      limitRecovery(c),
+      undefined,
+      getCookie(c, federationCookieName(c, "mail")),
+    );
     return c.json({ ok: true });
   })
   .post("/auth/verify-email/resend", async (c) => {

@@ -107,6 +107,8 @@ describe("route search parsers", () => {
     expect(parseRedirectSearch({ redirect: "/ideas/x?tab=1" }).redirect).toBe("/ideas/x?tab=1");
     expect(parseRedirectSearch({ redirect: "https://evil.example" }).redirect).toBeUndefined();
     expect(parseRedirectSearch({ redirect: "//evil.example" }).redirect).toBeUndefined();
+    for (const redirect of ["/\\outside.test", "/%2Foutside.test", "/%255Coutside.test", "/..//outside.test"])
+      expect(parseRedirectSearch({ redirect }).redirect).toBeUndefined();
   });
 });
 

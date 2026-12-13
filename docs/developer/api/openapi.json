@@ -837,6 +837,327 @@
         }
       }
     },
+    "/v1/auth/oauth": {
+      "get": {
+        "operationId": "federationOptions",
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Available sign-in providers, your links and pending registration",
+        "x-rate-limits": [
+          "net.requests"
+        ],
+        "x-mutates": false,
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FederationOptions"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/oauth/{provider}/start": {
+      "get": {
+        "operationId": "federationStart",
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Redirect to the sign-in provider",
+        "x-rate-limits": [
+          "net.requests",
+          "auth.login"
+        ],
+        "x-mutates": true,
+        "description": "**Notable errors:**\n- `not_found`: provider disabled",
+        "security": [],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "description": "Configured sign-in provider (orcid, google, github or yandex).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "returnTo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect",
+            "headers": {
+              "Location": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/oauth/{provider}/link": {
+      "post": {
+        "operationId": "federationLink",
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Start linking a provider to this session",
+        "x-rate-limits": [
+          "net.requests",
+          "auth.login"
+        ],
+        "x-mutates": true,
+        "description": "**Notable errors:**\n- `not_found`: provider disabled",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "description": "Configured sign-in provider (orcid, google, github or yandex).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/oauth/{provider}/callback": {
+      "get": {
+        "operationId": "federationCallback",
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Complete sign-in or linking and redirect to the application",
+        "x-rate-limits": [
+          "net.requests",
+          "auth.login"
+        ],
+        "x-mutates": true,
+        "description": "**Notable errors:**\n- `not_found`: provider disabled",
+        "security": [],
+        "parameters": [
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "description": "Configured sign-in provider (orcid, google, github or yandex).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect",
+            "headers": {
+              "Location": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/oauth/register": {
+      "post": {
+        "operationId": "federationRegister",
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Complete a federated registration",
+        "x-rate-limits": [
+          "net.requests",
+          "auth.register"
+        ],
+        "x-mutates": true,
+        "description": "**Notable errors:**\n- `validation_failed`: expired registration or missing consent\n- `conflict`: identity or handle taken",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FederationRegistration"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "next": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "next"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/auth/register": {
       "post": {
         "operationId": "register",
@@ -8537,6 +8858,166 @@
         ],
         "additionalProperties": false
       },
+      "FederationOptions": {
+        "type": "object",
+        "properties": {
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "orcid",
+                "google",
+                "github",
+                "yandex"
+              ]
+            }
+          },
+          "linked": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "orcid",
+                "google",
+                "github",
+                "yandex"
+              ]
+            }
+          },
+          "pending": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "enum": [
+                      "orcid",
+                      "google",
+                      "github",
+                      "yandex"
+                    ]
+                  },
+                  "needsEmail": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "provider",
+                  "needsEmail"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "providers",
+          "linked",
+          "pending"
+        ],
+        "additionalProperties": false
+      },
+      "FederationRegistration": {
+        "type": "object",
+        "properties": {
+          "confirmAge": {
+            "description": "Required when the configured minimum age is positive.",
+            "type": "boolean"
+          },
+          "minimumAge": {
+            "description": "Minimum age shown by the registration form.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "acceptTerms": {
+            "description": "Required when the operator has published a terms version.",
+            "type": "boolean"
+          },
+          "termsVersion": {
+            "description": "Version shown by the registration form.",
+            "type": "string",
+            "maxLength": 100
+          },
+          "challenge": {
+            "type": "object",
+            "properties": {
+              "algorithm": {
+                "type": "string",
+                "const": "SHA-256"
+              },
+              "challenge": {
+                "type": "string",
+                "minLength": 64,
+                "maxLength": 64,
+                "pattern": "^[0-9a-f]+$"
+              },
+              "salt": {
+                "type": "string",
+                "minLength": 32,
+                "maxLength": 32,
+                "pattern": "^[0-9a-f]+$"
+              },
+              "maxNumber": {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              "signature": {
+                "type": "string",
+                "minLength": 64,
+                "maxLength": 64,
+                "pattern": "^[0-9a-f]+$"
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "number": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "algorithm",
+              "challenge",
+              "salt",
+              "maxNumber",
+              "signature",
+              "expiresAt",
+              "number"
+            ]
+          },
+          "handle": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 32,
+            "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+          },
+          "displayName": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Minimum 2 weighted characters (Han, Kana and Hangul count double). Maximum 80 UTF-16 units."
+          },
+          "locale": {
+            "description": "A supported locale tag from GET /v1/locales.",
+            "type": "string",
+            "maxLength": 35,
+            "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          }
+        },
+        "required": [
+          "handle",
+          "displayName"
+        ]
+      },
       "Graph": {
         "type": "object",
         "properties": {
@@ -9678,6 +10159,9 @@
           "email": {
             "type": "string"
           },
+          "hasPassword": {
+            "type": "boolean"
+          },
           "emailVerified": {
             "type": "boolean"
           },
@@ -9756,6 +10240,7 @@
         "required": [
           "person",
           "email",
+          "hasPassword",
           "emailVerified",
           "preferences",
           "trustTier",
@@ -10983,6 +11468,12 @@
             "type": "boolean",
             "const": true
           },
+          "orcid": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "bio": {
             "type": "string"
           },
@@ -11032,6 +11523,7 @@
           "id",
           "handle",
           "displayName",
+          "orcid",
           "bio",
           "affiliation",
           "capacities",

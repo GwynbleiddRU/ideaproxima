@@ -7,7 +7,7 @@ validates against and the test suite checks every response with. The machine-rea
 [`api/openapi.json`](api/openapi.json) (also served live at `GET /v1/openapi.json`). Conventions —
 authentication, errors, pagination, idempotency — are explained in the [developer guide](developer-guide.md#api-conventions).
 
-**94 endpoints.** Access “signed in” means a session (Bearer token or `ip_session` cookie) is required; further restrictions are listed per endpoint.
+**99 endpoints.** Access “signed in” means a session (Bearer token or `ip_session` cookie) is required; further restrictions are listed per endpoint.
 
 Every endpoint can answer 429 with [`RateLimited`](#schema-ratelimited) and a `Retry-After` delay in seconds.
 
@@ -28,6 +28,11 @@ Every endpoint can answer 429 with [`RateLimited`](#schema-ratelimited) and a `R
 - [Identity](#identity) — Accounts, sessions, profiles, expertise and account moderation.
   - `GET /v1/auth/registration-policy` — Get the minimum registration age and active terms version (`registrationPolicy`)
   - `GET /v1/auth/challenge` — Get a registration challenge (`registrationChallenge`)
+  - `GET /v1/auth/oauth` — Available sign-in providers, your links and pending registration (`federationOptions`)
+  - `GET /v1/auth/oauth/:provider/start` — Redirect to the sign-in provider (`federationStart`)
+  - `POST /v1/me/oauth/:provider/link` — Start linking a provider to this session (`federationLink`)
+  - `GET /v1/auth/oauth/:provider/callback` — Complete sign-in or linking and redirect to the application (`federationCallback`)
+  - `POST /v1/auth/oauth/register` — Complete a federated registration (`federationRegister`)
   - `POST /v1/auth/register` — Create an account (`register`)
   - `POST /v1/auth/verify-email` — Verify an email address (`verifyEmail`)
   - `POST /v1/auth/verify-email/resend` — Resend a verification link (`resendVerification`)
@@ -326,6 +331,109 @@ Response `200`: [`RegistrationPolicy`](#schema-registrationpolicy)
 Returns null when proof of work is disabled. Otherwise find a decimal integer from 0 through maxNumber whose SHA-256 digest of salt followed by the integer equals challenge. Submit the returned fields and number together within five minutes, from the same network.
 
 Response `200`: object \| null
+
+### `GET /v1/auth/oauth`
+
+**Available sign-in providers, your links and pending registration** · `federationOptions`
+
+**Access:** public
+
+**Rate limits:** `net.requests`
+
+Response `200`: [`FederationOptions`](#schema-federationoptions)
+
+### `GET /v1/auth/oauth/:provider/start`
+
+**Redirect to the sign-in provider** · `federationStart`
+
+**Access:** public
+
+**Rate limits:** `net.requests`, `auth.login`
+
+Path parameters:
+
+| Name | Description |
+| --- | --- |
+| `provider` | Configured sign-in provider (orcid, google, github or yandex). |
+
+Query parameters:
+
+| Name | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `returnTo` | string | no |  |
+
+Response `302`: Redirect via the Location header
+
+Notable errors:
+
+- `not_found` — provider disabled
+
+### `POST /v1/me/oauth/:provider/link`
+
+**Start linking a provider to this session** · `federationLink`
+
+**Access:** signed in
+
+**Rate limits:** `net.requests`, `auth.login`
+
+Path parameters:
+
+| Name | Description |
+| --- | --- |
+| `provider` | Configured sign-in provider (orcid, google, github or yandex). |
+
+Request body: object
+
+Response `200`: object
+
+Notable errors:
+
+- `not_found` — provider disabled
+
+### `GET /v1/auth/oauth/:provider/callback`
+
+**Complete sign-in or linking and redirect to the application** · `federationCallback`
+
+**Access:** public
+
+**Rate limits:** `net.requests`, `auth.login`
+
+Path parameters:
+
+| Name | Description |
+| --- | --- |
+| `provider` | Configured sign-in provider (orcid, google, github or yandex). |
+
+Query parameters:
+
+| Name | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `state` | string | no |  |
+| `code` | string | no |  |
+| `error` | string | no |  |
+
+Response `302`: Redirect via the Location header
+
+Notable errors:
+
+- `not_found` — provider disabled
+
+### `POST /v1/auth/oauth/register`
+
+**Complete a federated registration** · `federationRegister`
+
+**Access:** public
+
+**Rate limits:** `net.requests`, `auth.register`
+
+Request body: [`FederationRegistration`](#schema-federationregistration)
+
+Response `200`: object
+
+Notable errors:
+
+- `validation_failed` — expired registration or missing consent
+- `conflict` — identity or handle taken
 
 ### `POST /v1/auth/register`
 
@@ -2231,6 +2339,37 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `note` | string | yes |  |
 | `since` | string (date-time) | yes |  |
 
+### <a id="schema-federationoptions"></a>FederationOptions
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `providers` | `orcid` \| `google` \| `github` \| `yandex`[] | yes |  |
+| `linked` | `orcid` \| `google` \| `github` \| `yandex`[] | yes |  |
+| `pending` | object \| null | yes (nullable) |  |
+| `pending.provider` | `orcid` \| `google` \| `github` \| `yandex` | yes |  |
+| `pending.needsEmail` | boolean | yes |  |
+
+### <a id="schema-federationregistration"></a>FederationRegistration
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `confirmAge` | boolean | no | Required when the configured minimum age is positive. |
+| `minimumAge` | integer | no | Minimum age shown by the registration form. — 0–∞ |
+| `acceptTerms` | boolean | no | Required when the operator has published a terms version. |
+| `termsVersion` | string | no | Version shown by the registration form. — length 0–100 |
+| `challenge` | object | no |  |
+| `challenge.algorithm` | `"SHA-256"` | yes |  |
+| `challenge.challenge` | string | yes | length 64–64 |
+| `challenge.salt` | string | yes | length 32–32 |
+| `challenge.maxNumber` | integer | yes |  |
+| `challenge.signature` | string | yes | length 64–64 |
+| `challenge.expiresAt` | string (date-time) | yes |  |
+| `challenge.number` | integer | yes | 0–∞ |
+| `handle` | string | yes | length 3–32 |
+| `displayName` | string | yes | Minimum 2 weighted characters (Han, Kana and Hangul count double). Maximum 80 UTF-16 units. — length 0–80 |
+| `locale` | string | no | A supported locale tag from GET /v1/locales. — length 0–35 |
+| `email` | string (email) | no |  |
+
 ### <a id="schema-graph"></a>Graph
 
 | Field | Type | Required | Notes |
@@ -2459,6 +2598,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | --- | --- | --- | --- |
 | `person` | [`Person`](#schema-person) | yes |  |
 | `email` | string | yes |  |
+| `hasPassword` | boolean | yes |  |
 | `emailVerified` | boolean | yes |  |
 | `preferences` | object | yes |  |
 | `preferences.locale` | string \| null | yes (nullable) | length 0–35 |
@@ -2657,6 +2797,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `handle` | string | yes |  |
 | `displayName` | string | yes |  |
 | `redacted` | `true` | no |  |
+| `orcid` | string \| null | yes |  |
 | `bio` | string | yes |  |
 | `affiliation` | string | yes |  |
 | `capacities` | `research` \| `engineering` \| `funding` \| `entrepreneurship` \| `policy` \| `organizing` \| `communication`[] | yes |  |

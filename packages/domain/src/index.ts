@@ -15,5 +15,6 @@ export * from "./rules/signals";
 export * from "./rules/moderation";
 export * from "./rules/permissions";
 export * from "./rules/rate-limits";
+export * from "./rules/return-path";
 
 export * from "./metrics/baseline";

@@ -28,6 +28,7 @@ import { control, Field } from "@/ui/Field";
 import { FormError } from "@/ui/Feedback";
 import styles from "./people.module.scss";
 import { AccountSecurity } from "./AccountSecurity";
+import { ProviderButtons } from "../auth/ProviderButtons";
 
 export function AccountPage() {
   const t = useMessage();
@@ -65,9 +66,16 @@ export function AccountPage() {
         <ReadingPreferences handle={me.handle} />
         <AccountEmail />
         {account && <AccountSecurity account={account} />}
+        <ProviderButtons linking />
         <ProfileForm me={me} />
         <ExpertiseForm handle={me.handle} />
-        <PasswordForm personId={me.id} />
+        {account?.hasPassword ? (
+          <PasswordForm personId={me.id} />
+        ) : (
+          <section className={styles.panel}>
+            <ButtonLink to="/forgot-password">{t("federation.setPassword")}</ButtonLink>
+          </section>
+        )}
       </div>
     </div>
   );
@@ -121,7 +129,7 @@ function ReadingPreferences({ handle }: { handle: string }) {
 
 function AccountEmail() {
   const t = useMessage();
-  const { email, emailVerified } = useSession();
+  const { email, emailVerified, account } = useSession();
   const resend = useMutation({
     mutationFn: () => http.post("/auth/verify-email/resend"),
     meta: { inlineErrors: true },
@@ -142,7 +150,7 @@ function AccountEmail() {
             {t("auth.resend")}
           </Button>
         )}
-        <ButtonLink to="/change-email">{t("auth.change")}</ButtonLink>
+        {account?.hasPassword && <ButtonLink to="/change-email">{t("auth.change")}</ButtonLink>}
       </div>
     </section>
   );

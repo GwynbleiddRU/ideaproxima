@@ -10,6 +10,7 @@ import {
 } from "@ideaproxima/contracts";
 import { uniformWeights, type PersonRole } from "@ideaproxima/domain";
 import { createApp } from "../src/app";
+import type { FederationClients } from "../src/modules/identity/federation";
 import { loadConfig, type AppConfig } from "../src/config";
 import type { Database } from "../src/db/client";
 import { ensureBaseTopics } from "../src/db/reference-data";
@@ -87,6 +88,7 @@ export function assertContract(method: string, fullPath: string, status: number,
 export async function createHarness(
   overrides: NodeJS.ProcessEnv = {},
   moderation?: Partial<AppConfig["moderation"]>,
+  federation?: FederationClients,
 ): Promise<Harness> {
   const config = loadConfig({
     NODE_ENV: "test",
@@ -101,7 +103,7 @@ export async function createHarness(
   const testDb = await openTestDatabase({ moderationAiMode: config.moderation.mode });
   const database = testDb.handle;
   await ensureBaseTopics(database.db);
-  const app = createApp({ db: database.db, config });
+  const app = createApp({ db: database.db, config, federation });
 
   const call: Harness["call"] = async (method, path, opts = {}) => {
     const headers: Record<string, string> = { ...opts.headers };

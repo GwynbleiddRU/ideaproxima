@@ -286,14 +286,25 @@ const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "sign-in",
   validateSearch: parseRedirectSearch,
-  component: lazyRouteComponent(() => import("@/pages/auth/AuthPage"), "SignInPage"),
+  component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/auth/AuthPage")), "SignInPage"),
 });
 
+const federationRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "federation",
+  validateSearch: (s: Record<string, unknown>) => ({
+    result: typeof s.result === "string" ? s.result : undefined,
+  }),
+  component: lazyRouteComponent(
+    () => withExtendedEnglish(import("@/pages/auth/FederationPage")),
+    "FederationPage",
+  ),
+});
 const joinRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "join",
   validateSearch: parseRedirectSearch,
-  component: lazyRouteComponent(() => import("@/pages/auth/AuthPage"), "JoinPage"),
+  component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/auth/AuthPage")), "JoinPage"),
 });
 
 const ForgotPasswordPageRoute = createRoute({
@@ -364,6 +375,7 @@ const routeTree = rootRoute.addChildren([
   activityRoute,
   aboutRoute,
   signInRoute,
+  federationRoute,
   joinRoute,
   ForgotPasswordPageRoute,
   ResetPasswordPageRoute,

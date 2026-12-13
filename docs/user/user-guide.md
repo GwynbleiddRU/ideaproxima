@@ -88,6 +88,10 @@ The theme follows your system by default; the footer switches between light, dar
 
 ## Accounts and profiles
 
+On the sign-in page, choose an available provider icon to use Google, GitHub or Yandex. A first visit asks for a display name, handle and the required registration confirmations. If the provider supplies no verified recovery address, enter one and open the email link in the same browser. You can set a password later from Account settings using your recovery email.
+
+If you already have an account, sign in the way you usually do. In **Account settings → Linked accounts**, choose the provider you want to connect. An email match requires this explicit link. ORCID awaits provider support for the required sign-in protection. Once available, linking it will display your ORCID iD on your public profile.
+
 | Field             | Rules                                                                                                                                           |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Handle            | 3–32 characters: lowercase letters, digits and single hyphens, starting and ending with a letter or digit. Unique, appears in your profile URL. |

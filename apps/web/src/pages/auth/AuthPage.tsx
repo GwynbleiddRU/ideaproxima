@@ -15,6 +15,7 @@ import { FormError } from "@/ui/Feedback";
 import { Logo } from "@/ui/Logo";
 import styles from "./AuthPage.module.scss";
 import { useRegistrationProof } from "./useRegistrationProof";
+import { ProviderButtons } from "./ProviderButtons";
 
 const isLocal =
   typeof window !== "undefined" && ["localhost", "127.0.0.1"].includes(window.location.hostname);
@@ -45,6 +46,7 @@ export function SignInPage() {
   if (me) return <BackToApp redirect={account?.termsAcceptanceRequired ? "/account" : redirect} />;
   return (
     <AuthLayout title={t("auth.welcome")} lede={t("auth.signInLede")}>
+      <ProviderButtons redirect={redirect} />
       <form onSubmit={submit} className={forms.form}>
         <Field label={t("auth.email")}>
           {(p) => (
@@ -146,6 +148,7 @@ export function JoinPage() {
     );
   return (
     <AuthLayout title={t("auth.join")} lede={t("auth.joinLede")}>
+      <ProviderButtons redirect={redirect} />
       <form onSubmit={submit} className={forms.form}>
         <div className={styles.pair}>
           <Field label={t("auth.name")} error={errors.displayName}>

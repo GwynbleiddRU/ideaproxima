@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/04-accounts-and-trust-prompt.md`.
 
-| Status     | Phase A done 2026-11-26 and phase B done 2026-11-27. Phases C and D are scheduled for steps 26 and 27.                                                                                                                                                   |
+| Status     | Phase A done 2026-11-26 and phase B done 2026-11-27. Phase C done 2026-12-13 under decision 13. Phase D is step 27.                                                                                                                                      |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Depends on | [02](02-background-jobs.md) (e-mail is sent by jobs), [03](03-rate-limiting.md) (`auth.recovery`, trust tiers), [05](05-localization.md) A (translator, error reasons); phase D also [07](07-moderation-core.md) (the actions that need a second factor) |
 | Unblocks   | `TRUST_REQUIRE_VERIFIED_EMAIL`; notices in [07](07-moderation-core.md); the launch                                                                                                                                                                       |
@@ -126,24 +126,21 @@ verify, set `TRUST_REQUIRE_VERIFIED_EMAIL=true`.
 ```sql
 create table account_identities (
   id          uuid primary key,
-  person_id   uuid not null references people(id),
-  provider    text not null,                 -- orcid | google | github
+  person_id   uuid not null references accounts(person_id) on delete cascade,
+  provider    text not null,                 -- orcid | google | github | yandex
   subject     text not null,                 -- the provider's stable user id (the ORCID iD for orcid)
-  email       text,
   linked_at   timestamptz not null default now(),
-  unlinked_at timestamptz,
+  unique (person_id, provider),
   unique (provider, subject)
 );
 ```
 
 - Authorization-code flow with PKCE, `state` and (for OpenID Connect providers) `nonce`, stored in a short-lived
   signed cookie. `GET /v1/auth/oauth/:provider/start` redirects; `GET /v1/auth/oauth/:provider/callback`
-  completes and redirects into the web app. Library: `arctic` (small, no dependencies, covers Google and
-  GitHub and has a generic client) or `openid-client` (certified OpenID Connect, covers ORCID and Google);
-  the agent confirms ORCID support and picks one, not both.
+  completes and redirects into the web app. Step 26 selected `openid-client` for OIDC validation and OAuth authorization-code exchange.
 - Linking rules: sign in if `(provider, subject)` is known. Otherwise, if the provider asserts a **verified**
   e-mail that matches an account, ask the person to sign in to that account once and link from
-  `Account settings` (never link silently). Otherwise create a new account, e-mail already verified.
+  `Account settings`. For a new account, accept a verified provider claim or require a mailbox link opened in the originating browser.
 - **ORCID is first** because the primary audience is scientists. A linked ORCID iD is shown on the public
   profile (`PersonDto.orcid`) and recorded as evidence for verified expertise (roadmap P2-14). The ORCID iD is
   public by design; nothing else from the provider is stored.
@@ -200,7 +197,7 @@ activity ledger and never contains public contributions.
 | ----- | ------------------------------------------------------------------------------------------------------------ | ---- |
 | A     | Mail sender and job, tokens, verification, password reset, e-mail change, both registration modes, web pages | 4–5  |
 | B     | Session list and revocation, security log, trust inputs and the daily job, terms mechanism                   | 2–3  |
-| C     | ORCID sign-in and linking, then Google and GitHub; profile ORCID badge                                       | 3–4  |
+| C     | Federated sign-in and linking under decision 13, with gated ORCID profile support                            | 3–4  |
 | D     | TOTP and staff enforcement; export; deletion with grace period                                               | 3–4  |
 
 Phases A and B are steps 13 and 14 of the sequence; phases C and D are steps 26 and 27, after the moderation
@@ -232,7 +229,7 @@ implemented. Phase B adds `MINIMUM_AGE` beside the terms mechanism.
 
 1. The owner confirmed `REGISTRATION_MODE=immediate` on 2026-11-26, including the duplicate-address disclosure. `verified-first` is also supported.
 2. The terms, the privacy notice and the contribution licence (and with it `LEGAL_TERMS_VERSION`).
-3. Which providers beyond ORCID to enable at launch.
+3. Decision 13, confirmed 2026-12-13. Offer Google, GitHub and Yandex when configured. Keep ORCID disabled until its S256 PKCE enforcement is verified.
 4. The mail provider (it must deliver to every target region).
 5. The owner confirmed the minimum registration age of 16 on 2026-11-26. The age check applies independently of published terms.
 
@@ -280,3 +277,22 @@ The owner confirmed a minimum registration age of **16** before implementation a
 | Browser       | `npm run test:e2e` passed all 79 checks. Both registration modes revoked a second browser session, verified its loss of access and continued with the first session. Registration and account settings passed the light and dark accessibility checks.                                                                                           |
 
 **Next eligible row:** step 15, plan 06 phase A (content languages, language detection and Unicode slugs). Use `prompts/api/06-multilingual-content-and-search-prompt.md`. Plan 04 resumes at step 26. Terms, privacy text, contribution licence, mail provider and optional sign-in providers retain their later owner decisions.
+
+### Step 26 · Phase C · 2026-12-13
+
+Started on local `main` at `cf5cfd0c2273edadca6badb891cced4905c9557d`. Rows 1–25 were Done. Verified the Step 25 enforcement migration and rollback/race coverage, the Step 13 mail-token transaction, Step 14 consent and revocable sessions, and the catalogue-driven login limiter. The unchanged baseline passed typecheck and lint, then stopped at the owner's existing spacing hunk in plan 08. That hunk and the three local skill files remain separate.
+
+**Decision 13 and design.** ORCID was checked first. Its discovery lists neither an S256 method nor a verified email claim. The owner requires PKCE and deferred real ORCID sign-in until S256 enforcement can be verified. The owner selected Google, then added GitHub and Yandex. All require explicit deployment credentials. The owner approved the revised local preview at `designs/federated-sign-in.html` with compact, named icon buttons and the multicolor Google G before implementation. [ORCID discovery](https://orcid.org/.well-known/openid-configuration) · [ORCID maintainer discussion](https://github.com/ORCID/ORCID-Source/issues/5977)
+
+**Implementation.** Five endpoints cover available and linked providers, sign-in start, session-bound link start, callback and registration. Migration `0027_deep_saracen.sql` creates `account_identities` and allows passwordless accounts. A verified email match directs the person to their existing account. A missing verified email requires mailbox verification in the originating browser. An ORCID link carries a dated iD as identity evidence for future expertise work. Google, GitHub and Yandex subjects stay private. The settings and sign-in screens use the same provider list. [Federation decision](../architecture.md#adr-28-federated-sign-in-and-explicit-linking) · [Operator setup](../../developer/operations.md#federated-sign-in)
+
+**Library and verification scope.** `openid-client` 6.9.1 provides authorization-code exchange and S256, OIDC nonce, issuer and audience checks, and ID-token signature verification against provider keys. Its documented Node 20 baseline fits the repository's 22.19 minimum. The in-process provider serves single-use codes, checks the verifier and client credentials, signs ID tokens, and serves JWKS and profile responses. Tests exercise each provider's sign-in and explicit linking, rejection of mismatched state, nonce, session and verifier, and external, backslash and encoded return targets. They also cover sign-up consent, mailbox proof, password recovery, a deactivated account and competing links. The ORCID fixture has synthetic S256 support. Live provider sign-in requires deployment credentials. [Library documentation](https://github.com/panva/openid-client)
+
+| Phase check | Final evidence                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Generation  | Regenerated API reference, OpenAPI and English messages. A second Drizzle generation reported no schema changes.                                                                                                                                                                                                                                                                                                                |
+| Repository  | `npm run check` passed typecheck, lint, formatting, documentation links, tests and both builds. Only the unrelated plan 08 file was excluded from Prettier during the check. The original ignore file was restored. PGlite passed 379 tests with five PostgreSQL-only skips. All 99 endpoints were exercised and contract-checked.                                                                                              |
+| PostgreSQL  | `npm run test:pg` passed all 384 tests on PostgreSQL 17.12 and contract-checked all 99 endpoints. Two accounts concurrently claimed one GitHub subject. Exactly one linked. Mailbox confirmation required the originating browser, and a passwordless member set their first password through recovery.                                                                                                                         |
+| Browser     | `npm run test:e2e` passed all 87 checks. A browser registered with Google, linked GitHub, signed out and returned to the same account with GitHub. Federated registration passed the light and dark accessibility scans. The initial English and Russian idea-page transfers measured 160.1 and 160.2 KB against the 160 KB limit. Loading sign-in copy with the dedicated pages brought the same checks to 159.0 and 159.1 KB. |
+
+**Next eligible row.** Step 27, plan 04 phase D, covers staff second factors, export and deletion with a grace period. Start from the passwordless account, linked identities and session rules above. Obtain the owner's approval of the phase D mock-ups before implementing the interface.

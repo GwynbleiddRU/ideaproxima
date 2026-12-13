@@ -44,5 +44,5 @@ when changing the API, and why.
 
 ## Known gaps
 
-Email verification and password reset; OAuth/ORCID; follows, bookmarks and notifications; bulk data export (open
+ORCID awaits verified S256 support. Follows, bookmarks and notifications; bulk data export (open
 data dumps); webhooks. See [roadmap.md](roadmap.md).

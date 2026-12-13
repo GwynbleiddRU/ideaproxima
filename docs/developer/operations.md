@@ -88,6 +88,13 @@ Invalid settings stop startup with one error listing the affected variables. Boo
 | `MINIMUM_AGE`                        | `16`                                            | Registration requires confirmation of this age in both modes. Set to 0 to disable the age check.                                                                                                                                 |
 | `LEGAL_TERMS_VERSION`                | Unset                                           | Set an identifier of up to 100 characters only after publishing the terms and privacy notice. Changing it prompts members to review and accept the new version at sign-in.                                                       |
 | `REGISTRATION_MODE`                  | `immediate`                                     | Immediate creates a session at registration. Use `verified-first` to create the account after mailbox confirmation.                                                                                                              |
+| `OAUTH_COOKIE_SECRET`                | Unset                                           | Private random signing key of at least 32 characters, shared by the API instances when any provider is enabled.                                                                                                                  |
+| `GOOGLE_CLIENT_ID`                   | Unset                                           | Google web application ID.                                                                                                                                                                                                       |
+| `GOOGLE_CLIENT_SECRET`               | Unset                                           | Google web application secret.                                                                                                                                                                                                   |
+| `GITHUB_CLIENT_ID`                   | Unset                                           | GitHub OAuth app ID.                                                                                                                                                                                                             |
+| `GITHUB_CLIENT_SECRET`               | Unset                                           | GitHub OAuth app secret.                                                                                                                                                                                                         |
+| `YANDEX_CLIENT_ID`                   | Unset                                           | Yandex user-login application ID.                                                                                                                                                                                                |
+| `YANDEX_CLIENT_SECRET`               | Unset                                           | Yandex application secret.                                                                                                                                                                                                       |
 | `PASSWORD_BREACH_CHECK`              | `off`                                           | `hibp` checks a five-character password hash prefix at creation, change and reset. The request times out after 1.5 seconds and an outage permits the password.                                                                   |
 | `PUBLIC_BASE_URL`                    | Local web origin in development                 | Public HTTP(S) origin used for account links. Required in production. Use HTTPS for a public site.                                                                                                                               |
 | `MAIL_TRANSPORT`                     | `log` locally, `smtp` in production             | The development adapter prints private test messages and links to the local console. Public production deployments require SMTP.                                                                                                 |
@@ -288,7 +295,7 @@ Rotating the secret invalidates outstanding challenges. The minute maintenance j
 - [ ] The database user has only the privileges the API needs. Keep `DATABASE_URL` in a secret store.
 - [ ] For multiple instances, select `RATE_LIMIT_STORE=postgres` and provision `RATE_LIMIT_KEY_SECRET` from
       the deployment secret store. Keep the edge request ceiling enabled.
-- [ ] Deliver a verification link and complete password recovery through the selected mail provider. OAuth and ORCID are scheduled for plan 04 phase C.
+- [ ] Deliver a verification link and complete password recovery through the selected mail provider. Exercise sign-in and explicit linking with the deployment credentials for each configured provider.
 
 ## Tuning rate limits
 
@@ -352,6 +359,12 @@ then 1, 2.5, 5 and 10 seconds.
 | Appoint or change roles without an admin                                             | `node apps/api/dist/set-role.js <handle> <member\|moderator\|admin>`          |
 | Deactivate an abusive account                                                        | A moderator or admin calls `POST /v1/people/:handle/deactivate` with a reason |
 
+### Federated sign-in
+
+Register the exact callback URL under `PUBLIC_BASE_URL`, for example `https://archive.example/v1/auth/oauth/google/callback`. The available provider path values are `google`, `github` and `yandex`. Their scopes are `openid email`, `user:email` and `login:info`. Each provider requires its own client ID and secret. All default to disabled. Production requires HTTPS and secure cookies. Rotating the shared OAuth cookie secret invalidates in-flight sign-in and registration cookies. Keep authorization codes and callback query strings out of proxy logs.
+
+Decision 13 keeps ORCID disabled until its S256 enforcement is verified, including rejection of an incorrect verifier. Tests exercise the candidate flow with a fake provider. [ORCID discovery](https://orcid.org/.well-known/openid-configuration) · [Google OIDC](https://developers.google.com/identity/openid-connect/openid-connect) · [GitHub OAuth](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps) · [Yandex PKCE](https://www.yandex.com/dev/id/doc/en/codes/code-url)
+
 ### Account mail
 
 Configure the same public origin, SMTP connection and private `RATE_LIMIT_KEY_SECRET` on the app and workers.
@@ -400,7 +413,7 @@ COMMIT;
 
 Prefer redaction over deletion, so that references from other records stay intact. To erase a person, anonymise
 the `people` row (display name, bio, affiliation) and delete their private account tokens, sessions, security events and `accounts` row in the same transaction. Include pending registration tokens for the erased mailbox. Their contributions then remain
-attributed to an anonymous former contributor.
+attributed to an anonymous former contributor. Removing the account cascades to its provider links.
 
 ## Scaling
 

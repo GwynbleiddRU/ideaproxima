@@ -138,6 +138,8 @@ server can change strategy per endpoint without breaking clients.
 
 ### ADR-12 Server-side sessions, scrypt
 
+Passwordless federation uses the same revocable sessions. Mailbox recovery can set the first password. See [ADR-28](#adr-28-federated-sign-in-and-explicit-linking).
+
 Sessions are rows (only SHA-256 token hashes stored), so they are revocable (logout, moderation, compromise).
 Passwords use Node's built-in scrypt with parameters stored in the hash. No native dependencies. Browser clients
 use an HttpOnly SameSite=Lax cookie; other clients send `Authorization: Bearer`. JSON-only request bodies plus
@@ -358,6 +360,12 @@ Flag mode can attach an immutable classifier assessment to an open human review 
 
 Phase D adds a gated enforcement path. The publication transaction creates a separate deadline for each pending assessment on an eligible contribution. A reader checks that deadline and the worker’s health lease. The author and staff can read the original during a hold. Permanent visibility still has one writer. An automatic hide commits the visibility change, labelled decision, ledger entry, notice job, assessments and critical confirmation case together. An immediate appeal uses that same review. The hourly hide budget and rolling human overturn window are shared across workers. The production grant list is empty and the calibrated hide cutoff is null.
 
+### ADR-28 Federated sign-in and explicit linking
+
+Each credential belongs to one account and is identified by its provider and stable subject. A verified mailbox match sends the person to their existing sign-in method and Account settings. Linking starts with a JSON POST and finishes in the initiating active session. When a provider supplies no verified mailbox, the verification email and the originating browser must both be present to create the account. Registration records consent and age evidence through the shared policy.
+
+The confidential server uses `openid-client` for authorization-code exchange and S256 PKCE. The short-lived signed HttpOnly flow cookie binds provider, state, nonce, verifier, session and local destination. OIDC clients verify the signed ID token against provider keys. GitHub and Yandex supply the stable ID via authenticated profile endpoints. Provider tokens are discarded after the exchange. Decision 13 keeps ORCID disabled pending verified S256 support.
+
 ## How to extend safely
 
 - **New vocabulary value** (stage, relation type, stance kind, …): add it in `packages/domain/src/vocabulary/*`,
@@ -401,7 +409,7 @@ In place:
   nobody on themselves);
 - moderation: hidden content excluded from public reads and the public feed, account deactivation.
 
-Account verification and recovery use the transactional mail queue. Distributed rate limiting is available for multi-instance deployments. OAuth/ORCID and further abuse controls are scheduled in the roadmap. (Markdown is rendered safely in the web app: raw HTML is
+Account verification and recovery use the transactional mail queue. Distributed rate limiting is available for multi-instance deployments. Federation follows ADR-28. Further abuse controls are scheduled in the roadmap. (Markdown is rendered safely in the web app: raw HTML is
 escaped, dangerous protocols dropped; the HTML shell carries a strict CSP.)
 
 ## Verification

@@ -84,12 +84,12 @@ const dummyPasswordHash = [
   randomBytes(KEYLEN).toString("base64url"),
 ].join("$");
 
-export async function verifyPassword(password: string, stored: string = dummyPasswordHash): Promise<boolean> {
-  const [alg, n, r, p, salt, hash] = stored.split("$");
+export async function verifyPassword(password: string, stored?: string | null): Promise<boolean> {
+  const [alg, n, r, p, salt, hash] = (stored ?? dummyPasswordHash).split("$");
   if (alg !== "scrypt" || !n || !r || !p || !salt || !hash) return false;
   const expected = Buffer.from(hash, "base64url");
   const actual = await derive(password, Buffer.from(salt, "base64url"), Number(n), Number(r), Number(p));
-  return expected.length === actual.length && timingSafeEqual(expected, actual);
+  return expected.length === actual.length && timingSafeEqual(expected, actual) && !!stored;
 }
 
 /** Session tokens: 256 bits of randomness; only the SHA-256 is persisted. */

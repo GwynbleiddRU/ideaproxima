@@ -16,6 +16,8 @@ import { setRequestLocale } from "./http/locale";
 import { addProbes } from "./http/probes";
 import { catalogRoutes } from "./http/routes/catalog";
 import { identityRoutes } from "./http/routes/identity";
+import { federationRoutes } from "./http/routes/federation";
+import { federationClients, type FederationClients } from "./modules/identity/federation";
 import { ideaRoutes } from "./http/routes/ideas";
 import { resourceRoutes } from "./http/routes/resources";
 import { webApp } from "./http/web";
@@ -27,6 +29,7 @@ import { METRICS_PATH } from "./observability/metrics";
 import { createErrorReporter, type ErrorReporter } from "./observability/errors";
 
 export interface AppDeps {
+  federation?: FederationClients;
   db: Database;
   config: AppConfig;
   logger?: Logger;
@@ -137,6 +140,7 @@ export function createApp(deps: AppDeps) {
   app.get("/", (c) => c.redirect("/v1"));
   app.route("/v1", catalogRoutes);
   app.route("/v1", identityRoutes);
+  app.route("/v1", federationRoutes(deps.federation ?? federationClients(config)));
   app.route("/v1", ideaRoutes);
   app.route("/v1", resourceRoutes);
   return Object.assign(app, { closeRateLimits: async () => limiter?.close() });

@@ -2,7 +2,7 @@ import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { DomainError, isValidHandle } from "@ideaproxima/domain";
 import type { Locale } from "@ideaproxima/i18n";
 import type { RegisterRequest, RegistrationPolicy } from "@ideaproxima/contracts";
-import { accounts, accountTokens, people, type TokenPurpose } from "../../db/schema";
+import { accountIdentities, accounts, accountTokens, people, type TokenPurpose } from "../../db/schema";
 import { revokeAllSessions } from "./sessions";
 import { queryRows } from "../../db/client";
 import { queueMail } from "../mail/jobs";
@@ -172,6 +172,7 @@ export async function consumeToken(
   locale: Locale,
   limit: (subject: string) => Promise<void>,
   newPassword?: string,
+  browserProof?: string,
 ) {
   const digest = hashToken(raw);
   const [candidate] = await ctx.db.select().from(accountTokens).where(eq(accountTokens.tokenHash, digest));
@@ -187,6 +188,12 @@ export async function consumeToken(
     const keys = ["email:" + candidate.email];
     if (candidate.personId) keys.push("account:" + candidate.personId);
     if (candidate.pendingRegistration) keys.push("handle:" + candidate.pendingRegistration.handle);
+    const identity = candidate.pendingRegistration?.identity;
+    if (identity) {
+      if (!browserProof || identity.browserHash !== hashToken(browserProof))
+        throw new DomainError("validation_failed", "token_invalid");
+      keys.push("identity:" + identity.provider + ":" + identity.subject);
+    }
     await lockKeys(tx, keys);
     const [live] = await tx.db
       .update(accountTokens)
@@ -207,7 +214,7 @@ export async function consumeToken(
       );
     const pending = candidate.pendingRegistration;
     if (pending && purpose === "verify_email") {
-      await createAccount(
+      const person = await createAccount(
         tx,
         { ...pending, email: candidate.email },
         pending.passwordHash,
@@ -215,6 +222,14 @@ export async function consumeToken(
         true,
         pending.acceptance,
       );
+      if (identity) {
+        const [added] = await tx.db
+          .insert(accountIdentities)
+          .values({ personId: person.id, provider: identity.provider, subject: identity.subject })
+          .onConflictDoNothing()
+          .returning({ id: accountIdentities.id });
+        if (!added) throw new DomainError("conflict", "identity_in_use");
+      }
       return;
     }
     const id = candidate.personId;

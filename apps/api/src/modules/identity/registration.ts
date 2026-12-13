@@ -6,7 +6,10 @@ import { accounts, people } from "../../db/schema";
 import { recordActivity } from "../shared/activity";
 import type { Ctx } from "../shared/context";
 
-export function registrationAcceptance(input: RegisterRequest, policy: RegistrationPolicy) {
+export function registrationAcceptance(
+  input: Pick<RegisterRequest, "confirmAge" | "minimumAge" | "acceptTerms" | "termsVersion">,
+  policy: RegistrationPolicy,
+) {
   if (
     policy.minimumAge > 0 &&
     (!input.confirmAge || (input.minimumAge !== undefined && input.minimumAge !== policy.minimumAge))
@@ -37,7 +40,7 @@ export async function acceptTerms(ctx: Ctx, submittedVersion: string, currentVer
 export async function createAccount(
   tx: Ctx,
   input: { handle: string; displayName: string; email: string },
-  passwordHash: string,
+  passwordHash: string | null,
   locale: string | null,
   verified: boolean,
   acceptance?: ReturnType<typeof registrationAcceptance>,
