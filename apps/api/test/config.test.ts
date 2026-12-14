@@ -140,6 +140,7 @@ describe("runtime configuration", () => {
     const mail = {
       PUBLIC_BASE_URL: "https://example.test",
       SMTP_URL: "smtps://localhost",
+      SECRETS_KEY: Buffer.alloc(32, 1).toString("base64"),
       MAIL_FROM: "accounts@example.test",
     };
     const warn = vi.fn();

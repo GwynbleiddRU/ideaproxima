@@ -54,14 +54,13 @@ default is fine; record the decision here and in the relevant document.
 
 19. **Legal erasure vs append-only history.** The approved content policy authorises reversible visibility decisions. Triggers forbid deletes. A court-ordered erasure or GDPR request needs
     an operator procedure: in one transaction, `ALTER TABLE … DISABLE TRIGGER`, redact or delete, re-enable, and
-    record a ledger entry. Not an API feature. Person erasure should normally anonymise `people` (mutable) and keep
-    contributions attributed to "a former contributor". _Default:_ the procedure is documented in
+    record a ledger entry. Self-service account erasure anonymises `people` after fourteen days, records `person.deleted` and preserves contributions attributed to “Former contributor”. For court-ordered removal of specific content, the procedure is documented in
     `docs/developer/operations.md` ("Legally required erasure"), recorded as `moderation.erased`. Still open: who may
     authorise it, and whether to publish a redacted notice. Routine hides and field redactions are reversible through the visibility projection. A bulk clean-up records an item per change and can restore the affected visibility rows.
 20. **Rate limiting across instances.** _Resolved 2026-11-26:_ named GCRA policies use a shared PostgreSQL
     store for multi-instance deployments and tighter budgets for new accounts (ADR-17). Registration proof
     of work adjusts to the network's registration budget and enforces single use in the shared database.
-21. **Authentication breadth.** The owner chose immediate sign-in with later email verification on 2026-11-26. Recovery, confirmed email changes, private sessions and trust inputs are implemented. The owner confirmed a minimum registration age of 16. Decision 13 selects Google, GitHub and Yandex as configurable providers. ORCID stays disabled until its S256 support is verified. Staff second factors remain assigned to phase D.
+21. **Authentication breadth.** Resolved 2026-12-14. The owner chose immediate sign-in with later email verification and a minimum registration age of 16. Recovery, confirmed email changes, revocable sessions, trust inputs, staff second factors and single-use recovery codes are implemented. Decision 13 selects Google, GitHub and Yandex as configurable providers. ORCID remains deferred pending verification of S256 enforcement.
 22. **Concurrency on real Postgres.** _Resolved 2026-11-15:_ the suite runs on PostgreSQL 17 (`npm run test:pg`, CI
     job), which exposed real races, now fixed with advisory locks (ADR-16) and covered by
     `apps/api/test/concurrency.test.ts`. Keep running it when touching transactions.

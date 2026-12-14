@@ -28,6 +28,7 @@ import { control, Field } from "@/ui/Field";
 import { FormError } from "@/ui/Feedback";
 import styles from "./people.module.scss";
 import { AccountSecurity } from "./AccountSecurity";
+import { AccountLeaving } from "./AccountLeaving";
 import { ProviderButtons } from "../auth/ProviderButtons";
 
 export function AccountPage() {
@@ -67,6 +68,7 @@ export function AccountPage() {
         <AccountEmail />
         {account && <AccountSecurity account={account} />}
         <ProviderButtons linking />
+        {account && <AccountLeaving account={account} />}
         <ProfileForm me={me} />
         <ExpertiseForm handle={me.handle} />
         {account?.hasPassword ? (

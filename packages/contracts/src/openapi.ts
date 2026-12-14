@@ -83,6 +83,13 @@ function operation(name: string, spec: EndpointSpec): Json {
   const statuses = Array.isArray(spec.status) ? spec.status : [spec.status ?? 200];
   const responses: Json = {};
   for (const status of statuses) {
+    if (spec.mediaType && status < 300) {
+      responses[String(status)] = {
+        description: "Download",
+        content: { [spec.mediaType]: { schema: { type: "string", format: "binary" } } },
+      };
+      continue;
+    }
     if (status === 302) {
       responses[String(status)] = {
         description: "Redirect",
@@ -125,7 +132,13 @@ function operation(name: string, spec: EndpointSpec): Json {
     "x-mutates": spec.mutates,
     ...(description ? { description } : {}),
     ...(spec.auth === "member" ? { security: [{ bearerAuth: [] }, { cookieAuth: [] }] } : { security: [] }),
-    parameters: [...pathParams, ...(spec.query ? queryParameters(spec.query) : [])],
+    parameters: [
+      ...pathParams,
+      ...(spec.query ? queryParameters(spec.query) : []),
+      ...(name === "downloadExport"
+        ? [{ name: "X-Export-Token", in: "header", required: true, schema: { type: "string" } }]
+        : []),
+    ],
     ...(spec.body
       ? {
           requestBody: {

@@ -175,6 +175,8 @@ export const ChangePasswordRequest = z.object({
   newPassword: z.string().min(LIMITS.password.min).max(LIMITS.password.max),
 });
 export type ChangePasswordRequest = z.infer<typeof ChangePasswordRequest>;
+export const DeleteAccountRequest = ChangePasswordRequest.pick({ currentPassword: true });
+export const FactorCode = z.object({ code: z.string().trim().min(6).max(64) });
 
 /** Moderator action on an account (deactivate / reactivate). The reason is published in the moderation log. */
 export const PersonModerationRequest = z.object({
@@ -593,6 +595,8 @@ for (const [id, schema] of Object.entries({
   UpdateProfileRequest,
   DeclareExpertiseRequest,
   ChangePasswordRequest,
+  DeleteAccountRequest,
+  FactorCode,
   PersonModerationRequest,
   SetRoleRequest,
   IdeaContentInput,

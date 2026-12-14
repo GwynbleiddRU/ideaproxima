@@ -314,6 +314,19 @@
 .deviceDetails {
   flex: 1 1 12rem;
 }
+.recoveryCodes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: var(--space-2);
+  list-style: none;
+  padding: var(--space-3);
+  background: var(--bg-sunken);
+}
+.setupKey {
+  display: block;
+  overflow-wrap: anywhere;
+  padding-block: var(--space-3);
+}
 .deviceIcon {
   display: grid;
   place-items: center;

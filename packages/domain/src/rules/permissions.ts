@@ -45,6 +45,8 @@ export interface Actor {
   trust: TrustTier;
   /** Deactivated accounts keep their history but cannot act. */
   active: boolean;
+  /** Set by the session resolver when a privileged action needs a fresh second factor. */
+  staffFactorMissing?: boolean;
 }
 
 export interface PermissionContext {
@@ -89,9 +91,13 @@ const POLICY: Record<Action, (a: Actor, ctx: PermissionContext) => boolean> = {
   "role.assign": (a) => a.role === "admin",
 };
 
+function needsStaffFactor(actor: Actor, action: Action, ctx: PermissionContext) {
+  return actor.staffFactorMissing && isModerator(actor) && !POLICY[action]({ ...actor, role: "member" }, ctx);
+}
+
 export function can(actor: Actor | null, action: Action, ctx: PermissionContext = {}): boolean {
   if (!actor || !actor.active) return false;
-  return POLICY[action](actor, ctx);
+  return POLICY[action](actor, ctx) && !needsStaffFactor(actor, action, ctx);
 }
 
 /** Throws `unauthenticated` for anonymous actors and `forbidden` when the policy denies. */
@@ -102,6 +108,8 @@ export function authorize(
 ): asserts actor is Actor {
   if (!actor) throw new DomainError("unauthenticated", "sign_in_required");
   if (can(actor, action, ctx)) return;
+  if (actor.active && POLICY[action](actor, ctx) && needsStaffFactor(actor, action, ctx))
+    throw new DomainError("forbidden", "mfa_required");
   if ((action === "person.restrict" || action === "person.moderate") && ctx.isCreator && isModerator(actor))
     throw new DomainError("invariant_violated", "self_account_moderation");
   if (action === "moderation.decide" && actor.active && isModerator(actor)) {

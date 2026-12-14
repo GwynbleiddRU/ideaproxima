@@ -88,6 +88,12 @@ The theme follows your system by default; the footer switches between light, dar
 
 ## Accounts and profiles
 
+In **Account settings**, choose **Set up authenticator**, enter the setup key into a time-based authenticator app and confirm its six-digit code. Save the ten recovery codes before leaving that screen. Each works once. Setup ends your other sessions. After signing in with a password or linked provider, enter an authenticator or recovery code. Staff can refresh verification in account settings to continue privileged work after twelve hours.
+
+**Request export** sends a one-time email link when your ZIP is ready. Sign in to the requesting account to download it within seven days. The file contains your account details, session metadata and contributions. You can request another export after 24 hours.
+
+**Review account deletion** explains what will remain public. Confirm with your current password. If you have only used a linked provider, set a password by email first. Scheduling deletion signs out every device. Complete sign-in within fourteen days to cancel. Once the deadline passes, your credentials are removed and your contributions stay attributed to **Former contributor**.
+
 On the sign-in page, choose an available provider icon to use Google, GitHub or Yandex. A first visit asks for a display name, handle and the required registration confirmations. If the provider supplies no verified recovery address, enter one and open the email link in the same browser. You can set a password later from Account settings using your recovery email.
 
 If you already have an account, sign in the way you usually do. In **Account settings → Linked accounts**, choose the provider you want to connect. An email match requires this explicit link. ORCID awaits provider support for the required sign-in protection. Once available, linking it will display your ORCID iD on your public profile.

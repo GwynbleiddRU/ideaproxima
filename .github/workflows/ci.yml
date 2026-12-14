@@ -78,6 +78,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: echo "SECRETS_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
       - run: docker compose up --build --detach --wait app worker
         env:
           APP_COMMIT: ${{ github.sha }}

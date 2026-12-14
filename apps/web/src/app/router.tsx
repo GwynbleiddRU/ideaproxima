@@ -300,6 +300,28 @@ const federationRoute = createRoute({
     "FederationPage",
   ),
 });
+const factorRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "verify-factor",
+  validateSearch: parseRedirectSearch,
+  component: lazyRouteComponent(
+    () => withExtendedEnglish(import("@/pages/auth/LeavingPages")),
+    "VerifyFactorPage",
+  ),
+});
+const exportRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "account-export",
+  component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/auth/LeavingPages")), "ExportPage"),
+});
+const deletionRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "deletion-scheduled",
+  component: lazyRouteComponent(
+    () => withExtendedEnglish(import("@/pages/auth/LeavingPages")),
+    "DeletionScheduledPage",
+  ),
+});
 const joinRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "join",
@@ -376,6 +398,9 @@ const routeTree = rootRoute.addChildren([
   aboutRoute,
   signInRoute,
   federationRoute,
+  factorRoute,
+  exportRoute,
+  deletionRoute,
   joinRoute,
   ForgotPasswordPageRoute,
   ResetPasswordPageRoute,

@@ -172,6 +172,7 @@ export async function resolveIdentity(
       return { kind: "linked" } as const;
     }
     if (linked) {
+      await lockKeys(tx, ["account:" + linked.id]);
       const [active] = await tx.db
         .select({ id: people.id, terms: accounts.termsVersion })
         .from(people)

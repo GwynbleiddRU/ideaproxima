@@ -166,7 +166,7 @@ function endpointSection(name: string, spec: EndpointSpec, doc: OpenApi): string
   if (body) out.push(`Request body: ${typeOf(body)}`, "");
   const statuses = Array.isArray(spec.status) ? spec.status : [spec.status ?? 200];
   for (const status of statuses) {
-    const schema = op.responses[String(status)]?.content?.["application/json"]?.schema;
+    const schema = op.responses[String(status)]?.content?.[spec.mediaType ?? "application/json"]?.schema;
     out.push(
       `Response \`${status}\`: ${status === 302 ? "Redirect via the Location header" : status >= 400 ? schemaLink("Error") : typeOf(schema)}`,
       "",

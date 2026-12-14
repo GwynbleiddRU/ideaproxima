@@ -4,6 +4,7 @@ import { fieldRedactions } from "../moderation/visibility";
 import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import type {
   AuthResponse,
+  LoginResponse,
   ChangePasswordRequest,
   DeclareExpertiseRequest,
   ExpertiseDto,
@@ -22,6 +23,7 @@ import { DomainError, authorize, isValidHandle, notFound, trustTier, type Actor 
 import { queryRows, type Database } from "../../db/client";
 import {
   accountIdentities,
+  accountTotp,
   accounts,
   ideas,
   involvements,
@@ -31,6 +33,7 @@ import {
   topics,
 } from "../../db/schema";
 import { createAccount, registrationAcceptance } from "./registration";
+import { cancelDeletionOnSignIn } from "./erasure";
 import { recordSecurityEvent } from "./security";
 import { revokeAllSessions } from "./sessions";
 import { issueToken, invalidateAccountTokens } from "./tokens";
@@ -72,17 +75,25 @@ async function personDto(ctx: Ctx, p: PersonRow): Promise<PersonDto> {
 // ---------------------------------------------------------------- sessions
 
 export async function createSession(tx: Ctx, personId: string, ttlDays: number) {
+  await lockKey(tx, "account", personId);
+  const [factor] = await tx.db
+    .select({ confirmed: accountTotp.confirmedAt })
+    .from(accountTotp)
+    .where(eq(accountTotp.personId, personId));
+  const factorPending = !!factor?.confirmed;
+  const deletionCancelled = !factorPending && (await cancelDeletionOnSignIn(tx, personId));
   const token = newSessionToken();
-  const expiresAt = new Date(Date.now() + ttlDays * 86_400_000);
+  const expiresAt = new Date(Date.now() + (factorPending ? 300_000 : ttlDays * 86_400_000));
   await tx.db.insert(sessions).values({
     personId,
     tokenHash: hashToken(token),
+    factorPending,
     expiresAt,
     lastUsedAt: sql`now()`,
     userAgent: tx.securityMetadata?.().userAgent,
   });
-  await recordSecurityEvent(tx, personId, "signed_in");
-  return { token, expiresAt };
+  if (!factorPending) await recordSecurityEvent(tx, personId, "signed_in");
+  return { token, expiresAt, factorPending, deletionCancelled };
 }
 
 /** Resolves a session token to an Actor. Expired, revoked and deactivated sessions resolve to null. */
@@ -90,11 +101,15 @@ export async function resolveSession(
   db: Database,
   token: string,
   requireVerifiedEmail = false,
-): Promise<{ actor: Actor; sessionId: string; locale: Locale | null } | null> {
+  requireStaffFactor = false,
+  allowPending = false,
+): Promise<{ actor: Actor; sessionId: string; tokenHash: string; locale: Locale | null } | null> {
   const touchDue = sql<boolean>`coalesce(${sessions.lastUsedAt}, ${sessions.createdAt}) <= now() - interval '10 minutes'`;
   const [row] = await db
     .select({
       sessionId: sessions.id,
+      tokenHash: sessions.tokenHash,
+      mfaAt: sessions.mfaAt,
       touchDue,
       establishedAt: accounts.establishedAt,
       restrictedUntil: accounts.restrictedUntil,
@@ -112,6 +127,7 @@ export async function resolveSession(
       and(
         eq(sessions.tokenHash, hashToken(token)),
         isNull(sessions.revokedAt),
+        allowPending ? undefined : eq(sessions.factorPending, false),
         gt(sessions.expiresAt, sql`now()`),
       ),
     )
@@ -124,10 +140,13 @@ export async function resolveSession(
       .where(and(eq(sessions.id, row.sessionId), isNull(sessions.revokedAt), touchDue));
   return {
     sessionId: row.sessionId,
+    tokenHash: row.tokenHash,
     actor: {
       id: row.id,
       role: row.role,
       active: true,
+      staffFactorMissing:
+        requireStaffFactor && (!row.mfaAt || row.mfaAt.getTime() <= Date.now() - 12 * 3600_000),
       trust: trustTier(row, new Date(), requireVerifiedEmail),
     },
     locale: savedLocale(row.locale),
@@ -271,7 +290,7 @@ export async function login(
   input: LoginRequest,
   ttlDays: number,
   failureBudget?: LoginFailureBudget,
-): Promise<AuthResponse> {
+): Promise<LoginResponse> {
   await failureBudget?.(input.email, "peek");
   const [row] = await ctx.db
     .select({
@@ -298,11 +317,23 @@ export async function login(
     const [current] = await tx.db
       .select({ hash: accounts.passwordHash })
       .from(accounts)
-      .where(and(eq(accounts.personId, row.person.id), eq(accounts.email, input.email)));
-    if (current?.hash !== row.passwordHash) throw new DomainError("unauthenticated", "wrong_credentials");
+      .innerJoin(people, eq(people.id, accounts.personId))
+      .where(
+        and(
+          eq(accounts.personId, row.person.id),
+          eq(accounts.email, input.email),
+          isNull(people.deactivatedAt),
+        ),
+      )
+      .for("share");
+    if (!current || current.hash !== row.passwordHash)
+      throw new DomainError("unauthenticated", "wrong_credentials");
     return createSession(tx, row.person.id, ttlDays);
   });
+  if (session.factorPending)
+    return { mfaRequired: true, token: session.token, expiresAt: iso(session.expiresAt) };
   return {
+    ...(session.deletionCancelled ? { deletionCancelled: true } : {}),
     person: await personDto(ctx, row.person),
     emailVerified: !!row.verified,
     token: session.token,
@@ -324,6 +355,7 @@ export async function getMe(
       person: people,
       email: accounts.email,
       hasPassword: sql<boolean>`accounts.password_hash is not null`,
+      authenticatorEnabled: sql<boolean>`exists (select 1 from account_totp where account_totp.person_id = accounts.person_id and account_totp.confirmed_at is not null)`,
       termsVersion: accounts.termsVersion,
       locale: accounts.locale,
       contentLanguages: accounts.contentLanguages,
@@ -337,6 +369,7 @@ export async function getMe(
     person: await personDto(ctx, row.person),
     email: row.email,
     hasPassword: row.hasPassword,
+    authenticatorEnabled: row.authenticatorEnabled,
     trustTier: ctx.actor.trust,
     trustNextStep:
       ctx.actor.trust === "new"

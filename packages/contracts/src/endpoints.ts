@@ -29,6 +29,7 @@ export interface EndpointSpec {
   query?: z.ZodType;
   body?: z.ZodType;
   response: z.ZodType;
+  mediaType?: "application/zip";
   /** Narrow the response contract when success statuses have different bodies. */
   responseByStatus?: Readonly<Record<number, z.ZodType>>;
   /** Success status (default 200). A list when the operation can succeed in several ways. */
@@ -395,7 +396,7 @@ const declarations = {
     description:
       "Returns a session token and sets the `ip_session` cookie. Rate-limited per client address. Failed attempts also consume a continuously refilling per-email budget.",
     body: Req.LoginRequest,
-    response: Res.AuthResponse,
+    response: Res.LoginResponse,
     errors: [
       "unauthenticated: wrong email or password",
       "rate_limited: too many attempts",
@@ -419,6 +420,86 @@ const declarations = {
     limits: [],
     summary: "The signed-in account",
     response: Res.MeResponse,
+  },
+  deleteAccount: {
+    method: "POST",
+    path: "/v1/me/delete",
+    tag: "Identity",
+    auth: "member",
+    limits: ["auth.login", "write.any"],
+    summary: "Schedule account erasure after 14 days and end all sessions",
+    body: Req.DeleteAccountRequest,
+    response: Res.ErasureDeadline,
+    status: 202,
+    errors: ["forbidden: incorrect current password", "unauthenticated: sign in required"],
+  },
+  setupTotp: {
+    method: "POST",
+    path: "/v1/me/mfa/totp/setup",
+    tag: "Identity",
+    auth: "member",
+    limits: ["auth.login"],
+    summary: "Start authenticator setup in this session",
+    body: Req.RevokeOtherSessionsRequest,
+    response: Res.FactorSetup,
+    errors: ["conflict: already enabled"],
+  },
+  confirmTotp: {
+    method: "POST",
+    path: "/v1/me/mfa/totp/confirm",
+    tag: "Identity",
+    auth: "member",
+    limits: ["auth.login"],
+    summary: "Confirm setup and reveal single-use recovery codes",
+    body: Req.FactorCode,
+    response: Res.RecoveryCodes,
+    errors: ["forbidden: invalid code or setup session"],
+  },
+  removeTotp: {
+    method: "DELETE",
+    path: "/v1/me/mfa/totp",
+    tag: "Identity",
+    auth: "member",
+    limits: ["auth.login"],
+    summary: "Remove the authenticator and invalidate recovery codes",
+    body: Req.FactorCode,
+    response: Res.OkResponse,
+    errors: ["forbidden: invalid code"],
+  },
+  verifyFactor: {
+    method: "POST",
+    path: "/v1/auth/mfa",
+    tag: "Identity",
+    auth: "public",
+    limits: ["auth.login"],
+    summary: "Complete sign-in or refresh the second factor",
+    body: Req.FactorCode,
+    response: Res.FactorSession,
+    errors: ["forbidden: invalid code"],
+  },
+  requestExport: {
+    method: "POST",
+    path: "/v1/me/export",
+    tag: "Identity",
+    auth: "member",
+    limits: ["write.any", "write.knowledge"],
+    summary: "Request a private ZIP archive once per 24 hours",
+    body: Req.RevokeOtherSessionsRequest,
+    response: Res.OkResponse,
+    status: 202,
+    errors: ["conflict: export requested in the past 24 hours"],
+  },
+  downloadExport: {
+    method: "GET",
+    path: "/v1/me/exports/:id",
+    tag: "Identity",
+    auth: "member",
+    limits: ["auth.login"],
+    mutates: true,
+    summary: "Download the owner's archive once with its emailed token in the X-Export-Token header",
+    response: z.instanceof(Uint8Array),
+    mediaType: "application/zip",
+    errors: ["not_found: link invalid, expired or used"],
   },
   mySessions: {
     method: "GET",

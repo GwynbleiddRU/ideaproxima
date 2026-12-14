@@ -1,4 +1,9 @@
 import { once } from "node:events";
+import { randomBytes } from "node:crypto";
+import { eq, sql } from "drizzle-orm";
+import { sessions } from "../../apps/api/src/db/schema";
+import { assignRoleAsOperator } from "../../apps/api/src/modules/identity/service";
+import { enrolAuthenticator } from "./authenticator";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
 import { test, expect } from "@playwright/test";
@@ -23,7 +28,13 @@ test("register with Google, link GitHub, then return to the same account with Gi
     delete provider.clients.orcid;
     const app = createApp({
       db: database.db,
-      config: loadConfig({ NODE_ENV: "test", PUBLIC_BASE_URL: origin, RATE_LIMITS: "off" }),
+      config: loadConfig({
+        NODE_ENV: "test",
+        PUBLIC_BASE_URL: origin,
+        RATE_LIMITS: "off",
+        STAFF_MFA_REQUIRED: "true",
+        SECRETS_KEY: randomBytes(32).toString("base64"),
+      }),
       federation: provider.clients,
       webRoot: fileURLToPath(new URL("../../apps/web/dist/", import.meta.url)),
     });
@@ -68,6 +79,22 @@ test("register with Google, link GitHub, then return to the same account with Gi
     await page.getByRole("link", { name: "Sign in with GitHub" }).click();
     await expect(page).toHaveURL(origin + "/account");
     await expect(page.getByRole("button", { name: "Google linked" })).toBeDisabled();
+    const moderator = await assignRoleAsOperator(database.db, "browser-member", "moderator");
+    await page.goto(origin + "/moderation/cases");
+    await page.getByRole("link", { name: "Verify your session" }).click();
+    await page.getByRole("link", { name: "Set up authenticator" }).click();
+    const recovery = await enrolAuthenticator(page);
+    await database.db
+      .update(sessions)
+      .set({ mfaAt: sql`now() - interval '13 hours'` })
+      .where(eq(sessions.personId, moderator.id));
+    await page.goto(origin + "/moderation/cases");
+    await page.getByRole("link", { name: "Verify your session" }).click();
+    await page.getByRole("button", { name: "Use a recovery code" }).click();
+    await page.getByLabel("Recovery code", { exact: true }).fill(recovery);
+    await page.getByRole("button", { name: "Verify code" }).click();
+    await expect(page).toHaveURL(origin + "/moderation/cases");
+    expect((await page.request.get(origin + "/v1/moderation/cases")).status()).toBe(200);
   } finally {
     await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
     await database.close();

@@ -1578,7 +1578,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Auth"
+                  "$ref": "#/components/schemas/Login"
                 }
               }
             }
@@ -1723,6 +1723,423 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Person"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/delete": {
+      "post": {
+        "operationId": "deleteAccount",
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Schedule account erasure after 14 days and end all sessions",
+        "x-rate-limits": [
+          "net.requests",
+          "auth.login",
+          "write.any"
+        ],
+        "x-mutates": true,
+        "description": "**Notable errors:**\n- `forbidden`: incorrect current password\n- `unauthenticated`: sign in required",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErasureDeadline"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/mfa/totp/setup": {
+      "post": {
+        "operationId": "setupTotp",
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Start authenticator setup in this session",
+        "x-rate-limits": [
+          "net.requests",
+          "auth.login"
+        ],
+        "x-mutates": true,
+        "description": "**Notable errors:**\n- `conflict`: already enabled",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeOtherSessionsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactorSetup"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/mfa/totp/confirm": {
+      "post": {
+        "operationId": "confirmTotp",
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Confirm setup and reveal single-use recovery codes",
+        "x-rate-limits": [
+          "net.requests",
+          "auth.login"
+        ],
+        "x-mutates": true,
+        "description": "**Notable errors:**\n- `forbidden`: invalid code or setup session",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FactorCode"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodes"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/mfa/totp": {
+      "delete": {
+        "operationId": "removeTotp",
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Remove the authenticator and invalidate recovery codes",
+        "x-rate-limits": [
+          "net.requests",
+          "auth.login"
+        ],
+        "x-mutates": true,
+        "description": "**Notable errors:**\n- `forbidden`: invalid code",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FactorCode"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/mfa": {
+      "post": {
+        "operationId": "verifyFactor",
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Complete sign-in or refresh the second factor",
+        "x-rate-limits": [
+          "net.requests",
+          "auth.login"
+        ],
+        "x-mutates": true,
+        "description": "**Notable errors:**\n- `forbidden`: invalid code",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FactorCode"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactorSession"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/export": {
+      "post": {
+        "operationId": "requestExport",
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Request a private ZIP archive once per 24 hours",
+        "x-rate-limits": [
+          "net.requests",
+          "write.any",
+          "write.knowledge"
+        ],
+        "x-mutates": true,
+        "description": "**Notable errors:**\n- `conflict`: export requested in the past 24 hours",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeOtherSessionsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/exports/{id}": {
+      "get": {
+        "operationId": "downloadExport",
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Download the owner's archive once with its emailed token in the X-Export-Token header",
+        "x-rate-limits": [
+          "net.requests",
+          "auth.login"
+        ],
+        "x-mutates": true,
+        "description": "**Notable errors:**\n- `not_found`: link invalid, expired or used",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Export-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Download",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }
@@ -7610,6 +8027,9 @@
             "type": "string",
             "description": "Session token. Also set as the HttpOnly `ip_session` cookie."
           },
+          "deletionCancelled": {
+            "type": "boolean"
+          },
           "expiresAt": {
             "type": "string",
             "format": "date-time"
@@ -8451,6 +8871,19 @@
           "status"
         ]
       },
+      "DeleteAccountRequest": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "currentPassword"
+        ]
+      },
       "EmailChangeRequest": {
         "type": "object",
         "properties": {
@@ -8468,6 +8901,19 @@
           "newEmail",
           "currentPassword"
         ]
+      },
+      "ErasureDeadline": {
+        "type": "object",
+        "properties": {
+          "scheduledFor": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "scheduledFor"
+        ],
+        "additionalProperties": false
       },
       "Error": {
         "type": "object",
@@ -8855,6 +9301,74 @@
           "basis",
           "note",
           "since"
+        ],
+        "additionalProperties": false
+      },
+      "FactorChallenge": {
+        "type": "object",
+        "properties": {
+          "mfaRequired": {
+            "type": "boolean",
+            "const": true
+          },
+          "token": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "mfaRequired",
+          "token",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "FactorCode": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "FactorSession": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deletionCancelled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "token",
+          "expiresAt",
+          "deletionCancelled"
+        ],
+        "additionalProperties": false
+      },
+      "FactorSetup": {
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret"
         ],
         "additionalProperties": false
       },
@@ -10132,6 +10646,16 @@
         ],
         "additionalProperties": false
       },
+      "Login": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/Auth"
+          },
+          {
+            "$ref": "#/components/schemas/FactorChallenge"
+          }
+        ]
+      },
       "LoginRequest": {
         "type": "object",
         "properties": {
@@ -10160,6 +10684,9 @@
             "type": "string"
           },
           "hasPassword": {
+            "type": "boolean"
+          },
+          "authenticatorEnabled": {
             "type": "boolean"
           },
           "emailVerified": {
@@ -10241,6 +10768,7 @@
           "person",
           "email",
           "hasPassword",
+          "authenticatorEnabled",
           "emailVerified",
           "preferences",
           "trustTier",
@@ -12010,6 +12538,23 @@
           "summary"
         ]
       },
+      "RecoveryCodes": {
+        "type": "object",
+        "properties": {
+          "codes": {
+            "minItems": 10,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "codes"
+        ],
+        "additionalProperties": false
+      },
       "RegisterRequest": {
         "type": "object",
         "properties": {
@@ -12623,7 +13168,13 @@
                     "other_sessions_revoked",
                     "password_changed",
                     "password_reset",
-                    "email_changed"
+                    "email_changed",
+                    "deletion_requested",
+                    "deletion_cancelled",
+                    "factor_enabled",
+                    "factor_removed",
+                    "factor_verified",
+                    "export_requested"
                   ]
                 },
                 "userAgentFamily": {

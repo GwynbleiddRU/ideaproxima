@@ -9,6 +9,7 @@ export type AppEnv = {
   Variables: {
     ctx: Ctx;
     sessionId: string | null;
+    sessionHash: string | null;
     locale?: Locale;
     config: AppConfig;
     loginFailureBudget?: LoginFailureBudget;

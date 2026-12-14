@@ -53,4 +53,4 @@ export async function inTransaction<T>(ctx: Ctx, fn: (tx: Ctx) => Promise<T>): P
 }
 
 export const isModerator = (ctx: Ctx): boolean =>
-  ctx.actor?.role === "moderator" || ctx.actor?.role === "admin";
+  !ctx.actor?.staffFactorMissing && (ctx.actor?.role === "moderator" || ctx.actor?.role === "admin");

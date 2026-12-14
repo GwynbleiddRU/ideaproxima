@@ -1,5 +1,7 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { randomBytes } from "node:crypto";
+import { enrolAuthenticator } from "./authenticator";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
@@ -16,6 +18,7 @@ for (const mode of ["immediate", "verified-first"])
         env: {
           ...process.env,
           NODE_ENV: "test",
+          SECRETS_KEY: randomBytes(32).toString("base64"),
           PORT: String(port),
           DATABASE_URL: "pglite:memory",
           JOBS_MODE: "inline",
@@ -119,6 +122,32 @@ for (const mode of ["immediate", "verified-first"])
       await page.getByRole("button", { name: "Reset password" }).click();
       await expect(page.getByRole("heading", { name: "This link has already been used" })).toBeVisible();
       await login(newEmail, "new browser password");
+      if (mode === "immediate") {
+        await page.goto(origin + "/account");
+        const recovery = await enrolAuthenticator(page);
+        await page.getByRole("button", { name: "Request export" }).click();
+        await page.goto(await nextLink("/account-export"));
+        const downloaded = page.waitForEvent("download");
+        await page.getByRole("button", { name: "Download ZIP" }).click();
+        expect((await downloaded).suggestedFilename()).toBe("ideaproxima-account.zip");
+        await page.goto(origin + "/account");
+        await page.getByRole("button", { name: "Review account deletion" }).click();
+        await page
+          .getByRole("heading", { name: "Schedule account deletion?" })
+          .locator("..")
+          .getByLabel("Current password")
+          .fill("new browser password");
+        await page.getByRole("button", { name: "Schedule deletion", exact: true }).click();
+        await expect(page.getByRole("heading", { name: "Deletion scheduled" })).toBeVisible();
+        await page.getByRole("link", { name: "Sign in", exact: true }).last().click();
+        await page.getByLabel("Email", { exact: true }).fill(newEmail);
+        await page.getByLabel("Password", { exact: true }).fill("new browser password");
+        await page.getByRole("button", { name: "Sign in", exact: true }).click();
+        await page.getByRole("button", { name: "Use a recovery code" }).click();
+        await page.getByLabel("Recovery code", { exact: true }).fill(recovery);
+        await page.getByRole("button", { name: "Verify code" }).click();
+        await expect(page.getByText("Deletion cancelled. Your account is active again.")).toBeVisible();
+      }
     } finally {
       lines.close();
       if (server.exitCode === null && server.signalCode === null) {

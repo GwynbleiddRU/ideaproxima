@@ -27,6 +27,7 @@
     "@ideaproxima/domain": "0.1.0",
     "@ideaproxima/i18n": "0.1.0",
     "drizzle-orm": "^0.45.2",
+    "fflate": "0.8.2",
     "hono": "^4.10.0",
     "nodemailer": "10.6.1",
     "openid-client": "^6.9.1",

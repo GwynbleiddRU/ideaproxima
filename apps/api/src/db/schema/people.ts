@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import type { FederationProvider } from "@ideaproxima/contracts";
 import {
   check,
+  boolean,
   index,
   integer,
   jsonb,
@@ -72,6 +73,7 @@ export const accounts = pgTable(
     passwordHash: text("password_hash"),
     emailVerifiedAt: tstz("email_verified_at"),
     establishedAt: tstz("established_at"),
+    deletionRequestedAt: tstz("deletion_requested_at"),
     restrictedUntil: tstz("restricted_until"),
     termsVersion: text("terms_version"),
     termsAcceptedAt: tstz("terms_accepted_at"),
@@ -82,6 +84,45 @@ export const accounts = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("accounts_email_key").on(t.email)],
+);
+
+export const erasureLog = pgTable("erasure_log", {
+  personId: uuid("person_id")
+    .primaryKey()
+    .references(() => people.id),
+  erasedAt: createdAt("erased_at"),
+});
+
+export const accountTotp = pgTable("account_totp", {
+  personId: uuid("person_id")
+    .primaryKey()
+    .references(() => accounts.personId, { onDelete: "cascade" }),
+  secretEncrypted: text("secret_encrypted").notNull(),
+  setupSession: uuid("setup_session").notNull(),
+  confirmedAt: tstz("confirmed_at"),
+  lastStep: integer("last_step"),
+  recoveryHashes: text("recovery_hashes")
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+});
+
+export const accountExports = pgTable(
+  "account_exports",
+  {
+    id: pk(),
+    personId: uuid("person_id")
+      .notNull()
+      .references(() => accounts.personId, { onDelete: "cascade" }),
+    requestedAt: createdAt("requested_at"),
+    expiresAt: tstz("expires_at").notNull(),
+    tokenHash: text("token_hash"),
+    archive: text("archive"),
+  },
+  (t) => [
+    index("account_exports_owner_idx").on(t.personId, t.requestedAt),
+    index("account_exports_expiry_idx").on(t.expiresAt),
+  ],
 );
 
 export const accountIdentities = pgTable(
@@ -164,6 +205,7 @@ export const sessions = pgTable(
     lastUsedAt: tstz("last_used_at"),
     userAgent: text("user_agent"),
     mfaAt: tstz("mfa_at"),
+    factorPending: boolean("factor_pending").notNull().default(false),
   },
   (t) => [
     uniqueIndex("sessions_token_hash_key").on(t.tokenHash),

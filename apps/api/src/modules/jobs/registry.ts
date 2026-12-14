@@ -7,6 +7,8 @@ import { z } from "zod";
 import { mailPayload, deliverMail } from "../mail/jobs";
 import { purgeAccountTokens } from "../identity/tokens";
 import { purgeSessions } from "../identity/purge";
+import { eraseAccount } from "../identity/erasure";
+import { buildExport } from "../identity/exports";
 import { purgeSecurityEvents } from "../identity/security";
 import { recomputeTrust } from "../identity/trust";
 import { purgeUsedChallenges } from "../identity/challenge";
@@ -40,6 +42,12 @@ export class JobRegistry {
 export const jobRegistry = new JobRegistry();
 const emptyPayload = z.strictObject({});
 jobRegistry.register("mail.send", mailPayload, deliverMail);
+jobRegistry.register("account.export", z.strictObject({ id: z.uuid() }), (ctx, { id }) =>
+  buildExport(ctx, id),
+);
+jobRegistry.register("account.erase", z.strictObject({ personId: z.uuid() }), (ctx, { personId }) =>
+  eraseAccount(ctx, personId, "scheduled"),
+);
 jobRegistry.register("moderation.cleanup", cleanupPayload, cleanupPage);
 jobRegistry.register("moderation.release", z.strictObject({ jobId: z.uuid() }), (ctx, { jobId }) =>
   expireHold(ctx, jobId),

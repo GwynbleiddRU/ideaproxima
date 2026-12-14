@@ -1,7 +1,8 @@
 import { createTranslator, localeInfo, type Locale } from "@ideaproxima/i18n";
 import type { TokenPurpose } from "../../../db/schema";
 
-export type MailTemplate = TokenPurpose | "email_change_notice" | "password_changed" | "existing_account";
+export type MailTemplate =
+  TokenPurpose | "email_change_notice" | "password_changed" | "existing_account" | "export_ready";
 
 export function escapeHtml(value: string) {
   return value

@@ -150,6 +150,11 @@ const envSettings = z.object({
   SHUTDOWN_DELAY_MS: integer(0, 2_147_483_647).default(5_000),
   SHUTDOWN_TIMEOUT_MS: integer(1, 2_147_483_647).default(25_000),
   SESSION_TTL_DAYS: integer(1).default(30),
+  STAFF_MFA_REQUIRED: boolean.optional(),
+  SECRETS_KEY: z
+    .string()
+    .regex(/^[A-Za-z0-9+/]{43}=$/, "expected 32 random bytes in base64")
+    .optional(),
   COOKIE_SECURE: boolean.optional(),
   ALLOW_INSECURE_COOKIES: boolean.default(false),
   CORS_ORIGINS: origins.default([]),
@@ -264,6 +269,10 @@ const envSchema = envSettings
   .refine((env) => env.NODE_ENV !== "production" || !!env.PUBLIC_BASE_URL, {
     path: ["PUBLIC_BASE_URL"],
     error: "required in production",
+  })
+  .refine((env) => (env.NODE_ENV !== "production" && !env.STAFF_MFA_REQUIRED) || !!env.SECRETS_KEY, {
+    path: ["SECRETS_KEY"],
+    error: "required in production or with staff MFA enforcement",
   })
   .refine(
     (env) =>
@@ -390,6 +399,7 @@ export function loadConfig(
 
   return {
     environment: values.NODE_ENV ?? "development",
+    mfa: { required: values.STAFF_MFA_REQUIRED ?? production, key: values.SECRETS_KEY },
     commit: values.APP_COMMIT,
     http: {
       port: values.PORT,

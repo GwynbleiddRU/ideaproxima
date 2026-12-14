@@ -277,6 +277,7 @@ export const MeResponse = named(
     person: PersonDto,
     email: z.string(),
     hasPassword: z.boolean(),
+    authenticatorEnabled: z.boolean(),
     emailVerified: z.boolean(),
     preferences: Preferences,
     trustTier: z.enum(TRUST_TIERS),
@@ -294,10 +295,24 @@ export const AuthResponse = named(
     preferences: Preferences,
     emailVerified: z.boolean(),
     token: z.string().describe("Session token. Also set as the HttpOnly `ip_session` cookie."),
+    deletionCancelled: z.boolean().optional(),
     expiresAt: timestamp,
   }),
 );
 export type AuthResponse = z.infer<typeof AuthResponse>;
+export const FactorChallenge = named(
+  "FactorChallenge",
+  z.object({ mfaRequired: z.literal(true), token: z.string(), expiresAt: timestamp }),
+);
+export const LoginResponse = named("Login", z.union([AuthResponse, FactorChallenge]));
+export type LoginResponse = z.infer<typeof LoginResponse>;
+export const FactorSession = named(
+  "FactorSession",
+  z.object({ token: z.string(), expiresAt: timestamp, deletionCancelled: z.boolean() }),
+);
+export const FactorSetup = named("FactorSetup", z.object({ secret: z.string() }));
+export const RecoveryCodes = named("RecoveryCodes", z.object({ codes: z.array(z.string()).length(10) }));
+export const ErasureDeadline = named("ErasureDeadline", z.object({ scheduledFor: timestamp }));
 
 export const RegistrationResponse = named("Registration", z.union([AuthResponse, OkResponse]));
 export type RegistrationResponse = z.infer<typeof RegistrationResponse>;

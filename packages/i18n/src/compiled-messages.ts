@@ -67,6 +67,11 @@ export const COMPILED_MESSAGES = {
     ],
     "errors.handle_taken": ["That handle is taken."],
     "errors.wrong_credentials": ["Wrong email or password."],
+    "errors.mfa_required": ["Verify with your authenticator to continue."],
+    "errors.factor_invalid": ["Enter a new authenticator code or an unused recovery code."],
+    "errors.factor_enabled": ["An authenticator is already enabled."],
+    "errors.factor_unavailable": ["Authenticator setup is unavailable."],
+    "errors.export_recent": ["You can request one export every 24 hours."],
     "errors.identity_in_use": ["This sign-in method is already linked."],
     "errors.confirm_minimum_age": ["Confirm that you are at least ", ["age"], " years old."],
     "errors.accept_current_terms": ["Review and accept the current terms."],
@@ -201,6 +206,10 @@ export const COMPILED_MESSAGES = {
     "validation.custom.claim_reference": ["Provide exactly one of claimId or statement."],
     "validation.custom.evidence_basis": ["Provide exactly one of sourceId, source or outcomeId."],
     "validation.custom": ["Check this value."],
+    "emails.export_ready": ["Download your account export"],
+    "emails.export_readyBody": [
+      "Your ZIP archive is ready. Sign in to the requesting account and use this link once within seven days.",
+    ],
     "emails.moderation": ["Moderation decision"],
     "emails.moderationSummary": [
       "Outcome ",

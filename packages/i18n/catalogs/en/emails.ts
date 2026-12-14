@@ -1,4 +1,7 @@
 export const emails = {
+  export_ready: "Download your account export",
+  export_readyBody:
+    "Your ZIP archive is ready. Sign in to the requesting account and use this link once within seven days.",
   moderation: "Moderation decision",
   moderationSummary:
     "Outcome {outcome}. Policy code {reason}. {automated, select, yes {Automated decision.} other {Reviewed by a moderator.}}",

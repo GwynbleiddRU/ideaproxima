@@ -52,6 +52,8 @@ Invalid settings stop startup with one error listing the affected variables. Boo
 | `SHUTDOWN_DELAY_MS`                  | `5000`                                          | Wait after readiness fails so the load balancer can stop routing. Zero closes the listeners immediately.                                                                                                                         |
 | `SHUTDOWN_TIMEOUT_MS`                | `25000`                                         | Maximum time to wait for active HTTP connections after closing the listeners.                                                                                                                                                    |
 | `SESSION_TTL_DAYS`                   | `30`                                            | Session lifetime.                                                                                                                                                                                                                |
+| `STAFF_MFA_REQUIRED`                 | `true` in production, otherwise `false`         | Require a second factor within twelve hours for staff authority. Members may enrol voluntarily.                                                                                                                                  |
+| `SECRETS_KEY`                        | required in production                          | A stable base64-encoded 32-byte random key for AES-256-GCM authenticator seeds. Set it in development to enable enrolment.                                                                                                       |
 | `COOKIE_SECURE`                      | `true` when `NODE_ENV=production`, else `false` | Mark the session cookie Secure (HTTPS only).                                                                                                                                                                                     |
 | `ALLOW_INSECURE_COOKIES`             | `false`                                         | Explicit exception for local HTTP runs with production defaults and `COOKIE_SECURE=false`.                                                                                                                                       |
 | `CORS_ORIGINS`                       | empty (same-origin only)                        | Comma-separated browser origins allowed to call the API with credentials.                                                                                                                                                        |
@@ -198,19 +200,19 @@ docker build --build-arg APP_COMMIT="$(git rev-parse HEAD)" -t ideaproxima .
 
 **Release steps** (once per deploy, before starting new instances):
 
-Export `DATABASE_URL`, `RATE_LIMIT_KEY_SECRET` and `CHALLENGE_SECRET` from your deployment secret store
+Export `DATABASE_URL`, `RATE_LIMIT_KEY_SECRET`, `CHALLENGE_SECRET` and `SECRETS_KEY` from your deployment secret store
 before running these commands.
 
 ```bash
-docker run --rm -e DATABASE_URL -e RATE_LIMIT_KEY_SECRET -e CHALLENGE_SECRET ideaproxima node apps/api/dist/migrate.js
-docker run --rm -e DATABASE_URL -e RATE_LIMIT_KEY_SECRET -e CHALLENGE_SECRET ideaproxima node apps/api/dist/seed.js   # base topics; idempotent
+docker run --rm -e DATABASE_URL -e RATE_LIMIT_KEY_SECRET -e CHALLENGE_SECRET -e SECRETS_KEY ideaproxima node apps/api/dist/migrate.js
+docker run --rm -e DATABASE_URL -e RATE_LIMIT_KEY_SECRET -e CHALLENGE_SECRET -e SECRETS_KEY ideaproxima node apps/api/dist/seed.js   # base topics; idempotent
 ```
 
 **Run:**
 
 ```bash
 docker run -d -p 3000:3000 \
-  -e DATABASE_URL -e RATE_LIMIT_KEY_SECRET -e CHALLENGE_SECRET -e NODE_ENV=production \
+  -e DATABASE_URL -e RATE_LIMIT_KEY_SECRET -e CHALLENGE_SECRET -e SECRETS_KEY -e NODE_ENV=production \
   ideaproxima
 ```
 
@@ -221,11 +223,11 @@ The image declares a `HEALTHCHECK` against `GET /readyz`, runs as the unprivileg
 steps above), then the app and worker once the migrations succeed. `--profile demo` adds the demo dataset. For production, the
 compose file is a template rather than a deployment: replace the fixed credentials, drop the published PostgreSQL
 port, put HTTPS in front of the API and remove the local `COOKIE_SECURE` and `ALLOW_INSECURE_COOKIES` overrides.
-Enable `REGISTRATION_CHALLENGE=pow` and supply the two private secrets.
+Enable `REGISTRATION_CHALLENGE=pow` and provision the private challenge, rate-limit and encryption keys.
 
 ## Deploying without Docker
 
-Provision the same three environment variables as for the container deployment.
+Provision the same environment variables as for the container deployment.
 
 ```bash
 npm ci
@@ -411,9 +413,11 @@ INSERT INTO activity_notes (activity_id, note) SELECT erased.id, 'legal request 
 COMMIT;
 ```
 
-Prefer redaction over deletion, so that references from other records stay intact. To erase a person, anonymise
-the `people` row (display name, bio, affiliation) and delete their private account tokens, sessions, security events and `accounts` row in the same transaction. Include pending registration tokens for the erased mailbox. Their contributions then remain
-attributed to an anonymous former contributor. Removing the account cascades to its provider links.
+For account erasure, the self-service request revokes all sessions and queues the worker for fourteen days later. The same erasure transaction is available to an authorised operator through `node apps/api/dist/erase-account.js <person-uuid>`. It removes credentials, pending mailbox registrations, export data and private security history. The anonymised person still owns the original contributions. The public `person.deleted` entry contains no identifying payload.
+
+Restrict the pseudonymous `erasure_log` to operators and retain it through the longest restorable backup. Before reopening a restored database, replay each person ID erased since its backup using the operator command. Running it again for an already-erased account is safe. Plan 10 phase C supplies the separately recoverable journal and verifies its watermark.
+
+Generate `SECRETS_KEY` once with a cryptographically secure generator (for example `openssl rand -base64 32`). Store it in the deployment secret store and protect its backup with the database backup. Every API instance must use the same key. Changing it without re-encrypting the seeds invalidates existing authenticator codes. The export worker needs the configured mail transport and stable mail-link key. It sends a one-time link in a URL fragment. A signed-in owner downloads the ZIP with an explicit request. The hourly purge removes expired exports.
 
 ## Scaling
 

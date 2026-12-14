@@ -8,6 +8,7 @@ import type { Ctx } from "./context";
  */
 export const ACTIVITY_ACTIONS = [
   "person.registered",
+  "person.deleted",
   "person.profile_updated",
   "expertise.declared",
   "expertise.revoked",

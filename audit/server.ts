@@ -18,6 +18,8 @@ const env = {
   DATABASE_URL: `pglite:${dataDir}`,
   PORT: process.env.AUDIT_PORT ?? "3100",
   NODE_ENV: "production",
+  SECRETS_KEY: randomBytes(32).toString("base64"),
+  STAFF_MFA_REQUIRED: "false", // Established moderation scenarios exercise independent roles. Factor enforcement has its own fixture.
   PUBLIC_BASE_URL: "http://127.0.0.1:" + (process.env.AUDIT_PORT ?? "3100"),
   MAIL_TRANSPORT: "log",
   COOKIE_SECURE: "false",

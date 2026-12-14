@@ -114,8 +114,10 @@ export async function createHarness(
       headers,
       body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
     });
-    const text = await res.text();
-    const body = text ? JSON.parse(text) : null;
+    const body =
+      res.headers.get("content-type") === "application/zip"
+        ? new Uint8Array(await res.arrayBuffer())
+        : await res.text().then((text) => (text ? JSON.parse(text) : null));
     assertContract(method, `/v1${path}`, res.status, body);
     return { status: res.status, headers: res.headers, body };
   };

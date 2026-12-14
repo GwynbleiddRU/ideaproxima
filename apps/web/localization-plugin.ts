@@ -12,7 +12,7 @@ const compile = (entries: Record<string, string>) =>
   Object.fromEntries(Object.entries(entries).map(([id, source]) => [id, compileMessageOrThrow(source)]));
 // Dedicated pages load these before rendering. Keep the shell's sign-in label and HTTP errors eager.
 const extendedNamespace =
-  /^(?:auth\.(?!(?:signIn|network|rateLimit)$)|(?:about|account|activity|activityPage|claimPage|editor|federation|person|review|search|sourcePage|topic|topics)\.)/;
+  /^(?:auth\.(?!(?:signIn|network|rateLimit)$)|factor\.(?!verifyAction$)|(?:about|account|activity|activityPage|claimPage|editor|federation|person|review|search|sourcePage|topic|topics)\.)/;
 const englishEntries = Object.entries(englishMessages);
 const english = JSON.stringify(
   compile(Object.fromEntries(englishEntries.filter(([id]) => !extendedNamespace.test(id)))),

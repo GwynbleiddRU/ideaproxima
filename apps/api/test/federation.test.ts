@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FederationProvider } from "@ideaproxima/contracts";
-import { accountIdentities, accounts, people } from "../src/db/schema";
+import { accountIdentities, accounts, accountTotp, people, sessions } from "../src/db/schema";
+import { hashToken } from "../src/modules/identity/crypto";
 import { drainJobs } from "../src/modules/jobs/runner";
 import { createHarness, type Harness } from "./harness";
 import { fakeProviders } from "./federation-provider";
@@ -78,6 +79,31 @@ describe.each(FederationProvider.options)("%s federation", (provider) => {
     const profile = await h.call("GET", "/people/" + handle);
     expect(profile.body.person.orcid).toBe(provider === "orcid" ? user(provider).subject : null);
     expect(JSON.stringify(profile.body)).not.toContain(user(provider).email);
+    // A linked provider proves the first factor. Use a recovery credential to complete the second.
+    const [session] = await h.db
+      .select({ id: sessions.id })
+      .from(sessions)
+      .where(eq(sessions.tokenHash, hashToken(token)));
+    await h.db.insert(accountTotp).values({
+      personId: person.id,
+      setupSession: session!.id,
+      secretEncrypted: "unused-recovery-fixture",
+      confirmedAt: new Date(),
+      recoveryHashes: [hashToken("fixture-recovery-code")],
+    });
+    expect(
+      (await h.call("POST", "/me/delete", { token, body: { currentPassword: "example test password" } }))
+        .status,
+    ).toBe(202);
+    const waiting = await begin(provider, "/ideas?tab=mine");
+    const challenged = await complete(fake.authorize(waiting.url, user(provider)), waiting.cookie);
+    expect(challenged.headers.get("location")).toBe("/verify-factor?redirect=%2Fideas%3Ftab%3Dmine");
+    const headers = { cookie: cookie(challenged.headers, "ip_session") };
+    expect((await h.call("GET", "/me", { headers })).status).toBe(401);
+    expect(
+      (await h.call("POST", "/auth/mfa", { headers, body: { code: "fixture-recovery-code" } })).body
+        .deletionCancelled,
+    ).toBe(true);
   });
 });
 it("rejects state, nonce, a missing browser cookie and disallowed return targets", async () => {

@@ -3,13 +3,15 @@ import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { createTranslator, localeInfo, isLocale, type Locale } from "@ideaproxima/i18n";
 import { noticeForDelivery } from "../moderation/notices";
-import { accounts, accountTokens, people, tokenPurposes } from "../../db/schema";
+import { accounts, accountTokens, accountExports, people, tokenPurposes } from "../../db/schema";
+import { exportToken } from "../identity/exports";
 import { hashToken } from "../identity/crypto";
 import type { Ctx } from "../shared/context";
 import { enqueue, type Claim } from "../jobs/queue";
 import { escapeHtml, renderAccountMail } from "./templates/account";
 
 export const mailPayload = z.union([
+  z.strictObject({ template: z.literal("export_ready"), exportId: z.uuid() }),
   z.object({
     template: z.literal("moderation"),
     decisionId: z.uuid(),
@@ -36,6 +38,35 @@ const paths = {
 
 export async function deliverMail(ctx: Ctx, payload: MailPayload, job: Claim) {
   if (!ctx.mail) throw new Error("Mail worker is not configured");
+  if (payload.template === "export_ready") {
+    const [owner] = await ctx.db
+      .select({ name: people.displayName, email: accounts.email, locale: accounts.locale })
+      .from(accountExports)
+      .innerJoin(accounts, eq(accounts.personId, accountExports.personId))
+      .innerJoin(people, eq(people.id, accounts.personId))
+      .where(
+        and(
+          eq(accountExports.id, payload.exportId),
+          gt(accountExports.expiresAt, sql`now()`),
+          sql`${accountExports.archive} is not null`,
+          isNull(people.deactivatedAt),
+        ),
+      );
+    if (!owner) return;
+    const url = new URL("/account-export", ctx.mail.baseUrl);
+    url.hash = payload.exportId + "." + exportToken(ctx.mail.key, payload.exportId);
+    await ctx.mail.sender.send({
+      id: job.id,
+      to: owner.email,
+      ...renderAccountMail(
+        "export_ready",
+        isLocale(owner.locale ?? "") ? (owner.locale as Locale) : "en",
+        owner.name,
+        url.href,
+      ),
+    });
+    return;
+  }
   if (payload.template === "moderation") {
     const notice = await noticeForDelivery(ctx, payload.personId, payload.decisionId);
     const [account] = await ctx.db

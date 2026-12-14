@@ -164,6 +164,12 @@ export function federationRoutes(clients: FederationClients) {
       if (result.kind === "existing") return c.redirect("/federation?result=existing");
       if (result.kind === "session") {
         setSessionCookie(c, result.session);
+        if (result.session.factorPending)
+          return c.redirect(
+            "/verify-factor?redirect=" +
+              encodeURIComponent(result.reviewTerms ? "/account" : (localReturnPath(flow.returnTo) ?? "/")),
+          );
+        if (result.session.deletionCancelled) return c.redirect("/account?deletion=cancelled");
         return c.redirect(result.reviewTerms ? "/account" : (localReturnPath(flow.returnTo) ?? "/"));
       }
       await writeCookie(c, "registration", { ...identity, returnTo: flow.returnTo });

@@ -44,6 +44,12 @@ export function SignInPage() {
   };
 
   if (me) return <BackToApp redirect={account?.termsAcceptanceRequired ? "/account" : redirect} />;
+  if (login.data && "mfaRequired" in login.data)
+    return (
+      <BackToApp
+        redirect={"/verify-factor" + (redirect ? "?redirect=" + encodeURIComponent(redirect) : "")}
+      />
+    );
   return (
     <AuthLayout title={t("auth.welcome")} lede={t("auth.signInLede")}>
       <ProviderButtons redirect={redirect} />

@@ -1,6 +1,6 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
-  AuthResponse,
+  LoginResponse,
   RegistrationResponse,
   LoginRequest,
   MeResponse,
@@ -71,9 +71,13 @@ function useSessionChange() {
 export function useLogin() {
   const change = useSessionChange();
   return useMutation({
-    mutationFn: (input: LoginRequest) => http.post<AuthResponse>("/auth/login", input),
+    mutationFn: (input: LoginRequest) => http.post<LoginResponse>("/auth/login", input),
     meta: { inlineErrors: true },
-    onSuccess: async () => change(await http.get<MeResponse>("/me")),
+    onSuccess: async (result) => {
+      if ("mfaRequired" in result) return;
+      if (result.deletionCancelled) window.location.replace("/account?deletion=cancelled");
+      else await change(await http.get<MeResponse>("/me"));
+    },
   });
 }
 

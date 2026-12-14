@@ -112,7 +112,13 @@ export function createApp(deps: AppDeps) {
       : getCookie(c, SESSION_COOKIE);
     const session =
       token && /^[A-Za-z0-9_-]{43}$/.test(token)
-        ? await resolveSession(deps.db, token, config.rateLimits.requireVerifiedEmail)
+        ? await resolveSession(
+            deps.db,
+            token,
+            config.rateLimits.requireVerifiedEmail,
+            config.mfa.required,
+            c.req.method === "POST" && c.req.path === "/v1/auth/mfa",
+          )
         : null;
     c.set("ctx", {
       db: deps.db,
@@ -126,6 +132,7 @@ export function createApp(deps: AppDeps) {
         securityMetadata(c.req.header("user-agent"), clientAddress(c), config.rateLimits.keySecret),
     });
     c.set("sessionId", session?.sessionId ?? null);
+    c.set("sessionHash", session?.tokenHash ?? null);
     setRequestLocale(c, session?.locale);
     await next();
   });

@@ -1,7 +1,7 @@
 import { useMessage } from "@/locales/react";
 import type { ReactNode } from "react";
 import { AlertTriangle, RotateCw } from "lucide-react";
-import { errorMessage } from "@/api/http";
+import { errorMessage, isApiError } from "@/api/http";
 import { cx } from "@/lib/cx";
 import styles from "./Feedback.module.scss";
 
@@ -66,6 +66,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
     <div className={styles.error} role="alert">
       <AlertTriangle aria-hidden size={18} />
       <span>{errorMessage(error)}</span>
+      <FactorLink error={error} />
       {onRetry && (
         <button type="button" className={styles.retry} onClick={onRetry}>
           <RotateCw size={14} aria-hidden /> {t("feedback.tryAgain")}
@@ -89,6 +90,21 @@ export function FormError({
     <p className={styles.formError} role="alert">
       <AlertTriangle aria-hidden size={16} />
       {describe(error)}
+      <FactorLink error={error} />
     </p>
+  );
+}
+
+function FactorLink({ error }: { error: unknown }) {
+  const t = useMessage();
+  if (!isApiError(error) || (error.details as { reason?: string } | undefined)?.reason !== "mfa_required")
+    return null;
+  return (
+    <a
+      className="link"
+      href={"/verify-factor?redirect=" + encodeURIComponent(location.pathname + location.search)}
+    >
+      {t("factor.verifyAction")}
+    </a>
   );
 }

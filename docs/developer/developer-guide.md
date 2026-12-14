@@ -54,6 +54,8 @@ documented in [operations.md](operations.md#configuration).
 | Run the tests on real PostgreSQL        | `npm run db:up`, then `npm run test:pg`                                       | a throwaway database per test file          |
 | Run the whole product as it is deployed | `docker compose up --build` (`--profile demo` adds demo data)                 | compose PostgreSQL (`postgres-data` volume) |
 
+The full Compose stack uses the production configuration. Set a persistent `SECRETS_KEY` in the root Compose `.env` before starting it. See the [configuration table](operations.md#configuration).
+
 For the second row: `DATABASE_URL=postgres://ideaproxima:ideaproxima@localhost:5433/ideaproxima`, then
 `npm run db:migrate` once (a real PostgreSQL server is never migrated on startup).
 

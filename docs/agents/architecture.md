@@ -140,6 +140,8 @@ server can change strategy per endpoint without breaking clients.
 
 Passwordless federation uses the same revocable sessions. Mailbox recovery can set the first password. See [ADR-28](#adr-28-federated-sign-in-and-explicit-linking).
 
+Enrolled accounts receive a five-minute challenge after the password or provider check. Only the factor-completion endpoint accepts it. Successful verification rotates the bearer secret and promotes the session. See [ADR-29](#adr-29-second-factors-and-account-erasure).
+
 Sessions are rows (only SHA-256 token hashes stored), so they are revocable (logout, moderation, compromise).
 Passwords use Node's built-in scrypt with parameters stored in the hash. No native dependencies. Browser clients
 use an HttpOnly SameSite=Lax cookie; other clients send `Authorization: Bearer`. JSON-only request bodies plus
@@ -365,6 +367,12 @@ Phase D adds a gated enforcement path. The publication transaction creates a sep
 Each credential belongs to one account and is identified by its provider and stable subject. A verified mailbox match sends the person to their existing sign-in method and Account settings. Linking starts with a JSON POST and finishes in the initiating active session. When a provider supplies no verified mailbox, the verification email and the originating browser must both be present to create the account. Registration records consent and age evidence through the shared policy.
 
 The confidential server uses `openid-client` for authorization-code exchange and S256 PKCE. The short-lived signed HttpOnly flow cookie binds provider, state, nonce, verifier, session and local destination. OIDC clients verify the signed ID token against provider keys. GitHub and Yandex supply the stable ID via authenticated profile endpoints. Provider tokens are discarded after the exchange. Decision 13 keeps ORCID disabled pending verified S256 support.
+
+### ADR-29 Second factors and account erasure
+
+The API encrypts each authenticator seed with AES-256-GCM and binds it to the person ID as authenticated data. The account lock serialises confirmation, recovery-code consumption and removal. Each successfully used TOTP time step expires for that account. The permission policy asks whether the action needs staff authority in the given context. With staff MFA enabled, that authority requires a session verified within twelve hours. Authorship and stewardship continue to grant their ordinary permissions.
+
+An export job reads the owner's data and sends an owner-bound, single-use download link. Deletion scheduling ends all sessions. The account lock orders erasure and completed sign-in against the same fourteen-day database deadline. Both scheduled and operator erasure use one transaction to remove credentials, replace the public identity, refresh search and record the pseudonymous erasure journal and ledger entry. Historical contributions keep their person ID.
 
 ## How to extend safely
 

@@ -27,7 +27,7 @@ npm run dev            # → http://localhost:3000, with hot reload for the web 
 ```
 
 **With Docker only** (nothing else to install). PostgreSQL 17, then the migrations, then the app and worker from the production
-image:
+image. Before the first start, set `SECRETS_KEY` in the local Compose `.env` file to a securely generated, base64-encoded 32-byte key. Reuse it across restarts.
 
 ```bash
 docker compose --profile demo up --build   # → http://localhost:3000, with the demo dataset

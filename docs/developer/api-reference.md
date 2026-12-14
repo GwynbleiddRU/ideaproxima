@@ -7,7 +7,7 @@ validates against and the test suite checks every response with. The machine-rea
 [`api/openapi.json`](api/openapi.json) (also served live at `GET /v1/openapi.json`). Conventions —
 authentication, errors, pagination, idempotency — are explained in the [developer guide](developer-guide.md#api-conventions).
 
-**99 endpoints.** Access “signed in” means a session (Bearer token or `ip_session` cookie) is required; further restrictions are listed per endpoint.
+**106 endpoints.** Access “signed in” means a session (Bearer token or `ip_session` cookie) is required; further restrictions are listed per endpoint.
 
 Every endpoint can answer 429 with [`RateLimited`](#schema-ratelimited) and a `Retry-After` delay in seconds.
 
@@ -43,6 +43,13 @@ Every endpoint can answer 429 with [`RateLimited`](#schema-ratelimited) and a `R
   - `POST /v1/auth/login` — Sign in (`login`)
   - `POST /v1/auth/logout` — Sign out (revokes the current session) (`logout`)
   - `GET /v1/me` — The signed-in account (`me`)
+  - `POST /v1/me/delete` — Schedule account erasure after 14 days and end all sessions (`deleteAccount`)
+  - `POST /v1/me/mfa/totp/setup` — Start authenticator setup in this session (`setupTotp`)
+  - `POST /v1/me/mfa/totp/confirm` — Confirm setup and reveal single-use recovery codes (`confirmTotp`)
+  - `DELETE /v1/me/mfa/totp` — Remove the authenticator and invalidate recovery codes (`removeTotp`)
+  - `POST /v1/auth/mfa` — Complete sign-in or refresh the second factor (`verifyFactor`)
+  - `POST /v1/me/export` — Request a private ZIP archive once per 24 hours (`requestExport`)
+  - `GET /v1/me/exports/:id` — Download the owner's archive once with its emailed token in the X-Export-Token header (`downloadExport`)
   - `GET /v1/me/sessions` — List your active sessions (`mySessions`)
   - `DELETE /v1/me/sessions/:session` — End one of your sessions (`endSession`)
   - `POST /v1/me/sessions/revoke-others` — End all your other sessions (`endOtherSessions`)
@@ -573,7 +580,7 @@ Returns a session token and sets the `ip_session` cookie. Rate-limited per clien
 
 Request body: [`LoginRequest`](#schema-loginrequest)
 
-Response `200`: [`Auth`](#schema-auth)
+Response `200`: [`Login`](#schema-login)
 
 Notable errors:
 
@@ -600,6 +607,123 @@ Response `200`: [`Ok`](#schema-ok)
 **Rate limits:** `net.requests`
 
 Response `200`: [`Me`](#schema-me)
+
+### `POST /v1/me/delete`
+
+**Schedule account erasure after 14 days and end all sessions** · `deleteAccount`
+
+**Access:** signed in
+
+**Rate limits:** `net.requests`, `auth.login`, `write.any`
+
+Request body: [`DeleteAccountRequest`](#schema-deleteaccountrequest)
+
+Response `202`: [`ErasureDeadline`](#schema-erasuredeadline)
+
+Notable errors:
+
+- `forbidden` — incorrect current password
+- `unauthenticated` — sign in required
+
+### `POST /v1/me/mfa/totp/setup`
+
+**Start authenticator setup in this session** · `setupTotp`
+
+**Access:** signed in
+
+**Rate limits:** `net.requests`, `auth.login`
+
+Request body: [`RevokeOtherSessionsRequest`](#schema-revokeothersessionsrequest)
+
+Response `200`: [`FactorSetup`](#schema-factorsetup)
+
+Notable errors:
+
+- `conflict` — already enabled
+
+### `POST /v1/me/mfa/totp/confirm`
+
+**Confirm setup and reveal single-use recovery codes** · `confirmTotp`
+
+**Access:** signed in
+
+**Rate limits:** `net.requests`, `auth.login`
+
+Request body: [`FactorCode`](#schema-factorcode)
+
+Response `200`: [`RecoveryCodes`](#schema-recoverycodes)
+
+Notable errors:
+
+- `forbidden` — invalid code or setup session
+
+### `DELETE /v1/me/mfa/totp`
+
+**Remove the authenticator and invalidate recovery codes** · `removeTotp`
+
+**Access:** signed in
+
+**Rate limits:** `net.requests`, `auth.login`
+
+Request body: [`FactorCode`](#schema-factorcode)
+
+Response `200`: [`Ok`](#schema-ok)
+
+Notable errors:
+
+- `forbidden` — invalid code
+
+### `POST /v1/auth/mfa`
+
+**Complete sign-in or refresh the second factor** · `verifyFactor`
+
+**Access:** public
+
+**Rate limits:** `net.requests`, `auth.login`
+
+Request body: [`FactorCode`](#schema-factorcode)
+
+Response `200`: [`FactorSession`](#schema-factorsession)
+
+Notable errors:
+
+- `forbidden` — invalid code
+
+### `POST /v1/me/export`
+
+**Request a private ZIP archive once per 24 hours** · `requestExport`
+
+**Access:** signed in
+
+**Rate limits:** `net.requests`, `write.any`, `write.knowledge`
+
+Request body: [`RevokeOtherSessionsRequest`](#schema-revokeothersessionsrequest)
+
+Response `202`: [`Ok`](#schema-ok)
+
+Notable errors:
+
+- `conflict` — export requested in the past 24 hours
+
+### `GET /v1/me/exports/:id`
+
+**Download the owner's archive once with its emailed token in the X-Export-Token header** · `downloadExport`
+
+**Access:** signed in
+
+**Rate limits:** `net.requests`, `auth.login`
+
+Path parameters:
+
+| Name | Description |
+| --- | --- |
+| `id` |  |
+
+Response `200`: string (binary)
+
+Notable errors:
+
+- `not_found` — link invalid, expired or used
 
 ### `GET /v1/me/sessions`
 
@@ -2082,6 +2206,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `preferences.contentLanguages` | string[] \| null | yes (nullable) |  |
 | `emailVerified` | boolean | yes |  |
 | `token` | string | yes | Session token. Also set as the HttpOnly `ip_session` cookie. |
+| `deletionCancelled` | boolean | no |  |
 | `expiresAt` | string (date-time) | yes |  |
 
 ### <a id="schema-casedecision"></a>CaseDecision
@@ -2250,12 +2375,24 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `status` | `offering` \| `active` \| `concluded` | yes |  |
 | `note` | string | no | length 0–1000 |
 
+### <a id="schema-deleteaccountrequest"></a>DeleteAccountRequest
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `currentPassword` | string | yes | length 1–200 |
+
 ### <a id="schema-emailchangerequest"></a>EmailChangeRequest
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `newEmail` | string (email) | yes |  |
 | `currentPassword` | string | yes | length 1–200 |
+
+### <a id="schema-erasuredeadline"></a>ErasureDeadline
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `scheduledFor` | string (date-time) | yes |  |
 
 ### <a id="schema-error"></a>Error
 
@@ -2338,6 +2475,34 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `redacted` | `true` | no |  |
 | `note` | string | yes |  |
 | `since` | string (date-time) | yes |  |
+
+### <a id="schema-factorchallenge"></a>FactorChallenge
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `mfaRequired` | `true` | yes |  |
+| `token` | string | yes |  |
+| `expiresAt` | string (date-time) | yes |  |
+
+### <a id="schema-factorcode"></a>FactorCode
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `code` | string | yes | length 6–64 |
+
+### <a id="schema-factorsession"></a>FactorSession
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `token` | string | yes |  |
+| `expiresAt` | string (date-time) | yes |  |
+| `deletionCancelled` | boolean | yes |  |
+
+### <a id="schema-factorsetup"></a>FactorSetup
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `secret` | string | yes |  |
 
 ### <a id="schema-federationoptions"></a>FederationOptions
 
@@ -2585,6 +2750,10 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `direction` | `ltr` \| `rtl` | yes |  |
 | `status` | `released` \| `beta` | yes |  |
 
+### <a id="schema-login"></a>Login
+
+Type: [`Auth`](#schema-auth) \| [`FactorChallenge`](#schema-factorchallenge)
+
 ### <a id="schema-loginrequest"></a>LoginRequest
 
 | Field | Type | Required | Notes |
@@ -2599,6 +2768,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `person` | [`Person`](#schema-person) | yes |  |
 | `email` | string | yes |  |
 | `hasPassword` | boolean | yes |  |
+| `authenticatorEnabled` | boolean | yes |  |
 | `emailVerified` | boolean | yes |  |
 | `preferences` | object | yes |  |
 | `preferences.locale` | string \| null | yes (nullable) | length 0–35 |
@@ -2914,6 +3084,12 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `lessons` | string | no | length 0–10000 |
 | `sourceId` | string (uuid) | no |  |
 
+### <a id="schema-recoverycodes"></a>RecoveryCodes
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `codes` | string[] | yes | 10–10 items |
+
 ### <a id="schema-registerrequest"></a>RegisterRequest
 
 | Field | Type | Required | Notes |
@@ -3061,7 +3237,7 @@ Type: object
 | `items` | object[] | yes |  |
 | `items[].id` | string (uuid) | yes |  |
 | `items[].createdAt` | string (date-time) | yes |  |
-| `items[].kind` | `signed_in` \| `sign_in_failed` \| `session_revoked` \| `other_sessions_revoked` \| `password_changed` \| `password_reset` \| `email_changed` | yes |  |
+| `items[].kind` | `signed_in` \| `sign_in_failed` \| `session_revoked` \| `other_sessions_revoked` \| `password_changed` \| `password_reset` \| `email_changed` \| `deletion_requested` \| `deletion_cancelled` \| `factor_enabled` \| `factor_removed` \| `factor_verified` \| `export_requested` | yes |  |
 | `items[].userAgentFamily` | string \| null | yes |  |
 | `nextCursor` | string \| null | yes |  |
 

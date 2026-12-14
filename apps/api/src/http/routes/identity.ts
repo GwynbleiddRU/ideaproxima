@@ -3,6 +3,8 @@ import { deleteCookie, getCookie } from "hono/cookie";
 import { federationCookieName, setSessionCookie } from "../auth-cookies";
 import {
   ChangePasswordRequest,
+  DeleteAccountRequest,
+  FactorCode,
   ResendVerificationRequest,
   ResetRequest,
   ResetConfirmRequest,
@@ -21,6 +23,9 @@ import {
 } from "@ideaproxima/contracts";
 import * as history from "../../modules/history/service";
 import * as identity from "../../modules/identity/service";
+import { requestErasure } from "../../modules/identity/erasure";
+import { requestExport, downloadExport } from "../../modules/identity/exports";
+import { setupFactor, confirmFactor, removeFactor, verifyFactor } from "../../modules/identity/factors";
 import { SESSION_COOKIE, type AppEnv } from "../env";
 import { jsonBody, queryOf, uuidParam } from "../input";
 import { endSessions, listSessions } from "../../modules/identity/sessions";
@@ -155,6 +160,59 @@ export const identityRoutes = new Hono<AppEnv>()
         config.rateLimits.requireVerifiedEmail,
       ),
     );
+  })
+  .post("/me/mfa/totp/setup", async (c) => {
+    await jsonBody(c, RevokeOtherSessionsRequest);
+    c.header("Cache-Control", "no-store");
+    return c.json(await setupFactor(c.get("ctx"), c.get("sessionId"), c.get("config").mfa.key));
+  })
+  .post("/me/mfa/totp/confirm", async (c) => {
+    const { code } = await jsonBody(c, FactorCode);
+    c.header("Cache-Control", "no-store");
+    return c.json(await confirmFactor(c.get("ctx"), c.get("sessionId"), code, c.get("config").mfa.key));
+  })
+  .delete("/me/mfa/totp", async (c) => {
+    const { code } = await jsonBody(c, FactorCode);
+    await removeFactor(c.get("ctx"), c.get("sessionId"), code, c.get("config").mfa.key);
+    return c.json({ ok: true });
+  })
+  .post("/auth/mfa", async (c) => {
+    const { code } = await jsonBody(c, FactorCode);
+    const config = c.get("config");
+    const auth = await verifyFactor(
+      c.get("ctx"),
+      c.get("sessionId"),
+      c.get("sessionHash"),
+      code,
+      config.http.sessionTtlDays,
+      config.mfa.key,
+    );
+    c.header("Cache-Control", "no-store");
+    setSessionCookie(c, auth);
+    return c.json(auth);
+  })
+  .post("/me/export", async (c) => {
+    await jsonBody(c, RevokeOtherSessionsRequest);
+    await requestExport(c.get("ctx"));
+    return c.json({ ok: true }, 202);
+  })
+  .get("/me/exports/:id", async (c) => {
+    const bytes = await downloadExport(
+      c.get("ctx"),
+      uuidParam(c, "id"),
+      c.req.header("X-Export-Token") ?? "",
+    );
+    return c.body(new Uint8Array(bytes), 200, {
+      "Content-Type": "application/zip",
+      "Content-Disposition": 'attachment; filename="ideaproxima-account.zip"',
+      "Cache-Control": "private, no-store",
+    });
+  })
+  .post("/me/delete", async (c) => {
+    const input = await jsonBody(c, DeleteAccountRequest);
+    const result = await requestErasure(c.get("ctx"), input.currentPassword, c.get("sessionId"));
+    deleteCookie(c, SESSION_COOKIE, { path: "/" });
+    return c.json(result, 202);
   })
   .get("/me/sessions", async (c) => {
     c.header("Cache-Control", "private, no-store");

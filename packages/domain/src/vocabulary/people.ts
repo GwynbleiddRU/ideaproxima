@@ -43,5 +43,11 @@ export const SECURITY_EVENT_KINDS = [
   "password_changed",
   "password_reset",
   "email_changed",
+  "deletion_requested",
+  "deletion_cancelled",
+  "factor_enabled",
+  "factor_removed",
+  "factor_verified",
+  "export_requested",
 ] as const;
 export type SecurityEventKind = (typeof SECURITY_EVENT_KINDS)[number];
