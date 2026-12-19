@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/09-read-scalability-prompt.md`.
 
-| Status     | Not started                                                                                                                                                                                                                           |
+| Status     | Phase A measured 2026-12-15. Step 29 (phase B) is next.                                                                                                                                                                               |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Depends on | [01](01-operational-foundations.md) (metrics), [02](02-background-jobs.md) (jobs for materialised values), and the shapes of plans 04–08 (it paginates their lists); search queries are [06](06-multilingual-content-and-search.md)'s |
 | Unblocks   | [13](13-public-web.md) (cache classes for pages); the contract freeze in [12](12-public-api.md) (this plan changes response shapes); the launch                                                                                       |
@@ -105,8 +105,9 @@ Each item has a trigger; none is done in advance.
 
 ## Capacity model
 
-Planning figures to be replaced by phase A's measurements. One 2-vCPU API instance is assumed to serve about
-150 dynamic requests per second at p95 within budget; a CDN is assumed to absorb 50–70 % of anonymous reads.
+The table below projects traffic demand and infrastructure. Phase A found no whole workload that satisfied
+both its latency and error budgets on one 2-vCPU origin at growth size. The earlier estimate of 150 dynamic
+requests/s is unsupported. CDN absorption of 50–70 % of anonymous reads remains a planning assumption.
 
 | Stage  | Monthly users | Daily users | Peak requests/s at the edge | Peak at origin | API instances          | Database                  |
 | ------ | ------------- | ----------- | --------------------------- | -------------- | ---------------------- | ------------------------- |
@@ -118,6 +119,57 @@ Assumptions: daily users are 15 % of monthly users; 25 API calls per daily user 
 crawlers and anonymous visitors (the half a cache can absorb); a peak five times the daily average; 0.65
 writes per daily user per day. Instance counts include about 50 % headroom. Storage grows by roughly 1 GB,
 10 GB and 100 GB a year at the three stages (text, ledger and indexes), which PostgreSQL carries comfortably.
+
+### Measured growth baseline
+
+The source occupied 10,817,640,115 bytes. It contained 200,000 accounts, 100,000 ideas, 400,000 claims
+(100,000 shared), 3 million evaluations, 8 million stances, 1 million comments and 20 million activities.
+Each of the twelve languages had 8,333 or 8,334 ideas. The rebuild produced 2 million metric rows and
+700,000 search documents. Active `important` votes per idea had a median of 9, p99 of 160 and maximum of 4,000.
+
+The measured API was the production build of `dc23290` on Node 22.24.0, with a 2-vCPU quota and a pool of
+10 connections. PostgreSQL 17.12 had a 4-vCPU quota, 128 MiB of shared buffers and 4 MiB of work memory.
+Both ran on a Ryzen 7 7700 Docker Desktop host with 16 logical CPUs and 15.15 GiB available to the VM.
+k6 1.6.1 ran on the same Docker network. The origin used synchronous refresh and normal 5 s statement and
+3 s lock deadlines. Jobs were off and the rate-limit scale was 1,000 to admit the single load client.
+
+Each row reports one fixed-concurrency run against the same fresh database copy, in the order shown.
+Durations cover all client requests, including failures. Requests/s includes failed attempts. The
+signed-in iteration reads one idea and writes a stance, an evaluation and a comment. [Raw k6 summaries](../../../load/results/step-28-k6.json)
+
+| Workload            | VUs | Requests | Requests/s |   p50 ms |   p95 ms |   p99 ms | Client failures |
+| ------------------- | --: | -------: | ---------: | -------: | -------: | -------: | --------------: |
+| Browse              |   3 |      324 |       4.32 |     16.8 |  5,004.8 |  5,007.7 |      31 (9.57%) |
+| Search              |   4 |       60 |       1.64 |  2,501.0 |  4,703.6 |  5,284.7 |               0 |
+| Signed-in, combined |   2 |       80 |       1.22 |  2,033.6 |  2,130.3 |  5,029.3 |       2 (2.50%) |
+| Viral vote burst    | 200 |      200 |       3.33 | 37,157.9 | 59,998.0 | 59,998.3 |    191 (95.50%) |
+
+- **Browse.** Thirty of 36 timeline requests and one lens request returned 503. Successful browse requests alone had a 513.1 ms p95 against the 150 ms read budget. For the first sampled timeline, PostgreSQL scanned the time index backwards and discarded 662,715 rows to find 26. The emerging lens counted recent votes separately for all 100,000 ideas.
+- **Search.** All requests succeeded. Ranking matching documents across subject kinds dominated database time and missed the 300 ms search budget. After measurement the four broad queries each returned 20 ideas and 20 claims. Both numbered queries returned nine ideas and one claim.
+- **Signed-in.** The 20 reads measured 80.4/87.6/89.0 ms at p50/p95/p99 and met the 150 ms p95 budget. The 60 writes measured 2,069.0/2,439.5/5,029.3 ms and missed the 250 ms budget. Both failures were stance requests. The synchronous metric refresh reads the ledger and evaluations inside the write transaction.
+- **Viral.** Two hundred distinct sessions voted on one idea. Advisory locks serialized refresh work. k6 observed nine successful responses and logged 43 request timeouts at its 60 s deadline. The origin ultimately logged 40 HTTP 200s and 160 HTTP 503s. Client-observed success measures what voters received within their deadline. Search alone met the error budget of less than 0.1%.
+
+**Database costs.** The ten highest cumulative statement execution times below cover all four runs,
+after a statistics reset and before diagnostic plans. Calls count completed statements. Timed-out
+requests can spend time in statements that never complete. [Normalized SQL, query IDs and block counts](../../../load/results/step-28-statements.csv)
+
+| Statement                                                                        | Calls | Total s |  Mean ms |
+| -------------------------------------------------------------------------------- | ----: | ------: | -------: |
+| Metric refresh, correlated knowledge counts and distinct contributors/evaluators |    98 | 173.518 | 1,770.59 |
+| Acquire transaction advisory lock                                                |   340 |  88.165 |   259.31 |
+| Rank non-idea search documents, one native query                                 |    90 |  73.222 |   813.58 |
+| Rank non-idea search documents, two native queries                               |    30 |  28.246 |   941.52 |
+| Read a visible idea timeline in descending time order                            |     6 |  22.433 | 3,738.86 |
+| Rank idea search documents, one native query                                     |    30 |  20.503 |   683.44 |
+| Emerging lens with per-idea recent stance count                                  |     8 |  17.715 | 2,214.34 |
+| Rank idea search documents, two native queries                                   |    10 |   8.226 |   822.64 |
+| Load current idea ratings for refresh                                            |    98 |   7.913 |    80.75 |
+| Count distinct visible ideas per topic and its children                          |    36 |   3.834 |   106.50 |
+
+With the load clients finished, `EXPLAIN (ANALYZE, BUFFERS)` took 287.6 ms for neglected, 1,388.3 ms
+for emerging, 91.2 ms for attention at offset 10,000, 107.4 ms for topic counts and 1,209.4 ms for the
+sample timeline. These are isolated SQL executions. Browse and search figures above include HTTP handling,
+concurrency and response hydration. [Full plans in execution order](../../../load/results/step-28-plans.txt) · [Reproduction queries](../../../load/plans.sql)
 
 ## Phases
 
@@ -155,3 +207,31 @@ writes per daily user per day. Instance counts include about 50 % headroom. Stor
 - **Stale reads after a write.** The web app already updates its own cache after mutations; with a 30 s shared
   cache, the acting user's view comes from the uncached viewer endpoint and from optimistic updates.
 - **Breaking the bundled client.** Every shape change is made together with the web app in the same change.
+
+## Implementation notes
+
+### Step 28 · Phase A · 2026-12-15
+
+Local `main` started at `dc23290fbddf7d81e2ca6d02e2f7120cf02782c2`. Sequence rows 1–27 were Done and matched the plans and commit history. Step 27's migration and account-security and account-leaving tests were present. The baseline repository check reached Prettier and reported the owner's existing spacing change in plan 08.
+
+The [operator procedure](../../developer/operations.md#measuring-the-origin) builds the fixture with server-side set inserts. Each idea has an accepted revision, originator, initial stage, topic, four claims of its own and one shared claim. The facts retain retracted votes and their ledger entries. Sample text uses twelve product languages and a small vocabulary. This exercises common and selective lookups. Search relevance and the distribution of production prose require other data.
+
+Fixture preparation runs the search module's full rebuild. For metrics it passes batches of 200 ideas to the operator's writer. Two transaction-local tables supply the batch's knowledge activities and idea evaluations for its correlated counts. They disappear at commit. A 201-idea fixture covered both a full batch and a one-idea remainder. The regular operator rebuild reproduced all 4,020 metric rows, including their timestamps, with the same whole-table digest. A second seed against an occupied fixture stopped before any fact insert.
+
+On the growth fixture the ordinary counts query averaged 282.6 seconds over 34 completed 200-idea batches. After cancelling the next batch, the fixture builder replayed all 500 batches. The same counts query averaged 51.0 ms with the transaction-local inputs. These are PostgreSQL execution times for the counts query alone. The HTTP workloads use the normal public tables.
+
+The audit predates localized responses and session cleanup. Localized routes already vary on language and credentials and set private cache control for a resolved session. The measured origin still uses offset lens queries, a per-request median for `neglected`, a per-idea stance count for `emerging`, and synchronous refresh on signal writes.
+
+The load scripts, Compose statistics setup, operator procedure and capacity table are the phase A changes.
+The synthetic page includes populated claims, comments, revisions and timeline entries. It has no argument
+or involvement history. These fixed-concurrency samples establish comparison points for this fixture.
+The source database `ipx_load_growth` and measured copy `ipx_load_run1` are in the isolated local
+`ipx-step28-postgres-data` volume. The benchmark containers are stopped. Use a fresh copy for the next measurement.
+
+`npm run docs:api` reproduced the tracked API files. `npm run check` passed with only the existing
+plan 08 spacing edit temporarily excluded from Prettier. PGlite passed 385 tests with five PostgreSQL-only
+skips. PostgreSQL passed all 390 tests. Both suites exercised and contract-checked all 106 endpoints.
+The browser suite passed all 93 checks.
+
+**Next eligible step.** Step 29, plan 09 phase B, has no recorded owner gate. Compare query and shape
+changes against this baseline and verify current visibility while traversing a fixed ranking generation.

@@ -197,7 +197,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 25   | 08   | D     | `enforce` mode built and tested, switched off                                                              | —                     | Done 2026-12-13 |
 | 26   | 04   | C     | Federated sign-in and linking (decision 13)                                                                | Mock-ups approved     | Done 2026-12-13 |
 | 27   | 04   | D     | Staff second factor, export, deletion with grace period                                                    | Mock-ups approved     | Done 2026-12-14 |
-| 28   | 09   | A     | Load dataset, k6 scenarios, baseline report                                                                | —                     | Not started     |
+| 28   | 09   | A     | Load dataset, k6 scenarios, baseline report                                                                | —                     | Done 2026-12-19 |
 | 29   | 09   | B     | Keyset lenses, bounded lists, the viewer split, materialised lens inputs                                   | —                     | Not started     |
 | 30   | 09   | C     | Cache rules, ETag, compression, session cache                                                              | —                     | Not started     |
 | 31   | 13   | A     | Crawlable pages: real status codes, metadata, link previews, sitemap, robots                               | Decision 19; mock-up  | Not started     |
@@ -256,7 +256,7 @@ The ranges are judgement, not measurement. What moves them most:
 - At least 14 days of real traffic before automated hiding may even be proposed (step 47).
 - The owner's answers to mock-ups and decisions, at the steps the sequence names.
 
-**Capacity** (planning figures; plan 09 replaces them with measurements):
+**Capacity** (projected demand and fleet sizes). The [measured growth baseline](09-read-scalability.md#measured-growth-baseline) records one origin's throughput and missed budgets.
 
 | Stage  | Monthly users | Peak requests/s at origin | API instances | Database           | Moderated texts/day | Inference                 |
 | ------ | ------------- | ------------------------- | ------------- | ------------------ | ------------------- | ------------------------- |

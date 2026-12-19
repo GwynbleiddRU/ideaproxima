@@ -394,6 +394,8 @@ An export job reads the owner's data and sends an owner-bound, single-use downlo
 
 ## Scaling notes (apply when needed, not before)
 
+- Use the [growth fixture and origin workloads](../developer/operations.md#measuring-the-origin) for comparable
+  measurements. The [plan 09 capacity model](production/09-read-scalability.md#capacity-model) records the baseline.
 - Consider async refresh at sustained rates above five signal writes per second on one idea, or when write
   p95 exceeds 150 ms and PostgreSQL shows metric lock waits. Measure write-to-visible lag against the 2 s p95 target.
 - Lens pagination is offset-based on materialised metrics. Switch hot lenses to keyset on `(value, idea_id)`.

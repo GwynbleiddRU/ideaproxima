@@ -1,0 +1,201 @@
+Limit  (cost=89685.34..89842.99 rows=21 width=32) (actual time=281.656..286.419 rows=21 loops=1)
+  Buffers: shared hit=25970 read=78166 dirtied=21 written=42
+  InitPlan 1
+    ->  Aggregate  (cost=42415.10..42415.11 rows=1 width=8) (actual time=178.993..178.996 rows=1 loops=1)
+          Buffers: shared hit=3 read=36018 dirtied=21 written=17
+          ->  Hash Right Join  (cost=11134.52..42165.10 rows=100000 width=8) (actual time=29.698..172.324 rows=100000 loops=1)
+                Hash Cond: (x.idea_id = i2.id)
+                Buffers: shared hit=3 read=36018 dirtied=21 written=17
+                ->  Bitmap Heap Scan on idea_metrics x  (cost=2877.53..33651.65 rows=97690 width=24) (actual time=9.826..125.363 rows=100000 loops=1)
+                      Recheck Cond: (metric = 'attention'::text)
+                      Heap Blocks: exact=29546
+                      Buffers: shared hit=2 read=30012 dirtied=21 written=17
+                      ->  Bitmap Index Scan on idea_metrics_metric_value_idx  (cost=0.00..2853.10 rows=97690 width=0) (actual time=7.438..7.439 rows=100000 loops=1)
+                            Index Cond: (metric = 'attention'::text)
+                            Buffers: shared hit=1 read=467
+                ->  Hash  (cost=7007.00..7007.00 rows=100000 width=16) (actual time=19.433..19.434 rows=100000 loops=1)
+                      Buckets: 131072  Batches: 1  Memory Usage: 5712kB
+                      Buffers: shared hit=1 read=6006
+                      ->  Seq Scan on ideas i2  (cost=0.00..7007.00 rows=100000 width=16) (actual time=2.332..10.475 rows=100000 loops=1)
+                            Filter: (hidden_at IS NULL)
+                            Buffers: shared hit=1 read=6006
+  ->  Incremental Sort  (cost=47270.23..132739.79 rows=11385 width=32) (actual time=281.655..286.413 rows=21 loops=1)
+        Sort Key: (COALESCE(m2.value, '0'::double precision)), m.value DESC, i.id DESC
+        Presorted Key: (COALESCE(m2.value, '0'::double precision))
+        Full-sort Groups: 1  Sort Method: top-N heapsort  Average Memory: 27kB  Peak Memory: 27kB
+        Pre-sorted Groups: 1  Sort Method: top-N heapsort  Average Memory: 26kB  Peak Memory: 26kB
+        Buffers: shared hit=25970 read=78166 dirtied=21 written=42
+        ->  Nested Loop  (cost=41937.30..132290.18 rows=11385 width=32) (actual time=254.208..285.963 rows=3201 loops=1)
+              Buffers: shared hit=25964 read=78166 dirtied=21 written=42
+              ->  Gather Merge  (cost=41936.87..45819.05 rows=33333 width=24) (actual time=254.152..260.140 rows=8001 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=88 read=72038 dirtied=21 written=41
+                    ->  Sort  (cost=40936.85..40971.57 rows=13889 width=24) (actual time=70.746..71.001 rows=3424 loops=3)
+                          Sort Key: (COALESCE(m2.value, '0'::double precision))
+                          Sort Method: quicksort  Memory: 2905kB
+                          Buffers: shared hit=85 read=36020 written=24
+                          Worker 0:  Sort Method: quicksort  Memory: 2275kB
+                          Worker 1:  Sort Method: quicksort  Memory: 2264kB
+                          ->  Parallel Hash Left Join  (cost=33448.13..39981.17 rows=13889 width=24) (actual time=58.481..67.822 rows=32300 loops=3)
+                                Hash Cond: (i.id = m2.idea_id)
+                                Filter: (COALESCE(m2.value, '0'::double precision) <= (InitPlan 1).col1)
+                                Rows Removed by Filter: 1033
+                                Buffers: shared hit=69 read=36020 written=24
+                                ->  Parallel Seq Scan on ideas i  (cost=0.00..6423.67 rows=41667 width=16) (actual time=1.077..4.250 rows=33333 loops=3)
+                                      Filter: (hidden_at IS NULL)
+                                      Buffers: shared read=6007
+                                ->  Parallel Hash  (cost=32939.33..32939.33 rows=40704 width=24) (actual time=56.941..56.941 rows=33333 loops=3)
+                                      Buckets: 131072  Batches: 1  Memory Usage: 6560kB
+                                      Buffers: shared hit=3 read=30011 written=24
+                                      ->  Parallel Bitmap Heap Scan on idea_metrics m2  (cost=2877.53..32939.33 rows=40704 width=24) (actual time=6.982..51.463 rows=33333 loops=3)
+                                            Recheck Cond: (metric = 'attention'::text)
+                                            Heap Blocks: exact=12009
+                                            Buffers: shared hit=3 read=30011 written=24
+                                            ->  Bitmap Index Scan on idea_metrics_metric_value_idx  (cost=0.00..2853.10 rows=97690 width=0) (actual time=7.473..7.473 rows=100000 loops=1)
+                                                  Index Cond: (metric = 'attention'::text)
+                                                  Buffers: shared hit=1 read=467
+              ->  Index Scan using idea_metrics_idea_id_metric_pk on idea_metrics m  (cost=0.43..2.59 rows=1 width=24) (actual time=0.003..0.003 rows=0 loops=8001)
+                    Index Cond: ((idea_id = i.id) AND (metric = 'rating.impact'::text))
+                    Filter: (value >= '0.6'::double precision)
+                    Rows Removed by Filter: 1
+                    Buffers: shared hit=25876 read=6128 written=1
+Planning:
+  Buffers: shared hit=350 read=28
+Planning Time: 2.262 ms
+Execution Time: 287.615 ms
+Limit  (cost=14239810.38..14239810.44 rows=21 width=36) (actual time=1374.539..1374.543 rows=21 loops=1)
+  Buffers: shared hit=1998406 read=337460 dirtied=3 written=4
+  ->  Sort  (cost=14239810.38..14240060.38 rows=100000 width=36) (actual time=1270.118..1270.121 rows=21 loops=1)
+        Sort Key: ((count(*))::integer) DESC, (COALESCE(m.value, '0'::double precision)) DESC, i.created_at DESC, i.id DESC
+        Sort Method: top-N heapsort  Memory: 27kB
+        Buffers: shared hit=1998406 read=337460 dirtied=3 written=4
+        ->  Nested Loop Left Join  (cost=8398.72..14237114.22 rows=100000 width=36) (actual time=19.051..1260.971 rows=100000 loops=1)
+              Buffers: shared hit=1998400 read=337460 dirtied=3 written=4
+              ->  Hash Right Join  (cost=8257.00..63072.37 rows=100000 width=32) (actual time=18.974..110.280 rows=100000 loops=1)
+                    Hash Cond: (m.idea_id = i.id)
+                    Buffers: shared hit=115 read=35445 dirtied=3 written=3
+                    ->  Seq Scan on idea_metrics m  (cost=0.00..54558.93 rows=97690 width=24) (actual time=0.023..60.211 rows=100000 loops=1)
+                          Filter: (metric = 'attention'::text)
+                          Rows Removed by Filter: 1900000
+                          Buffers: shared hit=19 read=29534 dirtied=3 written=3
+                    ->  Hash  (cost=7007.00..7007.00 rows=100000 width=24) (actual time=18.541..18.542 rows=100000 loops=1)
+                          Buckets: 131072  Batches: 1  Memory Usage: 6493kB
+                          Buffers: shared hit=96 read=5911
+                          ->  Seq Scan on ideas i  (cost=0.00..7007.00 rows=100000 width=24) (actual time=2.316..9.543 rows=100000 loops=1)
+                                Filter: (hidden_at IS NULL)
+                                Buffers: shared hit=96 read=5911
+              ->  Aggregate  (cost=141.72..141.73 rows=1 width=4) (actual time=0.011..0.011 rows=1 loops=100000)
+                    Buffers: shared hit=1998285 read=302015 written=1
+                    ->  Index Scan using stances_idea_current_idx on stances s  (cost=0.43..141.68 rows=16 width=0) (actual time=0.003..0.011 rows=5 loops=100000)
+                          Index Cond: ((idea_id = i.id) AND (kind = 'important'::text))
+                          Filter: (created_at > (now() - '30 days'::interval))
+                          Rows Removed by Filter: 15
+                          Buffers: shared hit=1998285 read=302015 written=1
+Planning:
+  Buffers: shared hit=122 read=35 dirtied=1
+Planning Time: 1.193 ms
+JIT:
+  Functions: 24
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 0.796 ms (Deform 0.357 ms), Inlining 34.537 ms, Optimization 39.487 ms, Emission 30.428 ms, Total 105.248 ms
+Execution Time: 1388.294 ms
+Limit  (cost=45125.20..45127.65 rows=21 width=32) (actual time=84.647..91.020 rows=21 loops=1)
+  Buffers: shared hit=158 read=36009
+  ->  Gather Merge  (cost=43958.45..53681.43 rows=83334 width=32) (actual time=83.233..90.818 rows=10021 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=158 read=36009
+        ->  Sort  (cost=42958.43..43062.60 rows=41667 width=32) (actual time=72.780..72.899 rows=4008 loops=3)
+              Sort Key: (COALESCE(m.value, '0'::double precision)) DESC, i.created_at DESC, i.id DESC
+              Sort Method: top-N heapsort  Memory: 1950kB
+              Buffers: shared hit=158 read=36009
+              Worker 0:  Sort Method: top-N heapsort  Memory: 1958kB
+              Worker 1:  Sort Method: top-N heapsort  Memory: 1951kB
+              ->  Parallel Hash Left Join  (cost=33448.13..39981.17 rows=41667 width=32) (actual time=51.393..61.216 rows=33333 loops=3)
+                    Hash Cond: (i.id = m.idea_id)
+                    Buffers: shared hit=122 read=35999
+                    ->  Parallel Seq Scan on ideas i  (cost=0.00..6423.67 rows=41667 width=24) (actual time=1.082..4.472 rows=33333 loops=3)
+                          Filter: (hidden_at IS NULL)
+                          Buffers: shared read=6007
+                    ->  Parallel Hash  (cost=32939.33..32939.33 rows=40704 width=24) (actual time=49.683..49.684 rows=33333 loops=3)
+                          Buckets: 131072  Batches: 1  Memory Usage: 6560kB
+                          Buffers: shared hit=33 read=29981
+                          ->  Parallel Bitmap Heap Scan on idea_metrics m  (cost=2877.53..32939.33 rows=40704 width=24) (actual time=3.225..44.232 rows=33333 loops=3)
+                                Recheck Cond: (metric = 'attention'::text)
+                                Heap Blocks: exact=13818
+                                Buffers: shared hit=33 read=29981
+                                ->  Bitmap Index Scan on idea_metrics_metric_value_idx  (cost=0.00..2853.10 rows=97690 width=0) (actual time=7.193..7.193 rows=100000 loops=1)
+                                      Index Cond: (metric = 'attention'::text)
+                                      Buffers: shared read=468
+Planning:
+  Buffers: shared hit=21 read=13
+Planning Time: 0.519 ms
+Execution Time: 91.219 ms
+GroupAggregate  (cost=22432.27..23182.42 rows=12 width=20) (actual time=96.241..106.100 rows=12 loops=1)
+  Group Key: t.id
+  Buffers: shared hit=98 read=6745, temp read=515 written=516
+  ->  Sort  (cost=22432.27..22682.27 rows=100000 width=32) (actual time=95.399..100.385 rows=100000 loops=1)
+        Sort Key: t.id, it.idea_id
+        Sort Method: external merge  Disk: 4120kB
+        Buffers: shared hit=98 read=6745, temp read=515 written=516
+        ->  Hash Join  (cost=8261.94..11733.45 rows=100000 width=32) (actual time=21.016..46.604 rows=100000 loops=1)
+              Hash Cond: (it.idea_id = i.id)
+              Buffers: shared hit=98 read=6745
+              ->  Hash Join  (cost=4.94..3213.94 rows=100000 width=32) (actual time=0.056..13.050 rows=100000 loops=1)
+                    Hash Cond: (it.topic_id = c.id)
+                    Buffers: shared hit=2 read=834
+                    ->  Seq Scan on idea_topics it  (cost=0.00..1834.00 rows=100000 width=32) (actual time=0.008..4.081 rows=100000 loops=1)
+                          Buffers: shared read=834
+                    ->  Hash  (cost=4.79..4.79 rows=12 width=32) (actual time=0.034..0.036 rows=12 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                          Buffers: shared hit=2
+                          ->  Nested Loop  (cost=0.00..4.79 rows=12 width=32) (actual time=0.012..0.028 rows=12 loops=1)
+                                Join Filter: ((c.id = t.id) OR (c.parent_id = t.id))
+                                Rows Removed by Join Filter: 132
+                                Buffers: shared hit=2
+                                ->  Seq Scan on topics t  (cost=0.00..1.12 rows=12 width=16) (actual time=0.002..0.002 rows=12 loops=1)
+                                      Buffers: shared hit=1
+                                ->  Materialize  (cost=0.00..1.18 rows=12 width=32) (actual time=0.001..0.001 rows=12 loops=12)
+                                      Buffers: shared hit=1
+                                      ->  Seq Scan on topics c  (cost=0.00..1.12 rows=12 width=32) (actual time=0.002..0.004 rows=12 loops=1)
+                                            Buffers: shared hit=1
+              ->  Hash  (cost=7007.00..7007.00 rows=100000 width=16) (actual time=20.461..20.461 rows=100000 loops=1)
+                    Buckets: 131072  Batches: 1  Memory Usage: 5712kB
+                    Buffers: shared hit=96 read=5911
+                    ->  Seq Scan on ideas i  (cost=0.00..7007.00 rows=100000 width=16) (actual time=2.299..11.455 rows=100000 loops=1)
+                          Filter: (hidden_at IS NULL)
+                          Buffers: shared hit=96 read=5911
+Planning:
+  Buffers: shared hit=88 read=36
+Planning Time: 1.002 ms
+Execution Time: 107.382 ms
+Limit  (cost=5491029.02..91894950.45 rows=26 width=154) (actual time=1208.990..1208.993 rows=26 loops=1)
+  Buffers: shared hit=1218 read=583696 dirtied=6 written=6
+  ->  Incremental Sort  (cost=5491029.02..1663781674.78 rows=499 width=154) (actual time=1168.520..1168.521 rows=26 loops=1)
+        Sort Key: a.occurred_at DESC, a.id DESC
+        Presorted Key: a.occurred_at
+        Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 32kB  Peak Memory: 32kB
+        Buffers: shared hit=1218 read=583696 dirtied=6 written=6
+        ->  Index Scan Backward using activities_occurred_idx on activities a  (cost=0.44..1663781659.18 rows=499 width=154) (actual time=0.292..1168.422 rows=27 loops=1)
+              Filter: (('00000000-0000-4000-8002-000000001ef0'::uuid = ANY (idea_ids)) AND ((action ~~ 'moderation.%'::text) OR (NOT EXISTS(SubPlan 1))))
+              Rows Removed by Filter: 662715
+              Buffers: shared hit=1215 read=583696 dirtied=6 written=6
+              SubPlan 1
+                ->  Bitmap Heap Scan on ideas h  (cost=44.25..83.25 rows=1 width=0) (actual time=0.012..0.012 rows=0 loops=27)
+                      Recheck Cond: (id = ANY (a.idea_ids))
+                      Filter: (hidden_at IS NOT NULL)
+                      Rows Removed by Filter: 1
+                      Heap Blocks: exact=27
+                      Buffers: shared hit=77 read=31
+                      ->  Bitmap Index Scan on ideas_pkey  (cost=0.00..44.25 rows=10 width=0) (actual time=0.009..0.009 rows=1 loops=27)
+                            Index Cond: (id = ANY (a.idea_ids))
+                            Buffers: shared hit=50 read=31
+Planning:
+  Buffers: shared hit=145 read=24
+Planning Time: 1.222 ms
+JIT:
+  Functions: 11
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 0.340 ms (Deform 0.164 ms), Inlining 6.679 ms, Optimization 19.564 ms, Emission 14.229 ms, Total 40.812 ms
+Execution Time: 1209.421 ms

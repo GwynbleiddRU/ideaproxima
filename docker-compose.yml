@@ -70,6 +70,8 @@ services:
 
   postgres:
     image: postgres:17-alpine
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]
+    # The init script runs once per new volume. Existing databases can run the same SQL.
     environment:
       POSTGRES_USER: ideaproxima
       POSTGRES_PASSWORD: ideaproxima
@@ -79,6 +81,7 @@ services:
       - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./load/statements-extension.sql:/docker-entrypoint-initdb.d/statements-extension.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ideaproxima -d ideaproxima"]
       interval: 2s

@@ -1,0 +1,57 @@
+# Run from the repository root with docker compose -p ipx-load -f load/compose.yml.
+services:
+  postgres:
+    image: postgres:17-alpine
+    cpus: 4
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]
+    environment:
+      POSTGRES_USER: ideaproxima
+      POSTGRES_PASSWORD: ideaproxima
+      POSTGRES_DB: ipx_load_growth
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale-provider=builtin --builtin-locale=C.UTF-8
+    volumes:
+      - fixture:/var/lib/postgresql/data
+      - .:/load:ro
+      - ./statements-extension.sql:/docker-entrypoint-initdb.d/statements-extension.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "ideaproxima", "-d", "ipx_load_growth"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  seed:
+    build:
+      context: ..
+      target: build
+    environment:
+      DATABASE_URL: postgres://ideaproxima:ideaproxima@postgres/ipx_load_growth
+      LOAD_SECRET:
+    entrypoint: ["node", "--import", "tsx", "apps/api/scripts/seed-load.ts"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+  ipx-load-api:
+    build: ..
+    cpus: 2
+    environment:
+      DATABASE_URL: postgres://ideaproxima:ideaproxima@postgres/${LOAD_DATABASE:-ipx_load_growth}
+      PUBLIC_BASE_URL: http://localhost:3000
+      MAIL_TRANSPORT: log
+      REGISTRATION_CHALLENGE: none
+      RATE_LIMIT_KEY_SECRET: local-step28-limit-key
+      RATE_LIMIT_SCALE: 1000
+      JOBS_MODE: "off"
+      SECRETS_KEY: ${SECRETS_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+  k6:
+    image: grafana/k6:1.6.1
+    environment:
+      SCENARIO:
+      IDEAS:
+      LOAD_SECRET:
+    volumes:
+      - .:/load:ro
+    command: ["run", "--quiet", "/load/scenarios.js"]
+volumes:
+  fixture:

@@ -421,10 +421,47 @@ Generate `SECRETS_KEY` once with a cryptographically secure generator (for examp
 
 ## Scaling
 
+### Measuring the origin
+
+The [load fixture](../../load/compose.yml) runs a private Compose network with one 2-vCPU API and a 4-vCPU PostgreSQL database. The default fixture has 100,000 ideas. For a smoke run, pass `--ideas 200` to the seed command and set `IDEAS=200` for k6. The seed requires an empty database named `ipx_load_<name>`. It writes facts in one transaction, prepares metrics with the existing writer in batches and runs the search rebuild. Use `--rebuild-only` after an interrupted projection build. Fixture sessions expire after seven days. Use `--sessions-only` to renew them.
+
+For a host-side run, set `DATABASE_URL` to an isolated local PostgreSQL fixture database and use `npm run db:seed:load -- --ideas 200`. To reproduce the growth run in containers, start in the repository root in a POSIX shell:
+
+```sh
+export COMPOSE_PROJECT_NAME=ipx-load COMPOSE_FILE=load/compose.yml
+export SECRETS_KEY="$(openssl rand -base64 32)" LOAD_SECRET="$(openssl rand -hex 32)"
+docker compose build seed ipx-load-api
+docker compose up -d --wait postgres
+docker compose run --rm seed
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U ideaproxima -d ipx_load_growth -f /load/inventory.sql
+```
+
+For comparisons, start each run on a fresh copy of the prepared fixture. Keep the source database idle while PostgreSQL copies it. The session seed and the idea count must match on k6. For example:
+
+```sh
+export LOAD_DATABASE=ipx_load_run1
+docker compose exec -T postgres createdb -U ideaproxima -T ipx_load_growth "$LOAD_DATABASE"
+docker compose up -d --wait ipx-load-api
+docker compose exec -T postgres psql -X -U ideaproxima -d "$LOAD_DATABASE" -c 'select pg_stat_statements_reset()'
+for SCENARIO in browse search signed-in viral; do
+  export SCENARIO
+  docker compose run --rm k6
+  docker compose exec -T postgres psql -X -U ideaproxima -d "$LOAD_DATABASE" -f /load/top-statements.sql
+done
+docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U ideaproxima -d "$LOAD_DATABASE" -f /load/plans.sql
+docker compose down
+```
+
+k6 reports HTTP duration per request, including failures, and exits nonzero on a missed budget. Keep the failed results. Each scenario runs separately at fixed concurrency. The signed-in workload uses distinct actors from the 200-person vote burst. Read the API status counts alongside the percentiles. The fixture keeps synchronous metric refresh, raises rate-limit allowances for the single k6 client and runs without a worker. The project volume retains the source dataset across `down`. Use a new `LOAD_DATABASE` for each comparison. The emerging lens has a rolling 30-day window, so replay both revisions against same-age copies when comparing on a later date.
+
+Both Compose databases preload `pg_stat_statements`. On an existing development volume, recreate the PostgreSQL container with the updated Compose settings, then run `CREATE EXTENSION IF NOT EXISTS pg_stat_statements` in the database to inspect. Reset statistics only on a dedicated benchmark instance. [Growth baseline and capacity](../agents/production/09-read-scalability.md#capacity-model)
+
+### Scaling the deployment
+
 Multiple API instances can share endpoint budgets with `RATE_LIMIT_STORE=postgres` behind a load balancer. Known future steps, in the order they are likely to be needed:
 
-1. Move derived-metric recomputation from the request path to a job queue (a table with `SKIP LOCKED` workers is
-   enough). Callers don't change.
+1. Evaluate the existing `METRICS_REFRESH_MODE=async` with a dedicated worker when signal writes exceed the
+   latency or contention thresholds in the scaling notes. Measure write-to-visible lag alongside throughput.
 2. Keyset pagination for heavily used lenses.
 3. Read replicas for public read traffic.
 4. Semantic search (pgvector) in the same database.
