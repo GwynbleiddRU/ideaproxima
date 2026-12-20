@@ -443,7 +443,6 @@ export const IdeaDetail = named(
     hidden: z.boolean(),
     stageRequirements: z.array(StageRequirementDto),
     pendingRevisionProposals: int,
-    viewer: ViewerState.nullable().describe("Null for anonymous viewers."),
   }),
 );
 export type IdeaDetail = z.infer<typeof IdeaDetail>;
@@ -593,18 +592,15 @@ export const ArgumentDto = named(
 );
 export type ArgumentDto = z.infer<typeof ArgumentDto>;
 
-export const ArgumentDetailDto = named(
-  "ArgumentDetail",
-  ArgumentDto.extend({ replies: z.array(ArgumentDto) }),
-);
+export const ArgumentDetailDto = named("ArgumentDetail", ArgumentDto.extend({ replies: page(ArgumentDto) }));
 export type ArgumentDetailDto = z.infer<typeof ArgumentDetailDto>;
 
 export const ClaimDetailDto = named(
   "ClaimDetail",
   ClaimDto.extend({
     ideas: z.array(IdeaRef.extend({ role: z.enum(CLAIM_ROLES) })),
-    evidence: z.array(EvidenceDto),
-    arguments: z.array(ArgumentDto),
+    evidence: page(EvidenceDto),
+    arguments: page(ArgumentDto),
   }),
 );
 export type ClaimDetailDto = z.infer<typeof ClaimDetailDto>;
@@ -669,6 +665,13 @@ export type InvolvementDto = z.infer<typeof InvolvementDto>;
 
 // ---------------------------------------------------------------- profiles
 
+export const ProfileInvolvement = z.object({
+  idea: IdeaRef,
+  capacity: z.enum(CAPACITIES),
+  status: z.enum(INVOLVEMENT_STATUSES),
+  since: timestamp,
+});
+
 export const ProfileDto = named(
   "Profile",
   z.object({
@@ -688,14 +691,7 @@ export const ProfileDto = named(
       })
       .describe("Plain counts of recorded contributions — not a quality measure."),
     ideas: z.array(IdeaListItem),
-    involvements: z.array(
-      z.object({
-        idea: IdeaRef,
-        capacity: z.enum(CAPACITIES),
-        status: z.enum(INVOLVEMENT_STATUSES),
-        since: timestamp,
-      }),
-    ),
+    involvements: page(ProfileInvolvement),
   }),
 );
 export type ProfileDto = z.infer<typeof ProfileDto>;
@@ -732,6 +728,7 @@ export const GraphDto = named(
   "Graph",
   z.object({
     focusId: id,
+    truncated: z.boolean(),
     nodes: z.array(IdeaRef.extend({ distance: int, topics: z.array(z.string()) })),
     edges: z.array(z.object({ id, type: z.enum(RELATION_TYPES), from: id, to: id })),
   }),

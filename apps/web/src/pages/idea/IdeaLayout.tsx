@@ -5,7 +5,8 @@ import { Check, ChevronRight, Flag, Gauge, HandHelping, Link as LinkIcon, PenLin
 import { LanguageLabel } from "@/components/ContentLanguages";
 import { contentAttrs } from "@/lib/content-language";
 import { toast } from "@/ui/Toast";
-import type { IdeaDetail, RatingSummaryDto } from "@ideaproxima/contracts";
+import type { ViewedIdea as IdeaDetail } from "@/api/ideas";
+import type { RatingSummaryDto } from "@ideaproxima/contracts";
 import { IDEA_STAGES, STANCE_KIND_INFO, stageOrdinal, type DimensionKey } from "@ideaproxima/domain";
 import { useTopicNames } from "@/api/catalog";
 import { useStance } from "@/api/signals";

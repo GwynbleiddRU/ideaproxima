@@ -65,6 +65,36 @@ export const ideaMetrics = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.ideaId, t.metric] }),
-    index("idea_metrics_metric_value_idx").on(t.metric, t.value),
+    index("idea_metrics_rank_idx").on(t.metric, t.value.desc(), t.ideaId.desc()),
   ],
+);
+
+export const lensStatistics = pgTable("lens_statistics", {
+  metric: text("metric").primaryKey(),
+  value: doublePrecision("value"),
+  algorithm: text("algorithm").notNull(),
+  computedAt: createdAt("computed_at"),
+});
+
+export const rankingGenerations = pgTable(
+  "ranking_generations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    lens: text("lens").notNull(),
+    algorithm: text("algorithm").notNull(),
+    publishedAt: createdAt("published_at"),
+  },
+  (t) => [index("ranking_latest_idx").on(t.lens, t.publishedAt.desc())],
+);
+
+export const rankingEntries = pgTable(
+  "ranking_entries",
+  {
+    generation: uuid("generation")
+      .notNull()
+      .references(() => rankingGenerations.id, { onDelete: "cascade" }),
+    value: doublePrecision("value").notNull(),
+    ideaId: uuid("idea_id").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.generation, t.value, t.ideaId] })],
 );

@@ -1,13 +1,9 @@
+import type { PageQuery } from "@ideaproxima/contracts";
+import { factPage } from "../shared/pagination";
 import { visibleIdea } from "../moderation/holds";
 import { fieldRedactions } from "../moderation/visibility";
 import { and, eq, isNull, or, sql } from "drizzle-orm";
-import type {
-  GraphDto,
-  GraphQuery,
-  IdeaRelationView,
-  ProposeRelationRequest,
-  RelationDto,
-} from "@ideaproxima/contracts";
+import type { GraphDto, GraphQuery, ProposeRelationRequest, RelationDto } from "@ideaproxima/contracts";
 import {
   BASELINE_ALGORITHM,
   BUILDS_ON_RELATION_TYPES,
@@ -122,29 +118,42 @@ export async function retractRelation(ctx: Ctx, relationId: string): Promise<voi
 }
 
 /** Relations of one idea, each phrased from that idea's point of view ("requires" / "is required by"). */
-export async function listIdeaRelations(ctx: Ctx, ideaRef: string): Promise<IdeaRelationView[]> {
+export async function listIdeaRelations(ctx: Ctx, ideaRef: string, query: PageQuery) {
   const idea = await findIdea(ctx, ideaRef);
+  const page = factPage(query, "relations:" + idea.id, [ideaRelations.createdAt, ideaRelations.id]);
   const rows = await ctx.db
     .select()
     .from(ideaRelations)
     .where(
       and(
+        page.after,
+        isModerator(ctx)
+          ? undefined
+          : sql`exists(select 1 from ideas neighbour where neighbour.id=
+          case when idea_relations.from_idea_id=${idea.id} then idea_relations.to_idea_id else idea_relations.from_idea_id end
+          and neighbour.hidden_at is null and ${visibleIdea(ctx, sql`neighbour.current_revision_id`)})`,
         or(eq(ideaRelations.fromIdeaId, idea.id), eq(ideaRelations.toIdeaId, idea.id)),
         isNull(ideaRelations.retractedAt),
       ),
-    );
-  const dtos = await relationDtos(ctx, rows);
-  return dtos.map((d) => {
-    const view = describeRelationFrom({ fromIdeaId: d.from.id, toIdeaId: d.to.id, type: d.type }, idea.id);
-    // Symmetric relations are stored in canonical id order, so "other" must come from the endpoint ids, never
-    // from the stored direction.
-    return {
-      ...d,
-      phrase: view.phrase,
-      direction: view.direction,
-      other: d.from.id === view.otherIdeaId ? d.from : d.to,
-    };
-  });
+    )
+    .orderBy(...page.order)
+    .limit(page.take);
+  const { items, nextCursor } = page.slice(rows, (r) => r.id);
+  const dtos = await relationDtos(ctx, items);
+  return {
+    nextCursor,
+    items: dtos.map((d) => {
+      const view = describeRelationFrom({ fromIdeaId: d.from.id, toIdeaId: d.to.id, type: d.type }, idea.id);
+      // Symmetric relations are stored in canonical id order, so "other" must come from the endpoint ids, never
+      // from the stored direction.
+      return {
+        ...d,
+        phrase: view.phrase,
+        direction: view.direction,
+        other: d.from.id === view.otherIdeaId ? d.from : d.to,
+      };
+    }),
+  };
 }
 
 /**
@@ -153,38 +162,37 @@ export async function listIdeaRelations(ctx: Ctx, ideaRef: string): Promise<Idea
  *    "if this is realised, what does it unlock?"
  *  - upstream:   what the focus builds on: "what must exist first?"
  *  - both:       the undirected neighbourhood over every relation type.
- * Uses a recursive CTE with cycle protection; depth is capped by the contract (MAX_GRAPH_DEPTH).
+ * Expands one visible frontier at a time; the result includes at most 500 nearest nodes.
  */
 export async function traverseGraph(ctx: Ctx, ideaRef: string, query: GraphQuery): Promise<GraphDto> {
   const focus = await findIdea(ctx, ideaRef);
   const buildsOn = sql.raw(BUILDS_ON_RELATION_TYPES.map((t) => `'${t}'`).join(", "));
-  const step =
-    query.direction === "downstream"
-      ? sql`select r.from_idea_id as next_id from idea_relations r
-            where r.to_idea_id = w.idea_id and r.retracted_at is null and r.type in (${buildsOn})`
-      : query.direction === "upstream"
-        ? sql`select r.to_idea_id as next_id from idea_relations r
-              where r.from_idea_id = w.idea_id and r.retracted_at is null and r.type in (${buildsOn})`
-        : sql`select case when r.from_idea_id = w.idea_id then r.to_idea_id else r.from_idea_id end as next_id
-              from idea_relations r
-              where (r.from_idea_id = w.idea_id or r.to_idea_id = w.idea_id) and r.retracted_at is null`;
-
-  const reached = await queryRows<{ idea_id: string; distance: number }>(
-    ctx.db,
-    sql`
-      with recursive walk(idea_id, distance, path) as (
-        select ${focus.id}::uuid, 0, array[${focus.id}::uuid]
-        union all
-        select n.next_id, w.distance + 1, w.path || n.next_id
-        from walk w
-        join lateral (${step}) n on true
-        join ideas i on i.id = n.next_id and ${isModerator(ctx) ? sql`true` : sql`i.hidden_at is null and ${visibleIdea(ctx, sql`i.current_revision_id`)}`}
-        where w.distance < ${query.depth} and not (n.next_id = any(w.path))
-      )
-      select idea_id, min(distance)::int as distance from walk group by idea_id
-    `,
-  );
-  const distance = new Map(reached.map((r) => [r.idea_id, r.distance]));
+  const distance = new Map([[focus.id, 0]]);
+  let frontier = [focus.id];
+  let truncated = false;
+  for (let depth = 1; depth <= query.depth && frontier.length; depth++) {
+    const directions = [];
+    if (query.direction !== "upstream")
+      directions.push(sql`select r.from_idea_id as id from idea_relations r
+      where r.to_idea_id in ${frontier} and r.retracted_at is null ${query.direction === "both" ? sql`` : sql`and r.type in (${buildsOn})`}`);
+    if (query.direction !== "downstream")
+      directions.push(sql`select r.to_idea_id as id from idea_relations r
+      where r.from_idea_id in ${frontier} and r.retracted_at is null ${query.direction === "both" ? sql`` : sql`and r.type in (${buildsOn})`}`);
+    const remaining = 500 - distance.size;
+    const rows = await queryRows<{ id: string }>(
+      ctx.db,
+      sql`select distinct i.id from (${sql.join(directions, sql` union all `)}) n
+      join ideas i on i.id=n.id where i.id not in ${[...distance.keys()]} and
+      ${isModerator(ctx) ? sql`true` : sql`i.hidden_at is null and ${visibleIdea(ctx, sql`i.current_revision_id`)}`}
+      order by i.id limit ${remaining + 1}`,
+    );
+    frontier = rows.slice(0, remaining).map((r) => r.id);
+    for (const id of frontier) distance.set(id, depth);
+    if (rows.length > remaining) {
+      truncated = true;
+      break;
+    }
+  }
   const ids = [...distance.keys()];
   const typeFilter = query.direction === "both" ? sql`` : sql`and r.type in (${buildsOn})`;
   const edges = ids.length
@@ -197,6 +205,7 @@ export async function traverseGraph(ctx: Ctx, ideaRef: string, query: GraphQuery
   const [refs, topicMap] = await Promise.all([ideaRefs(ctx, ids), topicRefsByIdea(ctx.db, ids)]);
   return {
     focusId: focus.id,
+    truncated,
     nodes: ids
       .filter((id) => refs.has(id))
       .map((id) => ({
@@ -205,6 +214,8 @@ export async function traverseGraph(ctx: Ctx, ideaRef: string, query: GraphQuery
         topics: (topicMap.get(id) ?? []).map((t) => t.slug),
       }))
       .sort((a, b) => a.distance - b.distance || a.title.localeCompare(b.title)),
-    edges: edges.map((e) => ({ id: e.id, type: e.type, from: e.from_idea_id, to: e.to_idea_id })),
+    edges: edges
+      .filter((e) => refs.has(e.from_idea_id) && refs.has(e.to_idea_id))
+      .map((e) => ({ id: e.id, type: e.type, from: e.from_idea_id, to: e.to_idea_id })),
   };
 }

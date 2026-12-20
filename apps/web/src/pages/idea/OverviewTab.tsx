@@ -1,10 +1,11 @@
 import { vocabularyField } from "@/lib/vocabulary";
 import { LocalizedText, useMessage } from "@/locales/react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight, Check, Gauge, PenLine } from "lucide-react";
-import type { IdeaDetail, RatingSummaryDto } from "@ideaproxima/contracts";
+import type { ViewedIdea as IdeaDetail } from "@/api/ideas";
+import type { RatingSummaryDto } from "@ideaproxima/contracts";
 import {
   CAPACITY_INFO,
   CLAIM_STATUSES,
@@ -42,7 +43,7 @@ import styles from "./OverviewTab.module.scss";
 export function OverviewTab() {
   const t = useMessage();
   const idea = useIdea();
-  const claims = useQuery(knowledgeQueries.ideaClaims(idea.slug));
+  const claims = useInfiniteQuery(knowledgeQueries.ideaClaims(idea.slug));
   const claimsById = useMemo(() => new Map((claims.data ?? []).map((c) => [c.id, c])), [claims.data]);
   const written = IDEA_SECTIONS.filter((key) => idea.sections[key]?.trim());
   const missing = IDEA_SECTIONS.filter((key) => !idea.sections[key]?.trim());
@@ -86,6 +87,7 @@ export function OverviewTab() {
         <RailCard title={t("idea.overview.lifecycle")}>
           <StageProgress idea={idea} />
         </RailCard>
+        {claims.hasNextPage && <p>{t("idea.evidence.partial")}</p>}
         <KnownCard idea={idea} statuses={claims.data?.map((c) => c.derived.status)} />
         <PerspectivesCard idea={idea} />
         <PeopleCard idea={idea} />
@@ -310,7 +312,7 @@ function PeopleCard({ idea }: { idea: IdeaDetail }) {
   const t = useMessage();
   const can = usePermissions(idea);
   const actions = useIdeaActions();
-  const involvements = useQuery(signalQueries.involvements(idea.slug));
+  const involvements = useInfiniteQuery(signalQueries.involvements(idea.slug));
   const appoint = useAppointSteward(idea.slug);
   const [handle, setHandle] = useState("");
   const submit = (event: FormEvent) => {

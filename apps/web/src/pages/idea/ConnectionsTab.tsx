@@ -1,9 +1,10 @@
+import { MoreItems } from "@/components/MoreItems";
 import { ReportButton } from "@/components/ReportButton";
 import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
 import { LocalizedText, useMessage } from "@/locales/react";
 import { formatList, formatNumber } from "@/lib/format";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { ArrowLeftRight, Network } from "lucide-react";
@@ -55,7 +56,7 @@ export function ConnectionsTab() {
   const direction = search.direction ?? "both";
   const depth = search.depth ?? 2;
   const graph = useQuery(graphQueries.graph(idea.slug, direction, depth));
-  const relations = useQuery(graphQueries.relations(idea.slug));
+  const relations = useInfiniteQuery(graphQueries.relations(idea.slug));
   const [connecting, setConnecting] = useState(false);
 
   const byPhrase = new Map<string, IdeaRelationView[]>();
@@ -123,6 +124,7 @@ export function ConnectionsTab() {
         </EmptyState>
       )}
 
+      {graph.data?.truncated && <p>{t("idea.connections.truncated")}</p>}
       {byPhrase.size > 0 && (
         <div className={styles.relations}>
           {[...byPhrase].map(([phrase, list]) => (
@@ -140,6 +142,7 @@ export function ConnectionsTab() {
           ))}
         </div>
       )}
+      <MoreItems query={relations} />
       <ConnectDialog open={connecting} onClose={() => setConnecting(false)} idea={idea} />
     </div>
   );

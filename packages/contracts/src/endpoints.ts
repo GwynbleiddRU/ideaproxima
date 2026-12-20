@@ -22,7 +22,7 @@ export interface EndpointSpec {
   tag: Tag;
   summary: string;
   description?: string;
-  /** "public": no session needed (viewer-specific fields appear when signed in). "member": a session is required. */
+  /** "public": no session needed. "member": a session is required. */
   auth: "public" | "member";
   /** Who may perform it, beyond being signed in. */
   who?: string;
@@ -666,6 +666,9 @@ const declarations = {
     description:
       "Each lens measures something different and says so (see `GET /v1/vocabulary` → lenses). Filters combine with any lens. The read.search policy applies when q contains search text.",
     query: Req.ListIdeasQuery,
+    errors: [
+      "validation_failed: Expired or mismatched cursor. Restart from the first page without a cursor.",
+    ],
     response: Res.IdeaPage,
   },
   proposeIdea: {
@@ -688,9 +691,47 @@ const declarations = {
     auth: "public",
     limits: [],
     summary: "An idea in full",
-    description:
-      "Current narrative, stewards, derived signals, stage requirements and — when signed in — your own stances, ratings and involvements.",
+    description: "Current narrative, stewards, derived signals and stage requirements.",
     response: Res.IdeaDetail,
+  },
+  getIdeaViewer: {
+    method: "GET",
+    path: "/v1/ideas/:idea/viewer",
+    tag: "Ideas",
+    auth: "member",
+    limits: [],
+    summary: "Your relationship to this idea",
+    response: Res.ViewerState,
+  },
+  listClaimEvidence: {
+    method: "GET",
+    path: "/v1/claims/:claim/evidence",
+    tag: "Knowledge",
+    auth: "public",
+    limits: [],
+    summary: "Evidence for a claim",
+    query: Req.PageQuery,
+    response: Res.page(Res.EvidenceDto),
+  },
+  listClaimArguments: {
+    method: "GET",
+    path: "/v1/claims/:claim/arguments",
+    tag: "Knowledge",
+    auth: "public",
+    limits: [],
+    summary: "Arguments about a claim",
+    query: Req.PageQuery,
+    response: Res.page(Res.ArgumentDto),
+  },
+  listProfileInvolvements: {
+    method: "GET",
+    path: "/v1/people/:handle/involvements",
+    tag: "Identity",
+    auth: "public",
+    limits: [],
+    summary: "A person's current involvements",
+    query: Req.PageQuery,
+    response: Res.page(Res.ProfileInvolvement),
   },
   listRevisions: {
     method: "GET",
@@ -700,7 +741,7 @@ const declarations = {
     limits: [],
     summary: "The idea's revision history (newest first, without content)",
     query: Req.RevisionsQuery,
-    response: z.array(Res.RevisionSummaryDto),
+    response: Res.page(Res.RevisionSummaryDto),
   },
   submitRevision: {
     method: "POST",
@@ -772,7 +813,8 @@ const declarations = {
     auth: "public",
     limits: [],
     summary: "Lifecycle history (oldest first)",
-    response: z.array(Res.StageTransitionDto),
+    query: Req.PageQuery,
+    response: Res.page(Res.StageTransitionDto),
   },
   transitionStage: {
     method: "POST",
@@ -808,7 +850,8 @@ const declarations = {
     auth: "public",
     limits: [],
     summary: "The idea's claims, with derived status and evidence counts",
-    response: z.array(Res.IdeaClaimDto),
+    query: Req.IdeaClaimsQuery,
+    response: Res.page(Res.IdeaClaimDto),
   },
   addClaim: {
     method: "POST",
@@ -839,7 +882,8 @@ const declarations = {
     auth: "public",
     limits: [],
     summary: "Arguments that target the idea",
-    response: z.array(Res.ArgumentDto),
+    query: Req.PageQuery,
+    response: Res.page(Res.ArgumentDto),
   },
   getClaim: {
     method: "GET",
@@ -911,7 +955,8 @@ const declarations = {
     tag: "Knowledge",
     auth: "public",
     limits: [],
-    summary: "An argument with its replies",
+    summary: "An argument with a page of replies",
+    query: Req.PageQuery,
     response: Res.ArgumentDetailDto,
   },
   withdrawArgument: {
@@ -986,7 +1031,8 @@ const declarations = {
     auth: "public",
     limits: [],
     summary: "Who offers or is working on the idea, in which capacity",
-    response: z.array(Res.InvolvementDto),
+    query: Req.PageQuery,
+    response: Res.page(Res.InvolvementDto),
   },
   declareInvolvement: {
     method: "PUT",
@@ -996,7 +1042,7 @@ const declarations = {
     limits: ["write.any", "write.signal"],
     summary: "Declare your involvement in one capacity (idempotent)",
     body: Req.DeclareInvolvementRequest,
-    response: z.array(Res.InvolvementDto),
+    response: Res.page(Res.InvolvementDto),
   },
   withdrawInvolvement: {
     method: "DELETE",
@@ -1005,7 +1051,7 @@ const declarations = {
     auth: "member",
     limits: ["write.any", "write.signal"],
     summary: "Withdraw your involvement in one capacity",
-    response: z.array(Res.InvolvementDto),
+    response: Res.page(Res.InvolvementDto),
   },
 
   // ---------------------------------------------------------------- graph
@@ -1016,7 +1062,8 @@ const declarations = {
     auth: "public",
     limits: [],
     summary: "The idea's typed relations, phrased from its point of view",
-    response: z.array(Res.IdeaRelationView),
+    query: Req.PageQuery,
+    response: Res.page(Res.IdeaRelationView),
   },
   graph: {
     method: "GET",
@@ -1061,7 +1108,8 @@ const declarations = {
     auth: "public",
     limits: [],
     summary: "Real-world action taken on the idea, with outcomes",
-    response: z.array(Res.InitiativeDto),
+    query: Req.PageQuery,
+    response: Res.page(Res.InitiativeDto),
   },
   createInitiative: {
     method: "POST",

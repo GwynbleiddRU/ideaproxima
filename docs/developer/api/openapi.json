@@ -3006,7 +3006,7 @@
           "read.search"
         ],
         "x-mutates": false,
-        "description": "Each lens measures something different and says so (see `GET /v1/vocabulary` → lenses). Filters combine with any lens. The read.search policy applies when q contains search text.",
+        "description": "Each lens measures something different and says so (see `GET /v1/vocabulary` → lenses). Filters combine with any lens. The read.search policy applies when q contains search text.\n\n**Notable errors:**\n- `validation_failed`: Expired or mismatched cursor. Restart from the first page without a cursor.",
         "security": [],
         "parameters": [
           {
@@ -3210,7 +3210,7 @@
           "net.requests"
         ],
         "x-mutates": false,
-        "description": "Current narrative, stewards, derived signals, stage requirements and — when signed in — your own stances, ratings and involvements.",
+        "description": "Current narrative, stewards, derived signals and stage requirements.",
         "security": [],
         "parameters": [
           {
@@ -3230,6 +3230,957 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/IdeaDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ideas/{idea}/viewer": {
+      "get": {
+        "operationId": "getIdeaViewer",
+        "tags": [
+          "Ideas"
+        ],
+        "summary": "Your relationship to this idea",
+        "x-rate-limits": [
+          "net.requests"
+        ],
+        "x-mutates": false,
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "idea",
+            "in": "path",
+            "required": true,
+            "description": "Idea id (UUID) or slug.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewerState"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/claims/{claim}/evidence": {
+      "get": {
+        "operationId": "listClaimEvidence",
+        "tags": [
+          "Knowledge"
+        ],
+        "summary": "Evidence for a claim",
+        "x-rate-limits": [
+          "net.requests"
+        ],
+        "x-mutates": false,
+        "security": [],
+        "parameters": [
+          {
+            "name": "claim",
+            "in": "path",
+            "required": true,
+            "description": "Claim id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "language": {
+                            "type": "string",
+                            "description": "BCP 47 content language, or und when undetermined."
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "claimId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "stance": {
+                            "type": "string",
+                            "enum": [
+                              "supports",
+                              "challenges",
+                              "mixed"
+                            ]
+                          },
+                          "summary": {
+                            "type": "string"
+                          },
+                          "redacted": {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          "limitations": {
+                            "type": "string",
+                            "description": "What this evidence does NOT establish."
+                          },
+                          "locator": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "hidden": {
+                                    "type": "boolean"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "peer_reviewed_article",
+                                      "preprint",
+                                      "book",
+                                      "report",
+                                      "dataset",
+                                      "patent",
+                                      "standard",
+                                      "thesis",
+                                      "web_page",
+                                      "news",
+                                      "expert_statement",
+                                      "other"
+                                    ]
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "authors": {
+                                    "type": "string"
+                                  },
+                                  "venue": {
+                                    "type": "string"
+                                  },
+                                  "year": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "doi": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "url": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "registeredBy": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "handle": {
+                                        "type": "string"
+                                      },
+                                      "displayName": {
+                                        "type": "string"
+                                      },
+                                      "redacted": {
+                                        "type": "boolean",
+                                        "const": true
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "handle",
+                                      "displayName"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "createdAt": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "hidden",
+                                  "kind",
+                                  "title",
+                                  "authors",
+                                  "venue",
+                                  "year",
+                                  "doi",
+                                  "url",
+                                  "registeredBy",
+                                  "createdAt"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "outcome": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "initiativeId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "result": {
+                                    "type": "string",
+                                    "enum": [
+                                      "succeeded",
+                                      "partially_succeeded",
+                                      "failed",
+                                      "inconclusive"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "initiativeId",
+                                  "result"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "contributedBy": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "handle": {
+                                "type": "string"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              },
+                              "redacted": {
+                                "type": "boolean",
+                                "const": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "handle",
+                              "displayName"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "withdrawnAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "withdrawnReason": {
+                            "type": "string"
+                          },
+                          "hidden": {
+                            "type": "boolean"
+                          },
+                          "derived": {
+                            "type": "object",
+                            "properties": {
+                              "algorithm": {
+                                "type": "string"
+                              },
+                              "quality": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {
+                                        "type": "number",
+                                        "description": "Mean rescaled to 0–1 (for meters)."
+                                      },
+                                      "mean": {
+                                        "type": "number",
+                                        "description": "Mean on the dimension's native scale (e.g. 1–5)."
+                                      },
+                                      "dispersion": {
+                                        "type": "number",
+                                        "description": "Normalised spread: 0 = full agreement, 0.5 = maximal split."
+                                      },
+                                      "n": {
+                                        "type": "integer",
+                                        "description": "Number of current ratings. Below 3, show 'too early to tell'."
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "mean",
+                                      "dispersion",
+                                      "n"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "relevance": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {
+                                        "type": "number",
+                                        "description": "Mean rescaled to 0–1 (for meters)."
+                                      },
+                                      "mean": {
+                                        "type": "number",
+                                        "description": "Mean on the dimension's native scale (e.g. 1–5)."
+                                      },
+                                      "dispersion": {
+                                        "type": "number",
+                                        "description": "Normalised spread: 0 = full agreement, 0.5 = maximal split."
+                                      },
+                                      "n": {
+                                        "type": "integer",
+                                        "description": "Number of current ratings. Below 3, show 'too early to tell'."
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "mean",
+                                      "dispersion",
+                                      "n"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "algorithm",
+                              "quality",
+                              "relevance"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "language",
+                          "id",
+                          "claimId",
+                          "stance",
+                          "summary",
+                          "limitations",
+                          "locator",
+                          "source",
+                          "outcome",
+                          "contributedBy",
+                          "createdAt",
+                          "withdrawnAt",
+                          "withdrawnReason",
+                          "hidden",
+                          "derived"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "attachEvidence",
+        "tags": [
+          "Knowledge"
+        ],
+        "summary": "Attach evidence to a claim",
+        "x-rate-limits": [
+          "net.requests",
+          "write.any",
+          "write.knowledge"
+        ],
+        "x-mutates": true,
+        "description": "**Notable errors:**\n- `conflict`: this source is already attached to the claim",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "claim",
+            "in": "path",
+            "required": true,
+            "description": "Claim id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachEvidenceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Evidence"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/claims/{claim}/arguments": {
+      "get": {
+        "operationId": "listClaimArguments",
+        "tags": [
+          "Knowledge"
+        ],
+        "summary": "Arguments about a claim",
+        "x-rate-limits": [
+          "net.requests"
+        ],
+        "x-mutates": false,
+        "security": [],
+        "parameters": [
+          {
+            "name": "claim",
+            "in": "path",
+            "required": true,
+            "description": "Claim id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "language": {
+                            "type": "string",
+                            "description": "BCP 47 content language, or und when undetermined."
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "target": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "idea",
+                                  "claim",
+                                  "argument"
+                                ]
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "stance": {
+                            "type": "string",
+                            "enum": [
+                              "supports",
+                              "opposes",
+                              "qualifies"
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "body": {
+                            "type": "string"
+                          },
+                          "author": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "handle": {
+                                "type": "string"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              },
+                              "redacted": {
+                                "type": "boolean",
+                                "const": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "handle",
+                              "displayName"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "withdrawnAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "hidden": {
+                            "type": "boolean"
+                          },
+                          "replyCount": {
+                            "type": "integer"
+                          },
+                          "derived": {
+                            "type": "object",
+                            "properties": {
+                              "algorithm": {
+                                "type": "string"
+                              },
+                              "strength": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {
+                                        "type": "number",
+                                        "description": "Mean rescaled to 0–1 (for meters)."
+                                      },
+                                      "mean": {
+                                        "type": "number",
+                                        "description": "Mean on the dimension's native scale (e.g. 1–5)."
+                                      },
+                                      "dispersion": {
+                                        "type": "number",
+                                        "description": "Normalised spread: 0 = full agreement, 0.5 = maximal split."
+                                      },
+                                      "n": {
+                                        "type": "integer",
+                                        "description": "Number of current ratings. Below 3, show 'too early to tell'."
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "mean",
+                                      "dispersion",
+                                      "n"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "usefulCount": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "algorithm",
+                              "strength",
+                              "usefulCount"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "language",
+                          "id",
+                          "target",
+                          "stance",
+                          "title",
+                          "body",
+                          "author",
+                          "createdAt",
+                          "withdrawnAt",
+                          "hidden",
+                          "replyCount",
+                          "derived"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/people/{handle}/involvements": {
+      "get": {
+        "operationId": "listProfileInvolvements",
+        "tags": [
+          "Identity"
+        ],
+        "summary": "A person's current involvements",
+        "x-rate-limits": [
+          "net.requests"
+        ],
+        "x-mutates": false,
+        "security": [],
+        "parameters": [
+          {
+            "name": "handle",
+            "in": "path",
+            "required": true,
+            "description": "Person handle.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "idea": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "slug": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "language": {
+                                "type": "string",
+                                "description": "BCP 47 content language, or und when undetermined."
+                              },
+                              "stage": {
+                                "type": "string",
+                                "enum": [
+                                  "imagined",
+                                  "developed",
+                                  "examined",
+                                  "tested",
+                                  "implemented",
+                                  "learned_from"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "slug",
+                              "title",
+                              "language",
+                              "stage"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "capacity": {
+                            "type": "string",
+                            "enum": [
+                              "research",
+                              "engineering",
+                              "funding",
+                              "entrepreneurship",
+                              "policy",
+                              "organizing",
+                              "communication"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "offering",
+                              "active",
+                              "concluded"
+                            ]
+                          },
+                          "since": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "idea",
+                          "capacity",
+                          "status",
+                          "since"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -3273,6 +4224,26 @@
             }
           },
           {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          {
             "name": "status",
             "in": "query",
             "required": false,
@@ -3293,10 +4264,159 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/RevisionSummary"
-                  }
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "number": {
+                            "type": "integer"
+                          },
+                          "author": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "handle": {
+                                "type": "string"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              },
+                              "redacted": {
+                                "type": "boolean",
+                                "const": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "handle",
+                              "displayName"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "redacted": {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          "changeNote": {
+                            "type": "string"
+                          },
+                          "hidden": {
+                            "type": "boolean"
+                          },
+                          "ideaId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "proposed",
+                              "accepted",
+                              "rejected",
+                              "withdrawn"
+                            ]
+                          },
+                          "baseRevisionId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "decidedBy": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "handle": {
+                                    "type": "string"
+                                  },
+                                  "displayName": {
+                                    "type": "string"
+                                  },
+                                  "redacted": {
+                                    "type": "boolean",
+                                    "const": true
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "handle",
+                                  "displayName"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "decidedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "decisionNote": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "number",
+                          "author",
+                          "createdAt",
+                          "changeNote",
+                          "hidden",
+                          "ideaId",
+                          "status",
+                          "baseRevisionId",
+                          "decidedBy",
+                          "decidedAt",
+                          "decisionNote"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -3686,6 +4806,26 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
           }
         ],
         "responses": {
@@ -3694,10 +4834,118 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/StageTransition"
-                  }
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "from": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "imagined",
+                                  "developed",
+                                  "examined",
+                                  "tested",
+                                  "implemented",
+                                  "learned_from"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "to": {
+                            "type": "string",
+                            "enum": [
+                              "imagined",
+                              "developed",
+                              "examined",
+                              "tested",
+                              "implemented",
+                              "learned_from"
+                            ]
+                          },
+                          "redacted": {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          "rationale": {
+                            "type": "string"
+                          },
+                          "decidedBy": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "handle": {
+                                "type": "string"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              },
+                              "redacted": {
+                                "type": "boolean",
+                                "const": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "handle",
+                              "displayName"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "occurredAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "initiativeId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "from",
+                          "to",
+                          "rationale",
+                          "decidedBy",
+                          "occurredAt",
+                          "initiativeId"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -3878,6 +5126,36 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          {
+            "name": "claim",
+            "in": "query",
+            "required": false,
+            "description": "Return the link to this claim, for a direct narrative anchor.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -3886,10 +5164,266 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/IdeaClaim"
-                  }
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "language": {
+                            "type": "string",
+                            "description": "BCP 47 content language, or und when undetermined."
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "statement": {
+                            "type": "string"
+                          },
+                          "createdBy": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "handle": {
+                                "type": "string"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              },
+                              "redacted": {
+                                "type": "boolean",
+                                "const": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "handle",
+                              "displayName"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "hidden": {
+                            "type": "boolean"
+                          },
+                          "derived": {
+                            "type": "object",
+                            "properties": {
+                              "algorithm": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "unassessed",
+                                  "established",
+                                  "supported",
+                                  "hypothesis",
+                                  "unknown",
+                                  "doubtful",
+                                  "refuted",
+                                  "contested"
+                                ]
+                              },
+                              "support": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {
+                                        "type": "number",
+                                        "description": "Mean rescaled to 0–1 (for meters)."
+                                      },
+                                      "mean": {
+                                        "type": "number",
+                                        "description": "Mean on the dimension's native scale (e.g. 1–5)."
+                                      },
+                                      "dispersion": {
+                                        "type": "number",
+                                        "description": "Normalised spread: 0 = full agreement, 0.5 = maximal split."
+                                      },
+                                      "n": {
+                                        "type": "integer",
+                                        "description": "Number of current ratings. Below 3, show 'too early to tell'."
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "mean",
+                                      "dispersion",
+                                      "n"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "plausibility": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {
+                                        "type": "number",
+                                        "description": "Mean rescaled to 0–1 (for meters)."
+                                      },
+                                      "mean": {
+                                        "type": "number",
+                                        "description": "Mean on the dimension's native scale (e.g. 1–5)."
+                                      },
+                                      "dispersion": {
+                                        "type": "number",
+                                        "description": "Normalised spread: 0 = full agreement, 0.5 = maximal split."
+                                      },
+                                      "n": {
+                                        "type": "integer",
+                                        "description": "Number of current ratings. Below 3, show 'too early to tell'."
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "mean",
+                                      "dispersion",
+                                      "n"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "algorithm",
+                              "status",
+                              "support",
+                              "plausibility"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "evidenceCounts": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "enum": [
+                                "supports",
+                                "challenges",
+                                "mixed"
+                              ]
+                            },
+                            "additionalProperties": {
+                              "type": "integer"
+                            },
+                            "required": [
+                              "supports",
+                              "challenges",
+                              "mixed"
+                            ]
+                          },
+                          "ideaCount": {
+                            "type": "integer",
+                            "description": "Ideas this claim currently underpins."
+                          },
+                          "linkId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "premise",
+                              "mechanism",
+                              "prerequisite",
+                              "consequence",
+                              "risk"
+                            ]
+                          },
+                          "depth": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "position": {
+                            "type": "integer"
+                          },
+                          "addedBy": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "handle": {
+                                "type": "string"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              },
+                              "redacted": {
+                                "type": "boolean",
+                                "const": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "handle",
+                              "displayName"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "addedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "language",
+                          "id",
+                          "statement",
+                          "createdBy",
+                          "createdAt",
+                          "hidden",
+                          "derived",
+                          "evidenceCounts",
+                          "ideaCount",
+                          "linkId",
+                          "role",
+                          "depth",
+                          "position",
+                          "addedBy",
+                          "addedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -4068,6 +5602,26 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
           }
         ],
         "responses": {
@@ -4076,10 +5630,185 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Argument"
-                  }
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "language": {
+                            "type": "string",
+                            "description": "BCP 47 content language, or und when undetermined."
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "target": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "idea",
+                                  "claim",
+                                  "argument"
+                                ]
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "stance": {
+                            "type": "string",
+                            "enum": [
+                              "supports",
+                              "opposes",
+                              "qualifies"
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "body": {
+                            "type": "string"
+                          },
+                          "author": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "handle": {
+                                "type": "string"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              },
+                              "redacted": {
+                                "type": "boolean",
+                                "const": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "handle",
+                              "displayName"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "withdrawnAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "hidden": {
+                            "type": "boolean"
+                          },
+                          "replyCount": {
+                            "type": "integer"
+                          },
+                          "derived": {
+                            "type": "object",
+                            "properties": {
+                              "algorithm": {
+                                "type": "string"
+                              },
+                              "strength": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {
+                                        "type": "number",
+                                        "description": "Mean rescaled to 0–1 (for meters)."
+                                      },
+                                      "mean": {
+                                        "type": "number",
+                                        "description": "Mean on the dimension's native scale (e.g. 1–5)."
+                                      },
+                                      "dispersion": {
+                                        "type": "number",
+                                        "description": "Normalised spread: 0 = full agreement, 0.5 = maximal split."
+                                      },
+                                      "n": {
+                                        "type": "integer",
+                                        "description": "Number of current ratings. Below 3, show 'too early to tell'."
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "mean",
+                                      "dispersion",
+                                      "n"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "usefulCount": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "algorithm",
+                              "strength",
+                              "usefulCount"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "language",
+                          "id",
+                          "target",
+                          "stance",
+                          "title",
+                          "body",
+                          "author",
+                          "createdAt",
+                          "withdrawnAt",
+                          "hidden",
+                          "replyCount",
+                          "derived"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -4130,76 +5859,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ClaimDetail"
-                }
-              }
-            }
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          },
-          "default": {
-            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/claims/{claim}/evidence": {
-      "post": {
-        "operationId": "attachEvidence",
-        "tags": [
-          "Knowledge"
-        ],
-        "summary": "Attach evidence to a claim",
-        "x-rate-limits": [
-          "net.requests",
-          "write.any",
-          "write.knowledge"
-        ],
-        "x-mutates": true,
-        "description": "**Notable errors:**\n- `conflict`: this source is already attached to the claim",
-        "security": [
-          {
-            "bearerAuth": []
-          },
-          {
-            "cookieAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "claim",
-            "in": "path",
-            "required": true,
-            "description": "Claim id.",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AttachEvidenceRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Evidence"
                 }
               }
             }
@@ -4475,7 +6134,7 @@
         "tags": [
           "Knowledge"
         ],
-        "summary": "An argument with its replies",
+        "summary": "An argument with a page of replies",
         "x-rate-limits": [
           "net.requests"
         ],
@@ -4489,6 +6148,26 @@
             "description": "Argument id.",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 500
             }
           }
         ],
@@ -4953,6 +6632,26 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
           }
         ],
         "responses": {
@@ -4961,10 +6660,97 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Involvement"
-                  }
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "person": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "handle": {
+                                "type": "string"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              },
+                              "redacted": {
+                                "type": "boolean",
+                                "const": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "handle",
+                              "displayName"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "capacity": {
+                            "type": "string",
+                            "enum": [
+                              "research",
+                              "engineering",
+                              "funding",
+                              "entrepreneurship",
+                              "policy",
+                              "organizing",
+                              "communication"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "offering",
+                              "active",
+                              "concluded"
+                            ]
+                          },
+                          "redacted": {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "since": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "person",
+                          "capacity",
+                          "status",
+                          "note",
+                          "since"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -5042,10 +6828,97 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Involvement"
-                  }
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "person": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "handle": {
+                                "type": "string"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              },
+                              "redacted": {
+                                "type": "boolean",
+                                "const": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "handle",
+                              "displayName"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "capacity": {
+                            "type": "string",
+                            "enum": [
+                              "research",
+                              "engineering",
+                              "funding",
+                              "entrepreneurship",
+                              "policy",
+                              "organizing",
+                              "communication"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "offering",
+                              "active",
+                              "concluded"
+                            ]
+                          },
+                          "redacted": {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "since": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "person",
+                          "capacity",
+                          "status",
+                          "note",
+                          "since"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -5111,10 +6984,97 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Involvement"
-                  }
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "person": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "handle": {
+                                "type": "string"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              },
+                              "redacted": {
+                                "type": "boolean",
+                                "const": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "handle",
+                              "displayName"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "capacity": {
+                            "type": "string",
+                            "enum": [
+                              "research",
+                              "engineering",
+                              "funding",
+                              "entrepreneurship",
+                              "policy",
+                              "organizing",
+                              "communication"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "offering",
+                              "active",
+                              "concluded"
+                            ]
+                          },
+                          "redacted": {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "since": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "person",
+                          "capacity",
+                          "status",
+                          "note",
+                          "since"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -5156,6 +7116,26 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
           }
         ],
         "responses": {
@@ -5164,10 +7144,268 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/IdeaRelation"
-                  }
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "requires",
+                              "applies",
+                              "extends",
+                              "derived_from",
+                              "alternative_to",
+                              "complements",
+                              "conflicts_with"
+                            ]
+                          },
+                          "from": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "slug": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "language": {
+                                "type": "string",
+                                "description": "BCP 47 content language, or und when undetermined."
+                              },
+                              "stage": {
+                                "type": "string",
+                                "enum": [
+                                  "imagined",
+                                  "developed",
+                                  "examined",
+                                  "tested",
+                                  "implemented",
+                                  "learned_from"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "slug",
+                              "title",
+                              "language",
+                              "stage"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "to": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "slug": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "language": {
+                                "type": "string",
+                                "description": "BCP 47 content language, or und when undetermined."
+                              },
+                              "stage": {
+                                "type": "string",
+                                "enum": [
+                                  "imagined",
+                                  "developed",
+                                  "examined",
+                                  "tested",
+                                  "implemented",
+                                  "learned_from"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "slug",
+                              "title",
+                              "language",
+                              "stage"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "redacted": {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          "rationale": {
+                            "type": "string"
+                          },
+                          "proposedBy": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "handle": {
+                                "type": "string"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              },
+                              "redacted": {
+                                "type": "boolean",
+                                "const": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "handle",
+                              "displayName"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "derived": {
+                            "type": "object",
+                            "properties": {
+                              "algorithm": {
+                                "type": "string"
+                              },
+                              "validity": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {
+                                        "type": "number",
+                                        "description": "Mean rescaled to 0–1 (for meters)."
+                                      },
+                                      "mean": {
+                                        "type": "number",
+                                        "description": "Mean on the dimension's native scale (e.g. 1–5)."
+                                      },
+                                      "dispersion": {
+                                        "type": "number",
+                                        "description": "Normalised spread: 0 = full agreement, 0.5 = maximal split."
+                                      },
+                                      "n": {
+                                        "type": "integer",
+                                        "description": "Number of current ratings. Below 3, show 'too early to tell'."
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "mean",
+                                      "dispersion",
+                                      "n"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "algorithm",
+                              "validity"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "phrase": {
+                            "type": "string",
+                            "description": "The relation read from the focal idea, e.g. \"is required by\"."
+                          },
+                          "direction": {
+                            "type": "string",
+                            "enum": [
+                              "outgoing",
+                              "incoming",
+                              "symmetric"
+                            ]
+                          },
+                          "other": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "slug": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "language": {
+                                "type": "string",
+                                "description": "BCP 47 content language, or und when undetermined."
+                              },
+                              "stage": {
+                                "type": "string",
+                                "enum": [
+                                  "imagined",
+                                  "developed",
+                                  "examined",
+                                  "tested",
+                                  "implemented",
+                                  "learned_from"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "slug",
+                              "title",
+                              "language",
+                              "stage"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "type",
+                          "from",
+                          "to",
+                          "rationale",
+                          "proposedBy",
+                          "createdAt",
+                          "derived",
+                          "phrase",
+                          "direction",
+                          "other"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -5406,6 +7644,26 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            }
           }
         ],
         "responses": {
@@ -5414,10 +7672,377 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Initiative"
-                  }
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "language": {
+                            "type": "string",
+                            "description": "BCP 47 content language, or und when undetermined."
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "idea": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "slug": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "language": {
+                                "type": "string",
+                                "description": "BCP 47 content language, or und when undetermined."
+                              },
+                              "stage": {
+                                "type": "string",
+                                "enum": [
+                                  "imagined",
+                                  "developed",
+                                  "examined",
+                                  "tested",
+                                  "implemented",
+                                  "learned_from"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "slug",
+                              "title",
+                              "language",
+                              "stage"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "research",
+                              "experiment",
+                              "prototype",
+                              "pilot",
+                              "deployment",
+                              "policy",
+                              "funding",
+                              "other"
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "redacted": {
+                            "type": "boolean",
+                            "const": true
+                          },
+                          "organization": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "planned",
+                              "active",
+                              "completed",
+                              "discontinued"
+                            ]
+                          },
+                          "startedOn": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "endedOn": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "createdBy": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "handle": {
+                                "type": "string"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              },
+                              "redacted": {
+                                "type": "boolean",
+                                "const": true
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "handle",
+                              "displayName"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "hidden": {
+                            "type": "boolean"
+                          },
+                          "outcomes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "hidden": {
+                                  "type": "boolean"
+                                },
+                                "language": {
+                                  "type": "string",
+                                  "description": "BCP 47 content language, or und when undetermined."
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "initiativeId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "result": {
+                                  "type": "string",
+                                  "enum": [
+                                    "succeeded",
+                                    "partially_succeeded",
+                                    "failed",
+                                    "inconclusive"
+                                  ]
+                                },
+                                "summary": {
+                                  "type": "string"
+                                },
+                                "lessons": {
+                                  "type": "string"
+                                },
+                                "source": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid"
+                                        },
+                                        "hidden": {
+                                          "type": "boolean"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "peer_reviewed_article",
+                                            "preprint",
+                                            "book",
+                                            "report",
+                                            "dataset",
+                                            "patent",
+                                            "standard",
+                                            "thesis",
+                                            "web_page",
+                                            "news",
+                                            "expert_statement",
+                                            "other"
+                                          ]
+                                        },
+                                        "title": {
+                                          "type": "string"
+                                        },
+                                        "authors": {
+                                          "type": "string"
+                                        },
+                                        "venue": {
+                                          "type": "string"
+                                        },
+                                        "year": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "doi": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "url": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "registeredBy": {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "type": "string",
+                                              "format": "uuid"
+                                            },
+                                            "handle": {
+                                              "type": "string"
+                                            },
+                                            "displayName": {
+                                              "type": "string"
+                                            },
+                                            "redacted": {
+                                              "type": "boolean",
+                                              "const": true
+                                            }
+                                          },
+                                          "required": [
+                                            "id",
+                                            "handle",
+                                            "displayName"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "createdAt": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "hidden",
+                                        "kind",
+                                        "title",
+                                        "authors",
+                                        "venue",
+                                        "year",
+                                        "doi",
+                                        "url",
+                                        "registeredBy",
+                                        "createdAt"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "recordedBy": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "handle": {
+                                      "type": "string"
+                                    },
+                                    "displayName": {
+                                      "type": "string"
+                                    },
+                                    "redacted": {
+                                      "type": "boolean",
+                                      "const": true
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "handle",
+                                    "displayName"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "recordedAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                }
+                              },
+                              "required": [
+                                "hidden",
+                                "language",
+                                "id",
+                                "initiativeId",
+                                "result",
+                                "summary",
+                                "lessons",
+                                "source",
+                                "recordedBy",
+                                "recordedAt"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "language",
+                          "id",
+                          "idea",
+                          "kind",
+                          "title",
+                          "description",
+                          "organization",
+                          "url",
+                          "status",
+                          "startedOn",
+                          "endedOn",
+                          "createdBy",
+                          "createdAt",
+                          "hidden",
+                          "outcomes"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -7888,10 +10513,26 @@
             "additionalProperties": false
           },
           "replies": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Argument"
-            }
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Argument"
+                }
+              },
+              "nextCursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "nextCursor"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -8535,16 +11176,48 @@
             }
           },
           "evidence": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Evidence"
-            }
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Evidence"
+                }
+              },
+              "nextCursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "nextCursor"
+            ],
+            "additionalProperties": false
           },
           "arguments": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Argument"
-            }
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Argument"
+                }
+              },
+              "nextCursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "nextCursor"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -9539,6 +12212,9 @@
             "type": "string",
             "format": "uuid"
           },
+          "truncated": {
+            "type": "boolean"
+          },
           "nodes": {
             "type": "array",
             "items": {
@@ -9633,6 +12309,7 @@
         },
         "required": [
           "focusId",
+          "truncated",
           "nodes",
           "edges"
         ],
@@ -10031,17 +12708,6 @@
           },
           "pendingRevisionProposals": {
             "type": "integer"
-          },
-          "viewer": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ViewerState"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Null for anonymous viewers."
           }
         },
         "required": [
@@ -10063,8 +12729,7 @@
           "stewards",
           "hidden",
           "stageRequirements",
-          "pendingRevisionProposals",
-          "viewer"
+          "pendingRevisionProposals"
         ],
         "additionalProperties": false
       },
@@ -12239,46 +14904,62 @@
             }
           },
           "involvements": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "idea": {
-                  "$ref": "#/components/schemas/IdeaRef"
-                },
-                "capacity": {
-                  "type": "string",
-                  "enum": [
-                    "research",
-                    "engineering",
-                    "funding",
-                    "entrepreneurship",
-                    "policy",
-                    "organizing",
-                    "communication"
-                  ]
-                },
-                "status": {
-                  "type": "string",
-                  "enum": [
-                    "offering",
-                    "active",
-                    "concluded"
-                  ]
-                },
-                "since": {
-                  "type": "string",
-                  "format": "date-time"
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "idea": {
+                      "$ref": "#/components/schemas/IdeaRef"
+                    },
+                    "capacity": {
+                      "type": "string",
+                      "enum": [
+                        "research",
+                        "engineering",
+                        "funding",
+                        "entrepreneurship",
+                        "policy",
+                        "organizing",
+                        "communication"
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "offering",
+                        "active",
+                        "concluded"
+                      ]
+                    },
+                    "since": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "idea",
+                    "capacity",
+                    "status",
+                    "since"
+                  ],
+                  "additionalProperties": false
                 }
               },
-              "required": [
-                "idea",
-                "capacity",
-                "status",
-                "since"
-              ],
-              "additionalProperties": false
-            }
+              "nextCursor": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "items",
+              "nextCursor"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [

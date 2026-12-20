@@ -26,6 +26,49 @@ const addClaim = (token: string, ideaId: string, body: Record<string, unknown>) 
   h.call<IdeaClaimDto>("POST", `/ideas/${ideaId}/claims`, { token, body });
 
 describe("claims", () => {
+  it("continues after an unlinked anchor and omits claims hidden between pages", async () => {
+    const idea = await h.idea(alice.token);
+    const claims = [];
+    for (const n of [1, 2, 3, 4]) {
+      const res = await addClaim(alice.token, idea.id, {
+        statement: "A reference observation number " + n,
+        role: "mechanism",
+      });
+      expect(res.status).toBe(201);
+      claims.push(res.body);
+    }
+    const path = `/ideas/${idea.id}/claims?limit=1`;
+    const first = (await h.call<Page<IdeaClaimDto>>("GET", path)).body;
+    expect(first.items[0]?.id).toBe(claims[0]!.id);
+    expect((await h.call("GET", path + "&claim=" + claims[3]!.id)).body).toMatchObject({
+      items: [{ id: claims[3]!.id }],
+      nextCursor: null,
+    });
+    expect(
+      (await h.call("POST", `/ideas/${idea.id}/claims/${claims[0]!.linkId}/unlink`, { token: alice.token }))
+        .status,
+    ).toBe(200);
+    const mod = await h.user("claim-pager-mod", "moderator");
+    expect(
+      (
+        await h.call("POST", "/moderation", {
+          token: mod.token,
+          body: {
+            target: { kind: "claim", id: claims[1]!.id },
+            action: "hide",
+            reason: "Claim pagination test",
+          },
+        })
+      ).status,
+    ).toBe(200);
+    const second = (await h.call<Page<IdeaClaimDto>>("GET", path + "&cursor=" + first.nextCursor)).body;
+    expect(second.items[0]?.id).toBe(claims[2]!.id);
+    expect((await h.call("GET", path + "&cursor=" + second.nextCursor)).body).toMatchObject({
+      items: [{ id: claims[3]!.id }],
+      nextCursor: null,
+    });
+  });
+
   it("links a new claim with a role; the author's assessment is just an evaluation", async () => {
     const idea = await h.idea(alice.token);
     const res = await addClaim(alice.token, idea.id, {
@@ -54,8 +97,8 @@ describe("claims", () => {
       token: bob.token,
       body: { target: { kind: "claim", id: res.body.id }, ratings: [{ dimension: "support", value: 1 }] },
     });
-    const claims = await h.call<IdeaClaimDto[]>("GET", `/ideas/${idea.id}/claims`);
-    expect(claims.body[0]!.derived.status).toBe("contested");
+    const claims = await h.call<Page<IdeaClaimDto>>("GET", `/ideas/${idea.id}/claims`);
+    expect(claims.body.items[0]!.derived.status).toBe("contested");
   });
 
   it("shares one claim across ideas so evidence informs all of them", async () => {
@@ -101,7 +144,7 @@ describe("claims", () => {
       "Nanoscale water purifiers",
       "Self-powered medical microbots",
     ]);
-    expect(detail.body.evidence).toHaveLength(1);
+    expect(detail.body.evidence.items).toHaveLength(1);
   });
 
   it("deduplicates sources by DOI and refuses double attachment", async () => {
@@ -175,7 +218,11 @@ describe("claims", () => {
     });
     expect(withdrawn.body.withdrawnAt).toBeTruthy();
     const claimView = await h.call<ClaimDetailDto>("GET", `/claims/${claim.body.id}`);
-    expect(claimView.body.evidence[0]!.withdrawnReason).toBe("Misread the study"); // still on record
+    expect((await h.call("GET", `/claims/${claim.body.id}/evidence`)).body).toEqual(claimView.body.evidence);
+    expect((await h.call("GET", `/claims/${claim.body.id}/arguments`)).body).toEqual(
+      claimView.body.arguments,
+    );
+    expect(claimView.body.evidence.items[0]!.withdrawnReason).toBe("Misread the study"); // still on record
     expect(claimView.body.evidenceCounts.challenges).toBe(0); // but no longer counted
   });
 
@@ -221,7 +268,7 @@ describe("claims", () => {
       withdrawnReason: "",
     });
     const review = await h.call<ClaimDetailDto>("GET", `/claims/${claim.body.id}`, { token: mod.token });
-    expect(review.body.evidence[0]).toMatchObject({ ...text, withdrawnReason });
+    expect(review.body.evidence.items[0]).toMatchObject({ ...text, withdrawnReason });
   });
 
   it("validates depth and unlinks (records removal) by curators only", async () => {
@@ -249,7 +296,7 @@ describe("claims", () => {
       (await h.call("POST", `/ideas/${idea.id}/claims/${c.body.linkId}/unlink`, { token: alice.token }))
         .status,
     ).toBe(200);
-    expect((await h.call<IdeaClaimDto[]>("GET", `/ideas/${idea.id}/claims`)).body).toHaveLength(0);
+    expect((await h.call<Page<IdeaClaimDto>>("GET", `/ideas/${idea.id}/claims`)).body.items).toHaveLength(0);
   });
 });
 
@@ -277,12 +324,12 @@ describe("arguments", () => {
     });
     expect(rebuttal.body.target).toEqual({ kind: "argument", id: counter.body.id });
 
-    const view = await h.call<ArgumentDto & { replies: ArgumentDto[] }>(
+    const view = await h.call<ArgumentDto & { replies: Page<ArgumentDto> }>(
       "GET",
       `/arguments/${counter.body.id}`,
     );
     expect(view.body.replyCount).toBe(1);
-    expect(view.body.replies[0]!.id).toBe(rebuttal.body.id);
+    expect(view.body.replies.items[0]!.id).toBe(rebuttal.body.id);
 
     const detail = await h.call<IdeaDetail>("GET", `/ideas/${idea.id}`);
     expect(detail.body.signals.counts.arguments).toBe(1);
@@ -307,8 +354,8 @@ describe("arguments", () => {
       },
     });
     expect(self.status).toBe(422);
-    const listed = await h.call<ArgumentDto[]>("GET", `/ideas/${idea.id}/arguments`);
-    expect(listed.body[0]!.derived).toMatchObject({ strength: { n: 1, mean: 4 }, usefulCount: 1 });
+    const listed = await h.call<Page<ArgumentDto>>("GET", `/ideas/${idea.id}/arguments`);
+    expect(listed.body.items[0]!.derived).toMatchObject({ strength: { n: 1, mean: 4 }, usefulCount: 1 });
   });
 });
 

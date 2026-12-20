@@ -102,11 +102,13 @@ The existing history guards protect these columns. Migration 0009 gives existing
 - **activity_notes** — append-only text keyed by activity ID. It preserves new standalone moderation reasons and initiative status notes and supports independent field redaction.
 - **search_documents** — one row per idea, claim, argument, source or person. The primary key is `(subject_kind, subject_id)`. `modules/search` writes the weighted language vector, folded vector, language, visibility, subject creation time and analyser version. `indexed_at` records the last change. Two GIN indexes serve text lookups. A partial index supports kind and language filters on visible rows.
 - **idea_metrics** — key/value: (`idea_id`, `metric`) PK, `value`, `sample_size`, `dispersion`, `algorithm`,
-  `computed_at`, `details jsonb`. Index on (metric, value) for lens sorting. Refreshes preserve the timestamp
+  `computed_at`, `details jsonb`. Index on `(metric, value DESC, idea_id DESC)` for lens sorting. Refreshes preserve the timestamp
   of each unchanged key and remove keys the algorithm no longer produces.
 
+- **lens_statistics** stores the global median attention. **ranking_generations** records the lens and lifetime of each published order. **ranking_entries** stores its immutable sort values and idea IDs. The metrics module rebuilds all three from current data.
+
 Metric keys written by `baseline-v0`: `rating.<dimension>` (normalised mean, dispersion = normalised SD, n;
-details: raw mean/sd/weightSum), `attention`, `perspective.<stance>` (share; details: count), `completeness`,
+details: raw mean/sd/weightSum), `attention`, `attention.30d`, `perspective.<stance>` (share; details: count), `completeness`,
 `contestation`, `count.{claims,evidence,evidenceSupporting,evidenceChallenging,arguments,comments,initiatives,contributors,evaluators}`.
 
 ## History guarantees (migration `0001_history_guards.sql`)

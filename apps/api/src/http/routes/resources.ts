@@ -38,6 +38,12 @@ import { jsonBody, queryOf, uuidParam } from "../input";
 export const resourceRoutes = new Hono<AppEnv>()
   // ---- claims, evidence, sources
   .get("/claims/:claim", async (c) => c.json(await knowledge.getClaim(c.get("ctx"), uuidParam(c, "claim"))))
+  .get("/claims/:claim/evidence", async (c) =>
+    c.json(await knowledge.listClaimEvidence(c.get("ctx"), uuidParam(c, "claim"), queryOf(c, PageQuery))),
+  )
+  .get("/claims/:claim/arguments", async (c) =>
+    c.json(await knowledge.listClaimArguments(c.get("ctx"), uuidParam(c, "claim"), queryOf(c, PageQuery))),
+  )
   .post("/claims/:claim/evidence", async (c) =>
     c.json(
       await knowledge.attachEvidence(
@@ -70,7 +76,7 @@ export const resourceRoutes = new Hono<AppEnv>()
     c.json(await knowledge.createArgument(c.get("ctx"), await jsonBody(c, CreateArgumentRequest)), 201),
   )
   .get("/arguments/:argument", async (c) =>
-    c.json(await knowledge.getArgument(c.get("ctx"), uuidParam(c, "argument"))),
+    c.json(await knowledge.getArgument(c.get("ctx"), uuidParam(c, "argument"), queryOf(c, PageQuery))),
   )
   .post("/arguments/:argument/withdraw", async (c) =>
     c.json(await knowledge.withdrawArgument(c.get("ctx"), uuidParam(c, "argument"))),

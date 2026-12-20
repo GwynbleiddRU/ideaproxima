@@ -6,6 +6,7 @@ import {
   DeclareInvolvementRequest,
   CreateInitiativeRequest,
   GraphQuery,
+  IdeaClaimsQuery,
   ListIdeasQuery,
   PageQuery,
   PostCommentRequest,
@@ -43,10 +44,15 @@ export const ideaRoutes = new Hono<AppEnv>()
   )
   .get("/ideas/:idea", async (c) => c.json(await queries.getIdeaDetail(c.get("ctx"), c.req.param("idea"))))
 
+  .get("/ideas/:idea/viewer", async (c) => {
+    c.header("Cache-Control", "private, no-store");
+    return c.json(await queries.getIdeaViewer(c.get("ctx"), c.req.param("idea")));
+  })
+
   // ---- narrative history
   .get("/ideas/:idea/revisions", async (c) => {
-    const { status } = queryOf(c, RevisionsQuery);
-    return c.json(await queries.listRevisions(c.get("ctx"), c.req.param("idea"), status));
+    const page = queryOf(c, RevisionsQuery);
+    return c.json(await queries.listRevisions(c.get("ctx"), c.req.param("idea"), page));
   })
   .post("/ideas/:idea/revisions", async (c) =>
     c.json(
@@ -79,7 +85,7 @@ export const ideaRoutes = new Hono<AppEnv>()
 
   // ---- lifecycle
   .get("/ideas/:idea/stages", async (c) =>
-    c.json(await queries.listStageHistory(c.get("ctx"), c.req.param("idea"))),
+    c.json(await queries.listStageHistory(c.get("ctx"), c.req.param("idea"), queryOf(c, PageQuery))),
   )
   .post("/ideas/:idea/stages", async (c) =>
     c.json(
@@ -98,7 +104,7 @@ export const ideaRoutes = new Hono<AppEnv>()
 
   // ---- knowledge structure
   .get("/ideas/:idea/claims", async (c) =>
-    c.json(await knowledge.listIdeaClaims(c.get("ctx"), c.req.param("idea"))),
+    c.json(await knowledge.listIdeaClaims(c.get("ctx"), c.req.param("idea"), queryOf(c, IdeaClaimsQuery))),
   )
   .post("/ideas/:idea/claims", async (c) =>
     c.json(
@@ -111,12 +117,12 @@ export const ideaRoutes = new Hono<AppEnv>()
     return c.json({ ok: true });
   })
   .get("/ideas/:idea/arguments", async (c) =>
-    c.json(await knowledge.listIdeaArguments(c.get("ctx"), c.req.param("idea"))),
+    c.json(await knowledge.listIdeaArguments(c.get("ctx"), c.req.param("idea"), queryOf(c, PageQuery))),
   )
 
   // ---- graph
   .get("/ideas/:idea/relations", async (c) =>
-    c.json(await graph.listIdeaRelations(c.get("ctx"), c.req.param("idea"))),
+    c.json(await graph.listIdeaRelations(c.get("ctx"), c.req.param("idea"), queryOf(c, PageQuery))),
   )
   .get("/ideas/:idea/graph", async (c) =>
     c.json(await graph.traverseGraph(c.get("ctx"), c.req.param("idea"), queryOf(c, GraphQuery))),
@@ -124,7 +130,7 @@ export const ideaRoutes = new Hono<AppEnv>()
 
   // ---- action in the world
   .get("/ideas/:idea/initiatives", async (c) =>
-    c.json(await practice.listIdeaInitiatives(c.get("ctx"), c.req.param("idea"))),
+    c.json(await practice.listIdeaInitiatives(c.get("ctx"), c.req.param("idea"), queryOf(c, PageQuery))),
   )
   .post("/ideas/:idea/initiatives", async (c) =>
     c.json(
@@ -139,7 +145,7 @@ export const ideaRoutes = new Hono<AppEnv>()
 
   // ---- people and signals
   .get("/ideas/:idea/involvements", async (c) =>
-    c.json(await signals.listInvolvements(c.get("ctx"), c.req.param("idea"))),
+    c.json(await signals.listInvolvements(c.get("ctx"), c.req.param("idea"), queryOf(c, PageQuery))),
   )
   .put("/ideas/:idea/involvements/:capacity", async (c) =>
     c.json(

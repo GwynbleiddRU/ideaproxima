@@ -95,7 +95,7 @@ What is missing is everything around it. The [audit](api-audit.md) records 58 fi
 | Accounts         | Both registration modes, verified e-mail changes, password recovery and linked-provider sign-in are available. Staff actions require a recent second factor. Members can export their account or schedule deletion with a 14-day grace period. |
 | Moderation       | Private reports, appeals, named reviewer decisions and reversible actions. Worker screening can record assessments or flag cases under a language cap.                                                                                         |
 | Languages        | Localised API and interface, recorded content languages and Unicode idea URLs. Extension-free multilingual search covers five subject kinds.                                                                                                   |
-| Scale            | Metrics refresh synchronously by default, with coalesced async refresh available. Lists and offset pagination await plan 09.                                                                                                                   |
+| Scale            | Metrics refresh synchronously by default, with coalesced async refresh available. Ranked reads use immutable generations, resource lists are bounded, and shared HTTP caching is next.                                                         |
 | Operations       | Logs, private metrics, probes, drain, DB deadlines and a worker running maintenance schedules. Releases and restore drills are pending.                                                                                                        |
 | Public web       | Every page is the same shell with status 200; no link previews; no policy pages; browser errors unseen; Chrome-only tests                                                                                                                      |
 
@@ -198,7 +198,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 26   | 04   | C     | Federated sign-in and linking (decision 13)                                                                | Mock-ups approved     | Done 2026-12-13 |
 | 27   | 04   | D     | Staff second factor, export, deletion with grace period                                                    | Mock-ups approved     | Done 2026-12-14 |
 | 28   | 09   | A     | Load dataset, k6 scenarios, baseline report                                                                | —                     | Done 2026-12-19 |
-| 29   | 09   | B     | Keyset lenses, bounded lists, the viewer split, materialised lens inputs                                   | —                     | Not started     |
+| 29   | 09   | B     | Keyset lenses, bounded lists, the viewer split, materialised lens inputs                                   | —                     | Done 2026-12-20 |
 | 30   | 09   | C     | Cache rules, ETag, compression, session cache                                                              | —                     | Not started     |
 | 31   | 13   | A     | Crawlable pages: real status codes, metadata, link previews, sitemap, robots                               | Decision 19; mock-up  | Not started     |
 | 32   | 13   | B     | Policy, help and contact pages; browser telemetry; Firefox and WebKit tests                                | Decision 16; mock-ups | Not started     |

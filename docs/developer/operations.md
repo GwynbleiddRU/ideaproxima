@@ -456,14 +456,18 @@ k6 reports HTTP duration per request, including failures, and exits nonzero on a
 
 Both Compose databases preload `pg_stat_statements`. On an existing development volume, recreate the PostgreSQL container with the updated Compose settings, then run `CREATE EXTENSION IF NOT EXISTS pg_stat_statements` in the database to inspect. Reset statistics only on a dedicated benchmark instance. [Growth baseline and capacity](../agents/production/09-read-scalability.md#capacity-model)
 
+After applying migration 0029 to an existing populated database, run `npm run metrics:rebuild` before directing discovery traffic to it. The operator rebuild fills the rolling window, recomputes the median and publishes fresh lens generations. With a worker running, `metrics.decay_attention` batches the 30-day window daily and `metrics.lens_statistics` refreshes the median and purges expired generations every minute. First-page requests share generations published in the last minute. A cold lens builds once under a per-lens lock. Continuations may use that generation for ten minutes. With jobs off, publication also reclaims expired generations of that lens.
+
+For the phase B measurements, `load/read-plans.mjs` uses each checkout's services, captures their bound SQL with Drizzle and runs `EXPLAIN (ANALYZE, BUFFERS)` on distinct reads. It rolls back the diagnostic graph and rebuttal chain. Run it with `node --import tsx load/read-plans.mjs` and a dedicated Step 29 copy in `DATABASE_URL`. Run `load/step-29-plans.sql` after the browse workload for the page at position 10,000 and the maintenance plans. Keep the four k6 workloads separate and reset statement statistics before the first workload.
+
 ### Scaling the deployment
 
 Multiple API instances can share endpoint budgets with `RATE_LIMIT_STORE=postgres` behind a load balancer. Known future steps, in the order they are likely to be needed:
 
 1. Evaluate the existing `METRICS_REFRESH_MODE=async` with a dedicated worker when signal writes exceed the
    latency or contention thresholds in the scaling notes. Measure write-to-visible lag alongside throughput.
-2. Keyset pagination for heavily used lenses.
-3. Read replicas for public read traffic.
+2. Shared caching for explicitly public, anonymous reads in plan 09 phase C.
+3. Read replicas for public read traffic when the documented threshold is reached.
 4. Semantic search (pgvector) in the same database.
 
 Details: [`docs/agents/architecture.md`](../agents/architecture.md#scaling-notes-apply-when-needed-not-before).

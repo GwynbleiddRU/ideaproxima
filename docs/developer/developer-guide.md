@@ -259,10 +259,9 @@ is [`api/openapi.json`](api/openapi.json) and is also served live at `GET /v1/op
   | 500    | `internal_error`     | Unexpected failure, correlated with the request ID in the logs.                           |
   | 503    | `unavailable`        | Hash queue full, database timeout or retry exhausted. Retry after `Retry-After` (1 s).    |
 
-- **Pagination.** Lists return `{ items, nextCursor }`. Pass `cursor` back unchanged; `limit` is 1–100 (default
-  20). Cursors are opaque: metric-sorted lists use offsets internally, chronological streams use keysets, and
-  this can change per endpoint without breaking clients. Offsets above 10,000 return 400
-  `validation_failed`. Narrow the list with a filter and start a new page sequence.
+- **Pagination.** Lists return `{ items, nextCursor }`. Send the opaque cursor back with the original filters and identity. The default limit is 20 and the maximum is 100. Metric and stage-based discovery lenses hold the ordering fixed for a traversal. Each page checks current visibility. A generation is available for ten minutes from publication. On HTTP 400 for an invalid cursor, remove the cursor and restart. Search retains its 10,000 offset ceiling.
+- **Related lists.** Claim detail embeds first pages of evidence and arguments. Continue them at `/v1/claims/:claim/evidence` and `/v1/claims/:claim/arguments`. Profile involvements continue at `/v1/people/:handle/involvements`. Pass a reply cursor to `/v1/arguments/:argument`. Topics remain a plain list. A graph with `truncated: true` contains the nearest 500 visible nodes.
+- **Idea viewer.** Read public detail and, when signed in, `GET /v1/ideas/:idea/viewer` in parallel. Keep the viewer query keyed to the signed-in person. The response carries `Cache-Control: private, no-store`.
 - **Idempotency.** `PUT`/`DELETE` of stances and involvements are idempotent, even under concurrent double
   submission. Repeating an identical evaluation is a no-op (`changed: []`). Registering a source whose DOI/URL
   already exists returns it (200 rather than 201).

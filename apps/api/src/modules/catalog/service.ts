@@ -1,3 +1,6 @@
+import { readCache } from "../shared/read-cache";
+import { ideaRefs } from "../shared/refs";
+import { visibleIdea } from "../moderation/holds";
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { IdeaRef, TopicDto, TopicTranslationDto, TopicTranslationRequest } from "@ideaproxima/contracts";
 import { localizeVocabulary, type Locale } from "@ideaproxima/i18n";
@@ -7,7 +10,7 @@ import { topics, topicTranslations } from "../../db/schema";
 import { lockKey } from "../shared/locks";
 import { requireLocale } from "../shared/locales";
 import { recordActivity } from "../shared/activity";
-import { inTransaction, isModerator, type Ctx } from "../shared/context";
+import { afterCommit, inTransaction, isModerator, type Ctx } from "../shared/context";
 
 type TopicRow = typeof topics.$inferSelect;
 
@@ -30,8 +33,26 @@ const topicDto = (t: TopicRow, ideaCount = 0, latestIdeas: IdeaRef[] = []): Topi
  * bare `"id"`, which inside a correlated subquery silently binds to the inner table — that is how topic counts
  * once read 0 everywhere.
  */
-export async function listTopics(ctx: Ctx, locale: Locale): Promise<TopicDto[]> {
-  const visible = isModerator(ctx) ? sql`true` : sql`i.hidden_at is null`;
+const topicCache = readCache<TopicDto[]>(32);
+export function invalidateTopics(ctx: Ctx) {
+  afterCommit(ctx, topicCache.clear);
+}
+
+export async function listTopics(ctx: Ctx, locale: Locale) {
+  // Holds depend on the author and can expire between reads.
+  if (ctx.moderation?.mode === "enforce") return loadTopics(ctx, locale);
+  const items = await topicCache.get(ctx.db, locale + ":" + isModerator(ctx), () => loadTopics(ctx, locale));
+  const refs = await ideaRefs(
+    ctx,
+    items.flatMap((t) => t.latestIdeas.map((i) => i.id)),
+  );
+  return items.map((t) => ({ ...t, latestIdeas: t.latestIdeas.flatMap((i) => refs.get(i.id) ?? []) }));
+}
+
+async function loadTopics(ctx: Ctx, locale: Locale): Promise<TopicDto[]> {
+  const visible = isModerator(ctx)
+    ? sql`true`
+    : sql`i.hidden_at is null and ${visibleIdea(ctx, sql`i.current_revision_id`)}`;
   const [rows, counts, latest] = await Promise.all([
     ctx.db
       .select({ topic: topics, name: topicTranslations.name, description: topicTranslations.description })
@@ -112,6 +133,7 @@ export async function createTopic(
       action: "topic.created",
       subject: { kind: "topic", id: row!.id },
     });
+    invalidateTopics(tx);
     return topicDto(row!);
   });
 }
@@ -138,6 +160,7 @@ export async function putTopicTranslation(
       })
       .returning({ topicId: topicTranslations.topicId });
     if (changed.length) {
+      invalidateTopics(tx);
       await recordActivity(tx, {
         action: "topic.translation_updated",
         subject: { kind: "topic", id: topic.id },

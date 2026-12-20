@@ -19,6 +19,8 @@ export const schedules: readonly Schedule[] = [
   { name: "account_tokens.purge", kind: "account_tokens.purge", every: 24 * hour },
   { name: "jobs.purge", kind: "jobs.purge", every: hour },
   { name: "search.reconcile", kind: "search.reconcile", every: 24 * hour },
+  { name: "metrics.lens_statistics", kind: "metrics.lens_statistics", every: 60_000 },
+  { name: "metrics.decay_attention", kind: "metrics.decay_attention", every: 24 * hour },
   { name: "metrics.reconcile", kind: "metrics.reconcile", every: 24 * hour },
 ];
 

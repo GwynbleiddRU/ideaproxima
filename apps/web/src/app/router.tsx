@@ -102,8 +102,15 @@ const topicRoute = createRoute({
 const ideaRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "ideas/$idea",
-  loader: ({ context, params }) =>
-    orNotFound(context.queryClient.ensureQueryData(ideaQueries.detail(params.idea))),
+  loader: ({ context, params }) => {
+    void context.queryClient
+      .ensureQueryData(meQuery)
+      .then(
+        (session) =>
+          session && context.queryClient.prefetchQuery(ideaQueries.viewer(params.idea, session.person.id)),
+      );
+    return orNotFound(context.queryClient.ensureQueryData(ideaQueries.detail(params.idea)));
+  },
   component: lazyRouteComponent(() => import("@/pages/idea/IdeaLayout"), "IdeaLayout"),
 });
 
@@ -111,7 +118,7 @@ const ideaOverviewRoute = createRoute({
   getParentRoute: () => ideaRoute,
   path: "/",
   loader: ({ context, params }) => {
-    void context.queryClient.prefetchQuery(knowledgeQueries.ideaClaims(params.idea));
+    void context.queryClient.prefetchInfiniteQuery(knowledgeQueries.ideaClaims(params.idea));
   },
   component: lazyRouteComponent(() => import("@/pages/idea/OverviewTab"), "OverviewTab"),
 });
@@ -120,7 +127,7 @@ const ideaEvidenceRoute = createRoute({
   getParentRoute: () => ideaRoute,
   path: "evidence",
   loader: ({ context, params }) => {
-    void context.queryClient.prefetchQuery(knowledgeQueries.ideaClaims(params.idea));
+    void context.queryClient.prefetchInfiniteQuery(knowledgeQueries.ideaClaims(params.idea));
   },
   component: lazyRouteComponent(() => import("@/pages/idea/EvidenceTab"), "EvidenceTab"),
 });
@@ -129,7 +136,7 @@ const ideaDiscussionRoute = createRoute({
   getParentRoute: () => ideaRoute,
   path: "discussion",
   loader: ({ context, params }) => {
-    void context.queryClient.prefetchQuery(knowledgeQueries.ideaArguments(params.idea));
+    void context.queryClient.prefetchInfiniteQuery(knowledgeQueries.ideaArguments(params.idea));
   },
   component: lazyRouteComponent(() => import("@/pages/idea/DiscussionTab"), "DiscussionTab"),
 });
@@ -139,7 +146,7 @@ const ideaConnectionsRoute = createRoute({
   path: "connections",
   validateSearch: parseGraphSearch,
   loader: ({ context, params }) => {
-    void context.queryClient.prefetchQuery(graphQueries.relations(params.idea));
+    void context.queryClient.prefetchInfiniteQuery(graphQueries.relations(params.idea));
   },
   component: lazyRouteComponent(() => import("@/pages/idea/ConnectionsTab"), "ConnectionsTab"),
 });
@@ -148,8 +155,8 @@ const ideaPracticeRoute = createRoute({
   getParentRoute: () => ideaRoute,
   path: "practice",
   loader: ({ context, params }) => {
-    void context.queryClient.prefetchQuery(practiceQueries.initiatives(params.idea));
-    void context.queryClient.prefetchQuery(signalQueries.involvements(params.idea));
+    void context.queryClient.prefetchInfiniteQuery(practiceQueries.initiatives(params.idea));
+    void context.queryClient.prefetchInfiniteQuery(signalQueries.involvements(params.idea));
   },
   component: lazyRouteComponent(() => import("@/pages/idea/PracticeTab"), "PracticeTab"),
 });
@@ -158,8 +165,8 @@ const ideaHistoryRoute = createRoute({
   getParentRoute: () => ideaRoute,
   path: "history",
   loader: ({ context, params }) => {
-    void context.queryClient.prefetchQuery(ideaQueries.revisions(params.idea));
-    void context.queryClient.prefetchQuery(ideaQueries.stages(params.idea));
+    void context.queryClient.prefetchInfiniteQuery(ideaQueries.revisions(params.idea));
+    void context.queryClient.prefetchInfiniteQuery(ideaQueries.stages(params.idea));
   },
   component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/idea/HistoryTab")), "HistoryTab"),
 });
@@ -168,8 +175,15 @@ const ideaEditRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "ideas/$idea/edit",
   beforeLoad: requireSession,
-  loader: ({ context, params }) =>
-    orNotFound(context.queryClient.ensureQueryData(ideaQueries.detail(params.idea))),
+  loader: ({ context, params }) => {
+    void context.queryClient
+      .ensureQueryData(meQuery)
+      .then(
+        (session) =>
+          session && context.queryClient.prefetchQuery(ideaQueries.viewer(params.idea, session.person.id)),
+      );
+    return orNotFound(context.queryClient.ensureQueryData(ideaQueries.detail(params.idea)));
+  },
   component: lazyRouteComponent(
     () => withExtendedEnglish(import("@/pages/editor/EditIdeaPage")),
     "EditIdeaPage",

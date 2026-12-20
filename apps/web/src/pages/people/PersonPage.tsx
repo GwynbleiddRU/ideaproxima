@@ -1,3 +1,4 @@
+import { MoreItems } from "@/components/MoreItems";
 import { ReportButton } from "@/components/ReportButton";
 import { AccountActions } from "@/pages/moderation/AccountActions";
 import { contentAttrs } from "@/lib/content-language";
@@ -58,17 +59,18 @@ export function PersonPage() {
   const t = useMessage();
   const { handle } = route.useParams();
   const profile = useSuspenseQuery(peopleQueries.profile(handle)).data;
+  const helping = useInfiniteQuery(peopleQueries.involvements(handle, profile.involvements));
   const { person } = profile;
   const session = useSession();
   const isMe = session.me?.id === person.id;
   const topicNames = useTopicNames();
   const counts = CONTRIBUTIONS.filter(({ key }) => profile.contributions[key] > 0);
   const [tab, setTab] = useState<Tab>(
-    profile.ideas.length || !profile.involvements.length ? "ideas" : "helping",
+    profile.ideas.length || !(helping.data ?? []).length ? "ideas" : "helping",
   );
   const tabs: { key: Tab; label: string; count?: number }[] = [
     { key: "ideas", label: t("person.ideas"), count: profile.ideas.length },
-    { key: "helping", label: t("person.helpingWith"), count: profile.involvements.length },
+    { key: "helping", label: t("person.helpingWith"), count: (helping.data ?? []).length },
     { key: "activity", label: t("nav.activity") },
   ];
 
@@ -232,9 +234,9 @@ export function PersonPage() {
             </EmptyState>
           ))}
         {tab === "helping" &&
-          (profile.involvements.length ? (
+          ((helping.data ?? []).length ? (
             <ul className={styles.involvements} role="list">
-              {profile.involvements.map((i) => (
+              {helping.data?.map((i) => (
                 <li key={`${i.idea.id}-${i.capacity}`}>
                   <Link to="/ideas/$idea/practice" params={{ idea: i.idea.slug }} className={styles.ideaLink}>
                     <bdi {...contentAttrs(i.idea.language)}>{i.idea.title}</bdi>
@@ -257,6 +259,7 @@ export function PersonPage() {
           ) : (
             <EmptyState compact title={t("person.notInvolvedInAny")} />
           ))}
+        {tab === "helping" && <MoreItems query={helping} />}
         {tab === "activity" && <PersonActivity handle={person.handle} />}
       </div>
     </div>

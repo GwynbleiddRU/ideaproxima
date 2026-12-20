@@ -546,6 +546,8 @@ export const englishMessages = {
   "idea.connections.filterDirection": "Direction",
   "idea.connections.depth": "Depth",
   "idea.connections.steps": "{count, plural, one {# step} other {# steps}}",
+  "idea.connections.truncated": "Showing the nearest 500 ideas.",
+  "idea.evidence.partial": "Claim statuses shown for the loaded page results.",
   "idea.connections.group": "This idea {relation}",
   "idea.connections.sentence": "“<0/>” {relation} “<1/>”",
   "idea.connections.forward": "This idea {relation} the other",

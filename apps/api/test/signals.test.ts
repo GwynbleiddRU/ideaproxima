@@ -4,7 +4,7 @@ import type { EvaluationDto, IdeaDetail, IdeaListItem, InvolvementDto, Page } fr
 import { uniformWeights } from "@ideaproxima/domain";
 import { queryRows } from "../src/db/client";
 import { ideaMetrics } from "../src/db/schema";
-import { rebuildAllIdeaMetrics } from "../src/modules/metrics/service";
+import { decayAttention, rebuildAllIdeaMetrics, recomputeIdeaMetrics } from "../src/modules/metrics/service";
 import { drainJobs } from "../src/modules/jobs/runner";
 import { createHarness, type Harness } from "./harness";
 
@@ -200,13 +200,13 @@ describe("involvement: connecting ideas with people who can advance them", () =>
       token: t,
       body: { status: "offering", note: "Seed grant possible" },
     });
-    const active = await h.call<InvolvementDto[]>("PUT", `/ideas/${idea.id}/involvements/funding`, {
+    const active = await h.call<Page<InvolvementDto>>("PUT", `/ideas/${idea.id}/involvements/funding`, {
       token: t,
       body: { status: "active" },
     });
-    expect(active.body).toEqual([expect.objectContaining({ capacity: "funding", status: "active" })]);
-    const listed = await h.call<InvolvementDto[]>("GET", `/ideas/${idea.id}/involvements`);
-    expect(listed.body).toEqual([
+    expect(active.body.items).toEqual([expect.objectContaining({ capacity: "funding", status: "active" })]);
+    const listed = await h.call<Page<InvolvementDto>>("GET", `/ideas/${idea.id}/involvements`);
+    expect(listed.body.items).toEqual([
       expect.objectContaining({
         capacity: "funding",
         status: "active",
@@ -222,10 +222,13 @@ describe("involvement: connecting ideas with people who can advance them", () =>
       ).status,
     ).toBe(404);
     const profile = await h.call("GET", "/people/eve");
-    expect(profile.body.involvements).toEqual([
+    expect((await h.call("GET", "/people/eve/involvements")).body).toEqual(profile.body.involvements);
+    expect(profile.body.involvements.items).toEqual([
       expect.objectContaining({ capacity: "funding", status: "active" }),
     ]);
-    expect((await h.call("DELETE", `/ideas/${idea.id}/involvements/funding`, { token: t })).body).toEqual([]);
+    expect(
+      (await h.call("DELETE", `/ideas/${idea.id}/involvements/funding`, { token: t })).body.items,
+    ).toEqual([]);
     const [row] = await queryRows<{ n: number }>(
       h.db,
       sql`select count(*)::int as n from involvements where idea_id = ${idea.id}`,
@@ -235,6 +238,29 @@ describe("involvement: connecting ideas with people who can advance them", () =>
 });
 
 describe("derived metrics are disposable", () => {
+  it("decays the 30-day count without changing lifetime attention or a quality signal", async () => {
+    const idea = await h.idea(users[0]!.token);
+    await h.db.execute(sql`insert into stances(person_id,idea_id,kind,created_at)
+      values(${users[1]!.id},${idea.id},'important',now()-interval '31 days'),
+        (${users[2]!.id},${idea.id},'important',now()-interval '1 day')`);
+    await recomputeIdeaMetrics(h.ctx, [idea.id]);
+    const read = () =>
+      queryRows<{ metric: string; value: number }>(
+        h.db,
+        sql`select m.metric,m.value from idea_metrics m
+      where m.idea_id=${idea.id} and m.metric in ('attention','attention.30d') order by m.metric`,
+      );
+    const expected = [
+      { metric: "attention", value: 2 },
+      { metric: "attention.30d", value: 1 },
+    ];
+    expect(await read()).toEqual(expected);
+    await h.db.execute(
+      sql`update idea_metrics set value=2 where idea_metrics.idea_id=${idea.id} and idea_metrics.metric='attention.30d'`,
+    );
+    await decayAttention(h.ctx);
+    expect(await read()).toEqual(expected);
+  });
   it("a full rebuild from raw facts reproduces the incrementally maintained values", async () => {
     const snapshot = async () =>
       (await h.db.select().from(ideaMetrics).orderBy(asc(ideaMetrics.ideaId), asc(ideaMetrics.metric))).map(

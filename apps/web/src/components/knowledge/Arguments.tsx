@@ -1,7 +1,8 @@
+import { MoreItems } from "@/components/MoreItems";
 import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
 import { useMessage } from "@/locales/react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { ThumbsUp } from "lucide-react";
 import type { ArgumentDto } from "@ideaproxima/contracts";
@@ -172,11 +173,12 @@ export function ArgumentCard({
 }
 
 function Replies({ id, invalidate, depth }: { id: string; invalidate: Keys; depth: number }) {
-  const { data, isPending } = useQuery(knowledgeQueries.argument(id));
+  const replies = useInfiniteQuery(knowledgeQueries.replies(id));
+  const { data, isPending } = replies;
   if (isPending) return <Skeleton lines={2} />;
   return (
     <div className={styles.replies}>
-      {data?.replies.map((reply) => (
+      {data?.map((reply) => (
         <ArgumentCard
           key={reply.id}
           argument={reply}
@@ -184,6 +186,7 @@ function Replies({ id, invalidate, depth }: { id: string; invalidate: Keys; dept
           depth={depth}
         />
       ))}
+      <MoreItems query={replies} />
     </div>
   );
 }

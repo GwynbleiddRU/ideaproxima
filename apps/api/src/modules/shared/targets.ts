@@ -1,6 +1,6 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { notFound } from "@ideaproxima/domain";
-import type { Database } from "../../db/client";
+import { queryRows, type Database } from "../../db/client";
 import {
   argumentsTable,
   claims,
@@ -37,12 +37,17 @@ export async function ideasUsingClaim(db: Database, claimId: string): Promise<st
 }
 
 /** Ideas an argument ultimately concerns, walking up rebuttal chains. */
-export async function ideasForArgument(db: Database, argumentId: string, depth = 0): Promise<string[]> {
-  const [a] = await db.select().from(argumentsTable).where(eq(argumentsTable.id, argumentId));
-  if (!a || depth > 50) return [];
-  if (a.ideaId) return [a.ideaId];
-  if (a.claimId) return ideasUsingClaim(db, a.claimId);
-  return a.parentArgumentId ? ideasForArgument(db, a.parentArgumentId, depth + 1) : [];
+export async function ideasForArgument(db: Database, argumentId: string): Promise<string[]> {
+  const rows = await queryRows<{ id: string }>(
+    db,
+    sql`with recursive chain as (
+    select a.idea_id,a.claim_id,a.parent_argument_id,0 as depth from arguments a where a.id=${argumentId}
+    union all select a.idea_id,a.claim_id,a.parent_argument_id,c.depth+1 from chain c
+    join arguments a on a.id=c.parent_argument_id where c.depth<50)
+    select c.idea_id as id from chain c where c.idea_id is not null
+    union select ic.idea_id from chain c join idea_claims ic on ic.claim_id=c.claim_id where ic.removed_at is null`,
+  );
+  return rows.map((r) => r.id);
 }
 
 /** Loads a target; hidden targets are not found for non-moderators. */

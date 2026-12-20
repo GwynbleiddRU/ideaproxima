@@ -1,3 +1,4 @@
+import { invalidateTopics } from "../catalog/service";
 import { indexSubject } from "../search/indexing";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { ModeratableKind } from "@ideaproxima/contracts";
@@ -82,6 +83,7 @@ export async function setVisibility(
   ) {
     await indexSubject(tx, { kind, id });
   }
+  if (kind === "idea") invalidateTopics(tx);
   return true;
 }
 

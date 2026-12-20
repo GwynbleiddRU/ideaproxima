@@ -1,3 +1,5 @@
+import type { PageQuery } from "@ideaproxima/contracts";
+import { factPage } from "../shared/pagination";
 import { visibleSubject } from "../moderation/holds";
 import { fieldRedactions } from "../moderation/visibility";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
@@ -230,19 +232,23 @@ export async function recordOutcome(
   return (await initiativeDtos(ctx, [await findInitiative(ctx, row.id)]))[0]!;
 }
 
-export async function listIdeaInitiatives(ctx: Ctx, ideaRef: string): Promise<InitiativeDto[]> {
+export async function listIdeaInitiatives(ctx: Ctx, ideaRef: string, query: PageQuery) {
   const idea = await findIdea(ctx, ideaRef);
+  const page = factPage(query, "initiatives:" + idea.id, [initiatives.createdAt, initiatives.id]);
   const rows = await ctx.db
     .select()
     .from(initiatives)
     .where(
       and(
         eq(initiatives.ideaId, idea.id),
+        page.after,
         isModerator(ctx) ? undefined : and(isNull(initiatives.hiddenAt), visibleSubject(ctx, "initiative")),
       ),
     )
-    .orderBy(asc(initiatives.createdAt));
-  return initiativeDtos(ctx, rows);
+    .orderBy(...page.order)
+    .limit(page.take);
+  const { items, nextCursor } = page.slice(rows, (r) => r.id);
+  return { items: await initiativeDtos(ctx, items), nextCursor };
 }
 
 export async function getInitiative(ctx: Ctx, initiativeId: string): Promise<InitiativeDto> {

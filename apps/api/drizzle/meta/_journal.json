@@ -204,6 +204,13 @@
       "when": 1797205849228,
       "tag": "0028_opposite_meteorite",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797712210801,
+      "tag": "0029_public_yellowjacket",
+      "breakpoints": true
     }
   ]
 }

@@ -2,9 +2,12 @@ import { visibleSubject, visibleIdea } from "../moderation/holds";
 import { searchExpressions } from "../search/query";
 import { obscuredIds } from "../moderation/holds";
 import { fieldRedactions } from "../moderation/visibility";
-import { and, asc, count, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type {
   IdeaDetail,
+  ViewerState,
+  RevisionsQuery,
+  PageQuery,
   IdeaListItem,
   ListIdeasQuery,
   Page,
@@ -12,6 +15,7 @@ import type {
   StageTransitionDto,
 } from "@ideaproxima/contracts";
 import {
+  DomainError,
   IMPLEMENTING_INITIATIVE_KINDS,
   TESTING_INITIATIVE_KINDS,
   isDimensionKey,
@@ -32,9 +36,10 @@ import {
   stageTransitions,
   stances,
 } from "../../db/schema";
+import { rankingGeneration } from "../metrics/rankings";
 import { emptySignals, loadSignals } from "../metrics/service";
 import { isModerator, type Ctx } from "../shared/context";
-import { encodeCursor, offsetFrom, splitPage } from "../shared/pagination";
+import { factPage, encodeCursor, fingerprint, scopedCursor, splitPage } from "../shared/pagination";
 import { iso, isoOrNull, personRefs, refOrUnknown, topicRefsByIdea } from "../shared/refs";
 import { isUuid } from "../../lib/ids";
 
@@ -128,135 +133,74 @@ export async function listIdeaItems(ctx: Ctx, ids: readonly string[]): Promise<I
 
 // ---------------------------------------------------------------- lenses
 
-interface LensPlan {
-  joins: SQL[];
-  where: SQL[];
-  order: SQL;
-}
-
-const metricJoin = (alias: string, metric: string) =>
-  sql`left join idea_metrics ${sql.raw(alias)} on ${sql.raw(alias)}.idea_id = i.id and ${sql.raw(alias)}.metric = ${metric}`;
-
-/** Threshold for "high potential" in the neglected lens: normalised impact ≥ 0.6 (mean ≥ 3.4 on 1–5). */
-const NEGLECTED_MIN_IMPACT = 0.6;
-
-/**
- * Lens implementations. Each one is a transparent, documented query over derived metrics — the meaning of each
- * lens is defined in @ideaproxima/domain (LENS_INFO) and must stay honest about what it measures.
- */
-function lensPlan(lens: ListIdeasQuery["lens"]): LensPlan {
-  switch (lens) {
-    case "newest":
-      return { joins: [], where: [], order: sql`i.created_at desc` };
-    case "attention":
-      return {
-        joins: [metricJoin("m", "attention")],
-        where: [],
-        order: sql`coalesce(m.value, 0) desc, i.created_at desc`,
-      };
-    case "emerging":
-      return {
-        joins: [
-          sql`left join lateral (select count(*)::int as n from stances s where s.idea_id = i.id and s.kind = 'important'
-                and s.retracted_at is null and s.created_at > now() - interval '30 days') g on true`,
-          metricJoin("m", "attention"),
-        ],
-        where: [],
-        order: sql`g.n desc, coalesce(m.value, 0) desc, i.created_at desc`,
-      };
-    case "evidence":
-      return {
-        joins: [metricJoin("m", "rating.evidence")],
-        where: [sql`m.value is not null`],
-        order: sql`m.value desc, m.sample_size desc`,
-      };
-    case "potential":
-      return {
-        joins: [metricJoin("m", "rating.impact")],
-        where: [sql`m.value is not null`],
-        order: sql`m.value desc, m.sample_size desc`,
-      };
-    case "feasible":
-      return {
-        joins: [metricJoin("m", "rating.feasibility")],
-        where: [sql`m.value is not null`],
-        order: sql`m.value desc, m.sample_size desc`,
-      };
-    case "developed":
-      return {
-        joins: [metricJoin("m", "completeness"), metricJoin("m2", "count.claims")],
-        where: [],
-        order: sql`coalesce(m.value, 0) desc, coalesce(m2.value, 0) desc, i.created_at desc`,
-      };
-    case "neglected":
-      // High potential AND at-or-below-median attention: the well-attended are excluded, not merely sorted last.
-      return {
-        joins: [metricJoin("m", "rating.impact"), metricJoin("m2", "attention")],
-        where: [
-          sql`m.value >= ${NEGLECTED_MIN_IMPACT}`,
-          sql`coalesce(m2.value, 0) <= (
-            select percentile_cont(0.5) within group (order by coalesce(x.value, 0))
-            from ideas i2 left join idea_metrics x on x.idea_id = i2.id and x.metric = 'attention'
-            where i2.hidden_at is null)`,
-        ],
-        order: sql`coalesce(m2.value, 0) asc, m.value desc`,
-      };
-    case "contested":
-      return {
-        joins: [metricJoin("m", "contestation")],
-        where: [sql`m.value > 0`],
-        order: sql`m.value desc`,
-      };
-    case "needs_review":
-      return {
-        joins: [metricJoin("m", "count.evaluators")],
-        where: [sql`coalesce(m.value, 0) < 3`],
-        order: sql`coalesce(m.value, 0) asc, i.created_at desc`,
-      };
-    case "in_practice":
-      return {
-        joins: [],
-        where: [sql`i.stage in ('tested', 'implemented', 'learned_from')`],
-        order: sql`i.stage_changed_at desc`,
-      };
-  }
-}
-
 export async function listIdeas(ctx: Ctx, query: ListIdeasQuery, locale = "en"): Promise<Page<IdeaListItem>> {
-  const plan = lensPlan(query.lens);
+  const scope = fingerprint([
+    query.lens,
+    query.topic,
+    query.stage,
+    query.tag,
+    query.q,
+    locale,
+    [...new Set(query.language)].sort(),
+    ctx.actor?.id,
+    isModerator(ctx),
+  ]);
+  const cursor = scopedCursor(query.cursor, scope);
+  const joins: SQL[] = [];
+  let sort = sql`i.created_at`;
+  let generation: string | undefined;
   const where: SQL[] = [
     isModerator(ctx) ? sql`true` : sql`i.hidden_at is null`,
     visibleIdea(ctx, sql`i.current_revision_id`),
-    ...plan.where,
   ];
   if (query.topic) {
     where.push(sql`exists (select 1 from idea_topics it join topics t on t.id = it.topic_id
-      where it.idea_id = i.id and (t.slug = ${query.topic} or t.parent_id = (select id from topics where slug = ${query.topic})))`);
+      where it.idea_id = i.id and (t.slug = ${query.topic} or t.parent_id = (select p.id from topics p where p.slug = ${query.topic})))`);
   }
   if (query.language) where.push(inArray(sql`i.language`, query.language));
   if (query.stage) where.push(sql`i.stage = ${query.stage}`);
   if (query.tag) where.push(sql`${normalizeTag(query.tag)} = any(i.tags)`);
   if (query.q) {
-    plan.joins.push(sql`join search_documents d on d.subject_kind = 'idea' and d.subject_id = i.id`);
+    joins.push(sql`join search_documents d on d.subject_kind = 'idea' and d.subject_id = i.id`);
     if (!isModerator(ctx)) where.push(sql`d.visible`);
     where.push(searchExpressions(query.q, locale, "idea", isModerator(ctx)).match);
   }
 
-  const offset = offsetFrom(query.cursor);
-  const rows = await queryRows<{ id: string }>(
+  if (query.lens === "newest") {
+    if (cursor) {
+      if (cursor.g || cursor.v !== undefined) throw new DomainError("validation_failed", "invalid_cursor");
+      where.push(sql`(i.created_at,i.id) < (select a.created_at,a.id from ideas a where a.id=${cursor.id})`);
+    }
+  } else {
+    if (cursor && (!cursor.g || !isUuid(cursor.g) || !Number.isFinite(cursor.v)))
+      throw new DomainError("validation_failed", "invalid_cursor");
+    generation = await rankingGeneration(ctx, query.lens, cursor?.g);
+    joins.push(sql`join ranking_entries r on r.idea_id=i.id and r.generation=${generation}`);
+    sort = sql`r.value`;
+    if (cursor) where.push(sql`(r.value,r.idea_id)<(${cursor.v},${cursor.id})`);
+  }
+  const rows = await queryRows<{ id: string; value: number }>(
     ctx.db,
-    sql`select i.id from ideas i ${sql.join(plan.joins, sql` `)}
-        where ${sql.join(where, sql` and `)}
-        order by ${plan.order}, i.id desc
-        limit ${query.limit + 1} offset ${offset}`,
+    sql`select i.id, ${generation ? sort : sql`0`} as value from ideas i ${sql.join(joins, sql` `)}
+      where ${sql.join(where, sql` and `)} order by ${sort} desc, ${generation ? sql`r.idea_id` : sql`i.id`} desc limit ${query.limit + 1}`,
   );
+  // A purge may commit between validating a continuation and reading its entries.
+  if (!rows.length && cursor?.g && query.lens !== "newest")
+    await rankingGeneration(ctx, query.lens, cursor.g);
   const { items, hasMore } = splitPage(rows, query.limit);
   return {
     items: await listIdeaItems(
       ctx,
       items.map((r) => r.id),
     ),
-    nextCursor: hasMore ? encodeCursor({ o: offset + query.limit }) : null,
+    nextCursor: hasMore
+      ? encodeCursor({
+          f: scope,
+          id: items[items.length - 1]!.id,
+          g: generation,
+          v: generation ? items[items.length - 1]!.value : undefined,
+        })
+      : null,
   };
 }
 
@@ -302,51 +246,8 @@ export async function getIdeaDetail(ctx: Ctx, ref: string): Promise<IdeaDetail> 
       .where(and(eq(ideaRevisions.ideaId, idea.id), eq(ideaRevisions.status, "proposed"))),
   ]);
   const refs = await personRefs(ctx, [revision!.authorId, ...stewardRows.map((s) => s.personId)]);
-  const stewardIds = stewardRows.map((s) => s.personId);
 
   const redact = await fieldRedactions(ctx, "revision", [revision!.id]);
-  let viewer: IdeaDetail["viewer"] = null;
-  if (ctx.actor) {
-    const actorId = ctx.actor.id;
-    const [myStances, myRatings, myInvolvements] = await Promise.all([
-      ctx.db
-        .select({ kind: stances.kind })
-        .from(stances)
-        .where(and(eq(stances.ideaId, idea.id), eq(stances.personId, actorId), isNull(stances.retractedAt))),
-      ctx.db
-        .select({
-          dimension: evaluations.dimension,
-          value: evaluations.value,
-          confidence: evaluations.confidence,
-        })
-        .from(evaluations)
-        .where(
-          and(
-            eq(evaluations.ideaId, idea.id),
-            eq(evaluations.evaluatorId, actorId),
-            isNull(evaluations.supersededAt),
-          ),
-        ),
-      ctx.db
-        .select({ capacity: involvements.capacity, status: involvements.status })
-        .from(involvements)
-        .where(
-          and(
-            eq(involvements.ideaId, idea.id),
-            eq(involvements.personId, actorId),
-            isNull(involvements.supersededAt),
-          ),
-        ),
-    ]);
-    viewer = {
-      isSteward: stewardIds.includes(actorId),
-      stances: myStances.map((s) => s.kind),
-      ratings: myRatings.flatMap((r) =>
-        isDimensionKey(r.dimension) ? [{ ...r, dimension: r.dimension }] : [],
-      ),
-      involvements: myInvolvements,
-    };
-  }
 
   return {
     ...item!,
@@ -366,7 +267,51 @@ export async function getIdeaDetail(ctx: Ctx, ref: string): Promise<IdeaDetail> 
     hidden: !!idea.hiddenAt,
     stageRequirements: stageRequirements(facts),
     pendingRevisionProposals: pending?.n ?? 0,
-    viewer,
+  };
+}
+
+export async function getIdeaViewer(ctx: Ctx, ref: string): Promise<ViewerState> {
+  if (!ctx.actor) throw new DomainError("unauthenticated", "sign_in_required");
+  const idea = await findIdea(ctx, ref);
+  const actorId = ctx.actor.id;
+  const [steward, myStances, myRatings, myInvolvements] = await Promise.all([
+    isSteward(ctx, idea.id),
+    ctx.db
+      .select({ kind: stances.kind })
+      .from(stances)
+      .where(and(eq(stances.ideaId, idea.id), eq(stances.personId, actorId), isNull(stances.retractedAt))),
+    ctx.db
+      .select({
+        dimension: evaluations.dimension,
+        value: evaluations.value,
+        confidence: evaluations.confidence,
+      })
+      .from(evaluations)
+      .where(
+        and(
+          eq(evaluations.ideaId, idea.id),
+          eq(evaluations.evaluatorId, actorId),
+          isNull(evaluations.supersededAt),
+        ),
+      ),
+    ctx.db
+      .select({ capacity: involvements.capacity, status: involvements.status })
+      .from(involvements)
+      .where(
+        and(
+          eq(involvements.ideaId, idea.id),
+          eq(involvements.personId, actorId),
+          isNull(involvements.supersededAt),
+        ),
+      ),
+  ]);
+  return {
+    isSteward: steward,
+    stances: myStances.map((s) => s.kind),
+    ratings: myRatings.flatMap((r) =>
+      isDimensionKey(r.dimension) ? [{ ...r, dimension: r.dimension }] : [],
+    ),
+    involvements: myInvolvements,
   };
 }
 
@@ -411,22 +356,26 @@ async function revisionDtos(ctx: Ctx, rows: RevisionRow[]): Promise<RevisionDto[
   });
 }
 
-export async function listRevisions(
-  ctx: Ctx,
-  ideaRef: string,
-  status?: string,
-): Promise<Omit<RevisionDto, "content">[]> {
+export async function listRevisions(ctx: Ctx, ideaRef: string, query: RevisionsQuery) {
   const idea = await findIdea(ctx, ideaRef);
+  const { status } = query;
+  const page = factPage(
+    query,
+    `revisions:${idea.id}:${status ?? "all"}`,
+    [ideaRevisions.number, ideaRevisions.id],
+    true,
+  );
   const rows = await ctx.db
     .select()
     .from(ideaRevisions)
-    .where(
-      status
-        ? and(eq(ideaRevisions.ideaId, idea.id), eq(ideaRevisions.status, status as RevisionRow["status"]))
-        : eq(ideaRevisions.ideaId, idea.id),
-    )
-    .orderBy(desc(ideaRevisions.number));
-  return (await revisionDtos(ctx, rows)).map(({ content: _content, ...rest }) => rest);
+    .where(and(page.after, eq(ideaRevisions.ideaId, idea.id), status && eq(ideaRevisions.status, status)))
+    .orderBy(...page.order)
+    .limit(page.take);
+  const { items, nextCursor } = page.slice(rows, (r) => r.id);
+  return {
+    items: (await revisionDtos(ctx, items)).map(({ content: _content, ...rest }) => rest),
+    nextCursor,
+  };
 }
 
 export async function getRevision(ctx: Ctx, ideaRef: string, revisionId: string): Promise<RevisionDto> {
@@ -439,13 +388,16 @@ export async function getRevision(ctx: Ctx, ideaRef: string, revisionId: string)
   return (await revisionDtos(ctx, [row]))[0]!;
 }
 
-export async function listStageHistory(ctx: Ctx, ideaRef: string): Promise<StageTransitionDto[]> {
+export async function listStageHistory(ctx: Ctx, ideaRef: string, query: PageQuery) {
   const idea = await findIdea(ctx, ideaRef);
-  const rows = await ctx.db
+  const page = factPage(query, `stages:${idea.id}`, [stageTransitions.occurredAt, stageTransitions.id]);
+  const result = await ctx.db
     .select()
     .from(stageTransitions)
-    .where(eq(stageTransitions.ideaId, idea.id))
-    .orderBy(asc(stageTransitions.occurredAt), asc(stageTransitions.id));
+    .where(and(eq(stageTransitions.ideaId, idea.id), page.after))
+    .orderBy(...page.order)
+    .limit(page.take);
+  const { items: rows, nextCursor } = page.slice(result, (r) => r.id);
   const refs = await personRefs(
     ctx,
     rows.map((r) => r.decidedBy),
@@ -455,7 +407,13 @@ export async function listStageHistory(ctx: Ctx, ideaRef: string): Promise<Stage
     "stage_transition",
     rows.map((r) => r.id),
   );
-  return rows.map((r) => ({ ...stageTransitionDto(r, refs), ...project(r.id, { rationale: r.rationale }) }));
+  return {
+    items: rows.map((r) => ({
+      ...stageTransitionDto(r, refs),
+      ...project(r.id, { rationale: r.rationale }),
+    })),
+    nextCursor,
+  };
 }
 
 export const stageTransitionDto = (

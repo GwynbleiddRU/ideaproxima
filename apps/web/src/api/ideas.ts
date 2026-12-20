@@ -1,3 +1,4 @@
+import { pageOptions } from "./pages";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import type {
   ActivityDto,
@@ -5,6 +6,7 @@ import type {
   DecideRevisionRequest,
   IdeaDetail,
   IdeaListItem,
+  ViewerState,
   Page,
   ProposeIdeaRequest,
   RevisionDto,
@@ -19,6 +21,8 @@ import { activeLocale } from "@/locales/runtime";
 import { http } from "./http";
 import { keys } from "./keys";
 import { useApiMutation } from "./mutation";
+
+export type ViewedIdea = IdeaDetail & { viewer?: ViewerState };
 
 export interface IdeaListParams {
   language?: string;
@@ -54,17 +58,23 @@ export const ideaQueries = {
       queryFn: ({ signal }) =>
         http.get<Page<IdeaListItem>>("/ideas", { ...extra, lens, limit, locale }, signal),
     }),
+  viewer: (ref: string, actor: string | undefined) =>
+    queryOptions({
+      queryKey: keys.ideaPart(ref, "viewer", actor ?? null),
+      queryFn: ({ signal }) => http.get<ViewerState>(ideaPath(ref) + "/viewer", undefined, signal),
+      enabled: !!actor,
+    }),
   detail: (ref: string) =>
     queryOptions({
       queryKey: keys.idea(ref),
       queryFn: ({ signal }) => http.get<IdeaDetail>(ideaPath(ref), undefined, signal),
     }),
   revisions: (ref: string, status?: RevisionStatus) =>
-    queryOptions({
-      queryKey: keys.ideaPart(ref, "revisions", status ?? "all"),
-      queryFn: ({ signal }) =>
-        http.get<RevisionSummaryDto[]>(`${ideaPath(ref)}/revisions`, { status }, signal),
-    }),
+    pageOptions<RevisionSummaryDto>(
+      keys.ideaPart(ref, "revisions", status ?? "all"),
+      `${ideaPath(ref)}/revisions`,
+      { status },
+    ),
   revision: (ref: string, revisionId: string) =>
     queryOptions({
       queryKey: keys.ideaPart(ref, "revision", revisionId),
@@ -73,10 +83,7 @@ export const ideaQueries = {
       staleTime: Infinity, // revisions are immutable
     }),
   stages: (ref: string) =>
-    queryOptions({
-      queryKey: keys.ideaPart(ref, "stages"),
-      queryFn: ({ signal }) => http.get<StageTransitionDto[]>(`${ideaPath(ref)}/stages`, undefined, signal),
-    }),
+    pageOptions<StageTransitionDto>(keys.ideaPart(ref, "stages"), `${ideaPath(ref)}/stages`),
   timeline: (ref: string) =>
     infiniteQueryOptions({
       queryKey: keys.ideaPart(ref, "timeline"),

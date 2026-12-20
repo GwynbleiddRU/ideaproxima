@@ -1,3 +1,4 @@
+import { pageOptions } from "./pages";
 import { queryOptions } from "@tanstack/react-query";
 import type { GraphDto, IdeaRelationView, ProposeRelationRequest, RelationDto } from "@ideaproxima/contracts";
 import type { GraphDirection } from "@ideaproxima/domain";
@@ -9,10 +10,7 @@ const ideaPath = (ref: string) => `/ideas/${encodeURIComponent(ref)}`;
 
 export const graphQueries = {
   relations: (ref: string) =>
-    queryOptions({
-      queryKey: keys.ideaPart(ref, "relations"),
-      queryFn: ({ signal }) => http.get<IdeaRelationView[]>(`${ideaPath(ref)}/relations`, undefined, signal),
-    }),
+    pageOptions<IdeaRelationView>(keys.ideaPart(ref, "relations"), `${ideaPath(ref)}/relations`),
   graph: (ref: string, direction: GraphDirection, depth: number) =>
     queryOptions({
       queryKey: keys.ideaPart(ref, "graph", { direction, depth }),

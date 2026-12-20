@@ -1,3 +1,4 @@
+import { pageOptions } from "./pages";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import type {
   ActivityDto,
@@ -15,6 +16,8 @@ import { keys } from "./keys";
 import { useApiMutation } from "./mutation";
 
 export const peopleQueries = {
+  involvements: (handle: string, first: ProfileDto["involvements"]) =>
+    pageOptions([...keys.person(handle), "involvements"], `/people/${handle}/involvements`, undefined, first),
   profile: (handle: string) =>
     queryOptions({
       queryKey: keys.person(handle),

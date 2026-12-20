@@ -1,3 +1,7 @@
+import type { PageQuery } from "@ideaproxima/contracts";
+import { factPage } from "../shared/pagination";
+import { visibleSubject } from "../moderation/holds";
+import { readCache } from "../shared/read-cache";
 import { indexSubject } from "../search/indexing";
 import { decideAccount } from "../moderation/service";
 import { fieldRedactions } from "../moderation/visibility";
@@ -424,26 +428,75 @@ async function findPersonByHandle(db: Database, handle: string): Promise<PersonR
   return person;
 }
 
+const profileCounts = readCache<ProfileDto["contributions"]>(1024);
+
+async function profileInvolvements(ctx: Ctx, id: string, query: PageQuery) {
+  const page = factPage(query, "profile-involvements:" + id, [involvements.createdAt, involvements.id], true);
+  const rows = await ctx.db
+    .select({ involvement: involvements })
+    .from(involvements)
+    .innerJoin(ideas, eq(ideas.id, involvements.ideaId))
+    .where(
+      and(
+        eq(involvements.personId, id),
+        isNull(involvements.supersededAt),
+        page.after,
+        isModerator(ctx) ? undefined : and(isNull(ideas.hiddenAt), visibleSubject(ctx, "idea")),
+      ),
+    )
+    .orderBy(...page.order)
+    .limit(page.take);
+  const { items, nextCursor } = page.slice(
+    rows.map((r) => r.involvement),
+    (r) => r.id,
+  );
+  const refs = await ideaRefs(
+    ctx,
+    items.map((r) => r.ideaId),
+  );
+  return {
+    nextCursor,
+    items: items
+      .filter((r) => refs.has(r.ideaId))
+      .map((r) => ({
+        idea: refs.get(r.ideaId)!,
+        capacity: r.capacity,
+        status: r.status,
+        since: iso(r.createdAt),
+      })),
+  };
+}
+export async function listProfileInvolvements(ctx: Ctx, handle: string, query: PageQuery) {
+  return profileInvolvements(ctx, (await findPersonByHandle(ctx.db, handle)).id, query);
+}
+
 export async function getProfile(ctx: Ctx, handle: string): Promise<ProfileDto> {
   const person = await findPersonByHandle(ctx.db, handle);
-  const [counts] = await queryRows<ProfileDto["contributions"]>(
+  const counts = await profileCounts.get(
     ctx.db,
-    sql`select
-      (select count(*) from ideas where proposed_by = ${person.id} and hidden_at is null)::int as "ideasProposed",
-      (select count(*) from idea_revisions where author_id = ${person.id} and status = 'accepted' and number > 1)::int as "revisionsAccepted",
-      (select count(*) from claims where created_by = ${person.id} and hidden_at is null)::int as "claims",
-      (select count(*) from evidence where contributed_by = ${person.id} and withdrawn_at is null and hidden_at is null)::int as "evidence",
-      (select count(*) from arguments where author_id = ${person.id} and withdrawn_at is null and hidden_at is null)::int as "arguments",
-      (select count(distinct submission_id) from evaluations where evaluator_id = ${person.id})::int as "evaluations",
-      (select count(*) from comments where author_id = ${person.id} and hidden_at is null)::int as "comments",
-      (select count(*) from initiatives where created_by = ${person.id} and hidden_at is null)::int as "initiatives",
+    person.id,
+    async () =>
+      (
+        await queryRows<ProfileDto["contributions"]>(
+          ctx.db,
+          sql`select
+      (select count(*) from ideas where ideas.proposed_by = ${person.id} and ideas.hidden_at is null)::int as "ideasProposed",
+      (select count(*) from idea_revisions where idea_revisions.author_id = ${person.id} and idea_revisions.status = 'accepted' and idea_revisions.number > 1)::int as "revisionsAccepted",
+      (select count(*) from claims where claims.created_by = ${person.id} and claims.hidden_at is null)::int as "claims",
+      (select count(*) from evidence where evidence.contributed_by = ${person.id} and evidence.withdrawn_at is null and evidence.hidden_at is null)::int as "evidence",
+      (select count(*) from arguments where arguments.author_id = ${person.id} and arguments.withdrawn_at is null and arguments.hidden_at is null)::int as "arguments",
+      (select count(distinct evaluations.submission_id) from evaluations where evaluations.evaluator_id = ${person.id})::int as "evaluations",
+      (select count(*) from comments where comments.author_id = ${person.id} and comments.hidden_at is null)::int as "comments",
+      (select count(*) from initiatives where initiatives.created_by = ${person.id} and initiatives.hidden_at is null)::int as "initiatives",
       (select count(*) from evaluations ev
          where ev.dimension = 'useful' and ev.superseded_at is null and ev.evaluator_id <> ${person.id}
-           and (ev.comment_id in (select id from comments where author_id = ${person.id})
-             or ev.argument_id in (select id from arguments where author_id = ${person.id})))::int as "usefulReceived"`,
+           and ev.target_id in (select c.id from comments c where c.author_id=${person.id}
+             union all select a.id from arguments a where a.author_id=${person.id}))::int as "usefulReceived"`,
+        )
+      )[0]!,
   );
 
-  const [expertise, ideaRows, involvementRows] = await Promise.all([
+  const [expertise, ideaRows, involvementPage] = await Promise.all([
     listExpertise(ctx, person.id),
     ctx.db
       .select({ id: ideas.id })
@@ -451,16 +504,8 @@ export async function getProfile(ctx: Ctx, handle: string): Promise<ProfileDto> 
       .where(and(eq(ideas.proposedBy, person.id), isModerator(ctx) ? undefined : isNull(ideas.hiddenAt)))
       .orderBy(desc(ideas.createdAt))
       .limit(50),
-    ctx.db
-      .select()
-      .from(involvements)
-      .where(and(eq(involvements.personId, person.id), isNull(involvements.supersededAt)))
-      .orderBy(desc(involvements.createdAt)),
+    profileInvolvements(ctx, person.id, { limit: 20 }),
   ]);
-  const refs = await ideaRefs(
-    ctx,
-    involvementRows.map((r) => r.ideaId),
-  );
   return {
     person: await personDto(ctx, person),
     expertise,
@@ -469,14 +514,7 @@ export async function getProfile(ctx: Ctx, handle: string): Promise<ProfileDto> 
       ctx,
       ideaRows.map((r) => r.id),
     ),
-    involvements: involvementRows
-      .filter((r) => refs.has(r.ideaId))
-      .map((r) => ({
-        idea: refs.get(r.ideaId)!,
-        capacity: r.capacity,
-        status: r.status,
-        since: iso(r.createdAt),
-      })),
+    involvements: involvementPage,
   };
 }
 

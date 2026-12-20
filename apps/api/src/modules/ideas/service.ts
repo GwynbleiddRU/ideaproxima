@@ -1,3 +1,4 @@
+import { invalidateTopics } from "../catalog/service";
 import { indexSubject } from "../search/indexing";
 import { and, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import { isUuid, uuidv7 } from "../../lib/ids";
@@ -110,6 +111,7 @@ async function applyRevision(
     })
     .where(eq(ideas.id, ideaId));
   await indexSubject(tx, { kind: "idea", id: ideaId });
+  invalidateTopics(tx);
   await db.delete(ideaTopics).where(eq(ideaTopics.ideaId, ideaId));
   await db.insert(ideaTopics).values(topicIds.map((topicId, position) => ({ ideaId, topicId, position })));
 }

@@ -1,6 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
-import type { IdeaDetail, Page, IdeaListItem, RevisionDto, ActivityDto } from "@ideaproxima/contracts";
+import type {
+  ViewerState,
+  IdeaDetail,
+  Page,
+  IdeaListItem,
+  RevisionDto,
+  ActivityDto,
+} from "@ideaproxima/contracts";
 import { createHarness, type Harness } from "./harness";
 
 let h: Harness;
@@ -31,13 +38,13 @@ describe("proposing an idea", () => {
       expect.objectContaining({ role: "originator", person: expect.objectContaining({ id: alice.id }) }),
     ]);
     expect(idea.signals.algorithm).toBe("baseline-v0");
-    expect(idea.viewer?.isSteward).toBe(true);
-    expect((await h.call<IdeaDetail>("GET", `/ideas/${idea.id}`)).body.viewer).toBeNull();
+    expect(idea).not.toHaveProperty("viewer");
+    expect((await h.call("GET", `/ideas/${idea.id}/viewer`)).status).toBe(401);
 
     const timeline = await h.call<Page<ActivityDto>>("GET", `/ideas/${idea.id}/timeline`);
     expect(timeline.body.items.map((a) => a.action)).toEqual(["idea.proposed"]);
     const stages = await h.call("GET", `/ideas/${idea.slug}/stages`);
-    expect(stages.body).toEqual([expect.objectContaining({ from: null, to: "imagined" })]);
+    expect(stages.body.items).toEqual([expect.objectContaining({ from: null, to: "imagined" })]);
   });
 
   it("gives colliding titles distinct slugs and resolves ideas by id or slug", async () => {
@@ -72,10 +79,14 @@ describe("proposing an idea", () => {
 
   it("returns viewer state for signed-in readers", async () => {
     const idea = await h.idea(alice.token);
-    const asAlice = await h.call<IdeaDetail>("GET", `/ideas/${idea.id}`, { token: alice.token });
-    expect(asAlice.body.viewer).toMatchObject({ isSteward: true, stances: [], ratings: [] });
-    const asBob = await h.call<IdeaDetail>("GET", `/ideas/${idea.id}`, { token: bob.token });
-    expect(asBob.body.viewer?.isSteward).toBe(false);
+    const asAlice = await h.call<ViewerState>("GET", `/ideas/${idea.id}/viewer`, { token: alice.token });
+    expect(asAlice.headers.get("cache-control")).toBe("private, no-store");
+    expect((await h.call("GET", `/ideas/${idea.id}`, { token: alice.token })).body).toEqual(
+      (await h.call("GET", `/ideas/${idea.id}`)).body,
+    );
+    expect(asAlice.body).toMatchObject({ isSteward: true, stances: [], ratings: [] });
+    const asBob = await h.call<ViewerState>("GET", `/ideas/${idea.id}/viewer`, { token: bob.token });
+    expect(asBob.body.isSteward).toBe(false);
   });
 });
 
@@ -218,8 +229,8 @@ describe("revisions: the idea's narrative history", () => {
         changeNote: "Rename",
       },
     });
-    const list = await h.call<RevisionDto[]>("GET", `/ideas/${idea.id}/revisions`);
-    expect(list.body.map((r) => r.number)).toEqual([2, 1]);
+    const list = await h.call<Page<RevisionDto>>("GET", `/ideas/${idea.id}/revisions`);
+    expect(list.body.items.map((r) => r.number)).toEqual([2, 1]);
     const first = await h.call<RevisionDto>("GET", `/ideas/${idea.id}/revisions/${idea.revision.id}`);
     expect(first.body.content.title).toBe(idea.title);
   });
@@ -250,20 +261,58 @@ describe("stewardship", () => {
     expect(res.status).toBe(201);
     expect(res.body).toHaveLength(2);
     expect(
-      (await h.call<IdeaDetail>("GET", `/ideas/${idea.id}`, { token: bob.token })).body.viewer?.isSteward,
+      (await h.call<ViewerState>("GET", `/ideas/${idea.id}/viewer`, { token: bob.token })).body.isSteward,
     ).toBe(true);
   });
 });
 
 describe("listing", () => {
-  it("accepts offset 10,000 and asks for a narrower filter beyond it", async () => {
-    const read = (o: number) =>
-      h.call("GET", `/ideas?cursor=${Buffer.from(JSON.stringify({ o })).toString("base64url")}`);
-    expect((await read(10_000)).status).toBe(200);
-    expect(await read(10_001)).toMatchObject({
-      status: 400,
-      body: { error: { code: "validation_failed", message: "Narrow the list with a filter." } },
-    });
+  it("keeps a ranking generation across score changes and checks visibility on each continuation", async () => {
+    for (let i = 0; i < 6; i++)
+      await h.idea(alice.token, { title: "Rank movement " + i, tags: ["rankwalk"] });
+    const path = "/ideas?lens=attention&tag=rankwalk";
+    const snapshot = (await h.call<Page<IdeaListItem>>("GET", path + "&limit=100")).body.items.map(
+      (x) => x.id,
+    );
+    expect(snapshot).toHaveLength(6);
+    const first = (await h.call<Page<IdeaListItem>>("GET", path + "&limit=1")).body;
+    expect(first.items.map((x) => x.id)).toEqual(snapshot.slice(0, 1));
+    expect(
+      (await h.call("PUT", `/ideas/${snapshot[5]}/stances/important`, { token: bob.token })).status,
+    ).toBe(200);
+    const moderator = await h.user("ranking-moderator", "moderator");
+    const hide = async (id: string) =>
+      expect(
+        (
+          await h.call("POST", "/moderation", {
+            token: moderator.token,
+            body: { target: { kind: "idea", id }, action: "hide", reason: "Ranking visibility test" },
+          })
+        ).status,
+      ).toBe(200);
+    await hide(snapshot[1]!);
+    const cursor = first.nextCursor!;
+    expect((await h.call("GET", path + "&stage=imagined&cursor=" + cursor)).status).toBe(400);
+    expect((await h.call("GET", path.replace("attention", "emerging") + "&cursor=" + cursor)).status).toBe(
+      400,
+    );
+    const next = (await h.call<Page<IdeaListItem>>("GET", path + "&limit=1&cursor=" + cursor)).body;
+    expect(next.items.map((x) => x.id)).toEqual(snapshot.slice(2, 3));
+    await hide(snapshot[3]!);
+    const last = (await h.call<Page<IdeaListItem>>("GET", path + "&limit=100&cursor=" + next.nextCursor))
+      .body;
+    expect(last.items.map((x) => x.id)).toEqual(snapshot.slice(4));
+    expect(last.nextCursor).toBeNull();
+    await h.db.execute(
+      sql`update ranking_generations set published_at=now()-interval '11 minutes' where lens='attention'`,
+    );
+    expect((await h.call("GET", path + "&cursor=" + cursor)).status).toBe(400);
+    expect((await h.call("GET", path)).body.items[0].id).toBe(snapshot[5]);
+  });
+
+  it("rejects obsolete offset cursors", async () => {
+    const cursor = Buffer.from(JSON.stringify({ o: 10000 })).toString("base64url");
+    expect((await h.call("GET", "/ideas?cursor=" + cursor)).status).toBe(400);
   });
 
   it("lists newest first with opaque cursor pagination and filters", async () => {
@@ -303,7 +352,7 @@ describe("withdrawing a proposal", () => {
     const withdrawn = await h.call<RevisionDto>("POST", path, { token: bob.token });
     expect(withdrawn.body.status).toBe("withdrawn");
     expect((await h.call("POST", path, { token: bob.token })).status).toBe(422);
-    const listed = await h.call<RevisionDto[]>("GET", `/ideas/${idea.id}/revisions?status=withdrawn`);
-    expect(listed.body.map((r) => r.id)).toEqual([proposal.body.id]);
+    const listed = await h.call<Page<RevisionDto>>("GET", `/ideas/${idea.id}/revisions?status=withdrawn`);
+    expect(listed.body.items.map((r) => r.id)).toEqual([proposal.body.id]);
   });
 });

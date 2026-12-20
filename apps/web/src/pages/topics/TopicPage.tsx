@@ -14,7 +14,7 @@ import { topicIcon } from "@/lib/topic-icons";
 import { DEFAULT_CARD_DIMENSIONS, LENS_DIMENSIONS } from "@/lib/vocabulary";
 import { Button, ButtonLink } from "@/ui/Button";
 import { ChipLink } from "@/ui/Chip";
-import { EmptyState, Skeleton } from "@/ui/Feedback";
+import { EmptyState, ErrorState, Skeleton } from "@/ui/Feedback";
 import styles from "./topics.module.scss";
 
 const route = getRouteApi("/topics/$slug");
@@ -110,6 +110,8 @@ export function TopicPage() {
           </p>
           {ideas.isPending ? (
             <Skeleton lines={8} />
+          ) : ideas.isError ? (
+            <ErrorState error={ideas.error} onRetry={() => void ideas.refetch()} />
           ) : list.length ? (
             <ol className={styles.ideas} role="list">
               {list.map((idea) => (

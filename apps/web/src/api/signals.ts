@@ -1,9 +1,12 @@
+import { useSession } from "./session";
+import { pageOptions } from "./pages";
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import type {
   DeclareInvolvementRequest,
   EvaluationDto,
   EvaluationTarget,
   IdeaDetail,
+  ViewerState,
   InvolvementDto,
   Page,
   StancesResponse,
@@ -31,10 +34,7 @@ export const signalQueries = {
         ),
     }),
   involvements: (ref: string) =>
-    queryOptions({
-      queryKey: keys.ideaPart(ref, "involvements"),
-      queryFn: ({ signal }) => http.get<InvolvementDto[]>(`${ideaPath(ref)}/involvements`, undefined, signal),
-    }),
+    pageOptions<InvolvementDto>(keys.ideaPart(ref, "involvements"), `${ideaPath(ref)}/involvements`),
 };
 
 /**
@@ -43,7 +43,8 @@ export const signalQueries = {
  */
 export function useStance(idea: IdeaDetail) {
   const queryClient = useQueryClient();
-  const key = keys.idea(idea.slug);
+  const { me } = useSession();
+  const key = keys.ideaPart(idea.slug, "viewer", me?.id ?? null);
   return useMutation({
     mutationFn: ({ kind, on }: { kind: StanceKind; on: boolean }) =>
       on
@@ -51,15 +52,15 @@ export function useStance(idea: IdeaDetail) {
         : http.delete<StancesResponse>(`/ideas/${idea.id}/stances/${kind}`),
     onMutate: async ({ kind, on }) => {
       await queryClient.cancelQueries({ queryKey: key });
-      const previous = queryClient.getQueryData<IdeaDetail>(key);
-      if (previous?.viewer) {
+      const previous = queryClient.getQueryData<ViewerState>(key);
+      if (previous) {
         const excluded = MUTUALLY_EXCLUSIVE_STANCES.flatMap(([a, b]) =>
           a === kind ? [b] : b === kind ? [a] : [],
         );
         const stances = on
-          ? [...previous.viewer.stances.filter((s) => s !== kind && !excluded.includes(s)), kind]
-          : previous.viewer.stances.filter((s) => s !== kind);
-        queryClient.setQueryData<IdeaDetail>(key, { ...previous, viewer: { ...previous.viewer, stances } });
+          ? [...previous.stances.filter((s) => s !== kind && !excluded.includes(s)), kind]
+          : previous.stances.filter((s) => s !== kind);
+        queryClient.setQueryData<ViewerState>(key, { ...previous, stances });
       }
       return { previous };
     },
@@ -68,7 +69,7 @@ export function useStance(idea: IdeaDetail) {
     },
     onSettled: () =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: key }),
+        queryClient.invalidateQueries({ queryKey: keys.idea(idea.slug) }),
         queryClient.invalidateQueries({ queryKey: keys.allIdeas }),
       ]),
   });
@@ -100,7 +101,7 @@ export function useWithdrawEvaluation(target: EvaluationTarget, extra: readonly 
 export function useDeclareInvolvement(slug: string) {
   return useApiMutation(
     ({ capacity, ...input }: DeclareInvolvementRequest & { capacity: Capacity }) =>
-      http.put<InvolvementDto[]>(`${ideaPath(slug)}/involvements/${capacity}`, input),
+      http.put<Page<InvolvementDto>>(`${ideaPath(slug)}/involvements/${capacity}`, input),
     [keys.idea(slug)],
     { inlineErrors: true, success: "toast.involvementRecorded" },
   );
@@ -108,7 +109,7 @@ export function useDeclareInvolvement(slug: string) {
 
 export function useWithdrawInvolvement(slug: string) {
   return useApiMutation(
-    (capacity: Capacity) => http.delete<InvolvementDto[]>(`${ideaPath(slug)}/involvements/${capacity}`),
+    (capacity: Capacity) => http.delete<Page<InvolvementDto>>(`${ideaPath(slug)}/involvements/${capacity}`),
     [keys.idea(slug)],
   );
 }

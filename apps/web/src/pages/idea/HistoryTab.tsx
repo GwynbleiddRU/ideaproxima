@@ -1,3 +1,4 @@
+import { MoreItems } from "@/components/MoreItems";
 import { ReportButton } from "@/components/ReportButton";
 import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
@@ -33,8 +34,8 @@ import tabs from "./tabs.module.scss";
 export function HistoryTab() {
   const t = useMessage();
   const idea = useIdea();
-  const revisions = useQuery(ideaQueries.revisions(idea.slug));
-  const stages = useQuery(ideaQueries.stages(idea.slug));
+  const revisions = useInfiniteQuery(ideaQueries.revisions(idea.slug));
+  const stages = useInfiniteQuery(ideaQueries.stages(idea.slug));
   const [viewing, setViewing] = useState<RevisionSummaryDto | null>(null);
   const all = revisions.data ?? [];
   const proposed = all.filter((r) => r.status === "proposed");
@@ -96,6 +97,7 @@ export function HistoryTab() {
             ))}
           </ol>
         )}
+        <MoreItems query={stages} />
       </section>
 
       <section className={tabs.group}>
@@ -116,6 +118,7 @@ export function HistoryTab() {
         )}
       </section>
 
+      <MoreItems query={revisions} />
       <Timeline idea={idea} />
       <RevisionDialog revision={viewing} idea={idea} onClose={() => setViewing(null)} />
     </div>

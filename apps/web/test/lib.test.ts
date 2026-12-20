@@ -62,6 +62,7 @@ describe("layoutGraph", () => {
   });
   it("puts foundations left of the focus, what builds on it to the right, alternatives beside it", () => {
     const graph: GraphDto = {
+      truncated: false,
       focusId: "focus",
       nodes: [
         { ...ref("focus"), distance: 0 },

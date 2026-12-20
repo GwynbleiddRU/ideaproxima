@@ -1,6 +1,6 @@
 import { contentAttrs } from "@/lib/content-language";
 import { LocalizedText, useMessage } from "@/locales/react";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { isApiError } from "@/api/http";
@@ -25,12 +25,13 @@ export function EditIdeaPage() {
   const t = useMessage();
   const { idea: ref } = route.useParams();
   const idea = useSuspenseQuery(ideaQueries.detail(ref)).data;
-  const { isModerator } = useSession();
+  const { me, isModerator } = useSession();
+  const viewer = useQuery(ideaQueries.viewer(ref, me?.id)).data;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const submit = useSubmitRevision(idea.slug);
   const [changeNote, setChangeNote] = useState("");
-  const publishes = !!idea.viewer?.isSteward || isModerator;
+  const publishes = !!viewer?.isSteward || isModerator;
   const conflict = isApiError(submit.error, 409);
 
   const initial: IdeaDraft = {

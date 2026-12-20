@@ -1,3 +1,4 @@
+import type { Page } from "@ideaproxima/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import type {
@@ -128,8 +129,8 @@ describe("lifecycle: imagined → developed → examined → tested → implemen
     });
     expect(ev.body.outcome).toMatchObject({ result: "failed", initiativeId: pilot.body.id });
 
-    const history = await h.call<StageTransitionDto[]>("GET", `/ideas/${idea.id}/stages`);
-    expect(history.body.map((t) => t.to)).toEqual([
+    const history = await h.call<Page<StageTransitionDto>>("GET", `/ideas/${idea.id}/stages`);
+    expect(history.body.items.map((t) => t.to)).toEqual([
       "imagined",
       "developed",
       "examined",
@@ -214,8 +215,8 @@ describe("reading initiatives", () => {
         lessons: "Fund a proper systematic review.",
       },
     });
-    const list = await h.call<InitiativeDto[]>("GET", `/ideas/${idea.id}/initiatives`);
-    expect(list.body.map((i) => [i.title, i.outcomes.length])).toEqual([["Literature review", 1]]);
+    const list = await h.call<Page<InitiativeDto>>("GET", `/ideas/${idea.id}/initiatives`);
+    expect(list.body.items.map((i) => [i.title, i.outcomes.length])).toEqual([["Literature review", 1]]);
     const one = await h.call<InitiativeDto>("GET", `/initiatives/${created.body.id}`);
     expect(one.body.outcomes[0]).toMatchObject({
       result: "inconclusive",

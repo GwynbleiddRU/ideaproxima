@@ -208,10 +208,12 @@ test("the Arabic fixture reaches the remaining reading and editor screens", asyn
   await signIn(page);
 
   const idea: IdeaDetail = await (await page.request.get("/v1" + ideaPath)).json();
-  const claims: IdeaClaimDto[] = await (await page.request.get("/v1" + ideaPath + "/claims")).json();
-  const claimId = claims[0]!.id;
+  const claims: { items: IdeaClaimDto[] } = await (
+    await page.request.get("/v1" + ideaPath + "/claims")
+  ).json();
+  const claimId = claims.items[0]!.id;
   const claim: ClaimDetailDto = await (await page.request.get("/v1/claims/" + claimId)).json();
-  const sourceId = claim.evidence.find((item) => item.source)?.source?.id;
+  const sourceId = claim.evidence.items.find((item) => item.source)?.source?.id;
   expect(sourceId).toBeTruthy();
 
   for (const [path, name, copy] of [

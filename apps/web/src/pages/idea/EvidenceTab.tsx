@@ -1,7 +1,8 @@
+import { MoreItems } from "@/components/MoreItems";
 import { vocabularyField } from "@/lib/vocabulary";
 import { formatNumber } from "@/lib/format";
 import { useMessage } from "@/locales/react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { FileQuestion, Plus } from "lucide-react";
@@ -27,16 +28,26 @@ export function EvidenceTab() {
   const idea = useIdea();
   const can = usePermissions(idea);
   const gate = useAuthGate();
-  const claims = useQuery(knowledgeQueries.ideaClaims(idea.slug));
+  const claims = useInfiniteQuery(knowledgeQueries.ideaClaims(idea.slug));
   const [adding, setAdding] = useState(false);
   const hash = useLocation({ select: (l) => l.hash });
   const targetId = hash.startsWith("claim-") ? hash.slice("claim-".length) : null;
+
+  const missingAnchor =
+    targetId &&
+    /^[a-f0-9-]{36}$/i.test(targetId) &&
+    claims.data &&
+    !claims.data.some((c) => c.id === targetId)
+      ? targetId
+      : null;
+  const anchor = useQuery(knowledgeQueries.linkedClaim(idea.slug, missingAnchor));
+  const anchored = anchor.data?.items[0];
 
   // Deep links (from claim markers in the narrative) scroll to their claim once it is rendered.
   useEffect(() => {
     if (targetId && claims.data)
       document.getElementById(`claim-${targetId}`)?.scrollIntoView({ block: "center" });
-  }, [targetId, claims.data]);
+  }, [targetId, claims.data, anchored]);
 
   return (
     <div className={styles.tab}>
@@ -49,6 +60,15 @@ export function EvidenceTab() {
           </Button>
         }
       />
+      {anchored && missingAnchor && (
+        <ClaimCard
+          key={anchored.id}
+          claim={anchored}
+          ideaSlug={idea.slug}
+          canUnlink={can.canCurate(anchored.addedBy.id)}
+          defaultOpen
+        />
+      )}
       {claims.isPending ? (
         <Skeleton lines={8} />
       ) : claims.isError ? (
@@ -67,6 +87,7 @@ export function EvidenceTab() {
         </EmptyState>
       ) : (
         <>
+          {claims.hasNextPage && <p>{t("idea.evidence.partial")}</p>}
           <ClaimsOverview statuses={claims.data.map((c) => c.derived.status)} counts={idea.signals.counts} />
           {CLAIM_ROLES.map((role) => {
             const group = claims.data
@@ -99,6 +120,7 @@ export function EvidenceTab() {
           })}
         </>
       )}
+      <MoreItems query={claims} />
       <AddClaimDialog open={adding} onClose={() => setAdding(false)} idea={idea} />
     </div>
   );

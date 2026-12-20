@@ -1,7 +1,7 @@
 import { vocabularyField } from "@/lib/vocabulary";
 import { useMessage } from "@/locales/react";
 import { useState, type FormEvent } from "react";
-import type { IdeaDetail } from "@ideaproxima/contracts";
+import type { ViewedIdea as IdeaDetail } from "@/api/ideas";
 import {
   CAPACITIES,
   CAPACITY_INFO,

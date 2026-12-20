@@ -132,9 +132,7 @@ assessments. Separate tables make it structurally hard to let popularity leak in
 
 ### ADR-11 Opaque cursors
 
-Clients get `nextCursor` strings and never construct them. Metric-sorted lists use offsets internally (values shift
-between requests anyway). Chronological streams use keyset positions (no skips or repeats as rows arrive). The
-server can change strategy per endpoint without breaking clients.
+Clients pass opaque `nextCursor` values back unchanged. Chronological streams and bounded resource lists seek from immutable keys. Fact-list anchors resolve their original database ordering columns by ID, preserving sub-millisecond precision even after withdrawal. Mutable discovery lenses share immutable generations across filters. A cursor binds its generation, ordering value, ID, filters, locale and caller scope. The server applies current origin visibility before paging and again during idea hydration. A generation expires ten minutes after publication. An invalid continuation returns HTTP 400 and the client restarts without a cursor. Search retains its bounded offset.
 
 ### ADR-12 Server-side sessions, scrypt
 
@@ -398,9 +396,9 @@ An export job reads the owner's data and sends an owner-bound, single-use downlo
   measurements. The [plan 09 capacity model](production/09-read-scalability.md#capacity-model) records the baseline.
 - Consider async refresh at sustained rates above five signal writes per second on one idea, or when write
   p95 exceeds 150 ms and PostgreSQL shows metric lock waits. Measure write-to-visible lag against the 2 s p95 target.
-- Lens pagination is offset-based on materialised metrics. Switch hot lenses to keyset on `(value, idea_id)`.
+- The metrics writer materialises 30-day attention, the visible-idea attention median and lens generations. Readers seek on `(generation, value, idea_id)`. Compound orders use a dense rank over the original criteria and retain the descending ID tie-break.
 - Evidence counts per idea are subqueries over `idea_claims` → `evidence`. Materialise them if idea pages slow down.
-- Graph traversal is a recursive CTE capped at depth 4. Add a closure table or a graph-analytics sidecar only if
+- Graph traversal expands visible breadth-first frontiers to depth 4 and 500 nodes. The response flags truncation when an additional visible node is reachable. Add a closure table or a graph-analytics sidecar only if
   deeper or global graph analytics are needed.
 - Full-text search uses GIN indexes on the two vectors in `search_documents`. Semantic search plugs in as an additional
   query in `modules/search` (pgvector).

@@ -1,3 +1,5 @@
+import { decayAttention } from "../metrics/service";
+import { refreshLensStatistics } from "../metrics/rankings";
 import { reconcileSearch } from "../search/indexing";
 import { cleanupPage, cleanupPayload } from "../moderation/cleanup";
 import { expireHold } from "../moderation/holds";
@@ -73,3 +75,6 @@ jobRegistry.register("search.reconcile", emptyPayload, async (ctx) => {
 });
 jobRegistry.register("metrics.reconcile", emptyPayload, reconcileMetrics);
 jobRegistry.register("metrics.refresh", z.strictObject({ ideaId: z.uuid() }), refreshMetricsJob);
+
+jobRegistry.register("metrics.lens_statistics", emptyPayload, refreshLensStatistics);
+jobRegistry.register("metrics.decay_attention", emptyPayload, decayAttention);

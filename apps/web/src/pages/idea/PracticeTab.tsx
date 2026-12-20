@@ -1,8 +1,9 @@
+import { MoreItems } from "@/components/MoreItems";
 import { ReportButton } from "@/components/ReportButton";
 import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
 import { LocalizedText, useMessage } from "@/locales/react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { ExternalLink, HandHelping, Lightbulb, Rocket } from "lucide-react";
 import type { IdeaDetail, InitiativeDto } from "@ideaproxima/contracts";
@@ -63,7 +64,7 @@ export function PracticeTab() {
 function People({ idea }: { idea: IdeaDetail }) {
   const t = useMessage();
   const gate = useAuthGate();
-  const involvements = useQuery(signalQueries.involvements(idea.slug));
+  const involvements = useInfiniteQuery(signalQueries.involvements(idea.slug));
   const [open, setOpen] = useState(false);
   const all = involvements.data ?? [];
   return (
@@ -121,6 +122,7 @@ function People({ idea }: { idea: IdeaDetail }) {
           {t("idea.practice.peopleInvite")}
         </EmptyState>
       )}
+      <MoreItems query={involvements} />
       <InvolveDialog open={open} onClose={() => setOpen(false)} idea={idea} />
     </section>
   );
@@ -129,7 +131,7 @@ function People({ idea }: { idea: IdeaDetail }) {
 function Initiatives({ idea }: { idea: IdeaDetail }) {
   const t = useMessage();
   const gate = useAuthGate();
-  const initiatives = useQuery(practiceQueries.initiatives(idea.slug));
+  const initiatives = useInfiniteQuery(practiceQueries.initiatives(idea.slug));
   const [creating, setCreating] = useState(false);
   return (
     <section className={tabs.group}>
@@ -155,6 +157,7 @@ function Initiatives({ idea }: { idea: IdeaDetail }) {
           {t("idea.practice.initiativeInvite")}
         </EmptyState>
       )}
+      <MoreItems query={initiatives} />
       <CreateInitiativeDialog open={creating} onClose={() => setCreating(false)} idea={idea} />
     </section>
   );

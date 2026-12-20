@@ -207,7 +207,7 @@ beforeAll(async () => {
       paths: [evaluationPath, evaluationPath + "&history=all"],
     },
     involvement: {
-      id: involvement[0].id,
+      id: involvement.items[0].id,
       markers: { note: "Involvement note marker" },
       paths: [ideaPath + "/involvements"],
     },
@@ -373,7 +373,7 @@ it("protects current revisions, preserves sibling fields and rolls both projecti
   expect((await moderate("person", author.id, "constructor", "hide")).status).toBe(400);
   const { id, markers } = examples.evidence;
   expect((await moderate("evidence", id, "locator", "hide")).status).toBe(200);
-  const [entry] = (await h.call("GET", examples.claim.paths[0]!)).body.evidence;
+  const [entry] = (await h.call("GET", examples.claim.paths[0]!)).body.evidence.items;
   expect(entry).toMatchObject({
     redacted: true,
     locator: "",

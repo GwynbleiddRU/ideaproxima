@@ -1,7 +1,9 @@
+import type { IdeaClaimsQuery, PageQuery } from "@ideaproxima/contracts";
+import { factPage } from "../shared/pagination";
 import { visibleSubject, obscuredIds } from "../moderation/holds";
 import { indexSubject } from "../search/indexing";
 import { fieldRedactions } from "../moderation/visibility";
-import { and, asc, eq, inArray, isNull, max, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import type {
   AddClaimRequest,
   ArgumentDto,
@@ -126,20 +128,30 @@ export async function claimDtos(ctx: Ctx, rows: ClaimRow[]): Promise<Map<string,
   );
 }
 
-export async function listIdeaClaims(ctx: Ctx, ideaRef: string): Promise<IdeaClaimDto[]> {
+export async function listIdeaClaims(ctx: Ctx, ideaRef: string, query: IdeaClaimsQuery, linkId?: string) {
   const idea = await findIdea(ctx, ideaRef);
-  const links = await ctx.db
+  const page = factPage(query, `claims:${idea.id}:${query.claim ?? ""}`, [
+    ideaClaims.position,
+    ideaClaims.addedAt,
+    ideaClaims.id,
+  ]);
+  const result = await ctx.db
     .select({ link: ideaClaims, claim: claims })
     .from(ideaClaims)
     .innerJoin(claims, eq(claims.id, ideaClaims.claimId))
     .where(
       and(
         eq(ideaClaims.ideaId, idea.id),
+        page.after,
+        query.claim ? eq(ideaClaims.claimId, query.claim) : undefined,
+        linkId ? eq(ideaClaims.id, linkId) : undefined,
         isNull(ideaClaims.removedAt),
         isModerator(ctx) ? undefined : and(isNull(claims.hiddenAt), visibleSubject(ctx, "claim")),
       ),
     )
-    .orderBy(asc(ideaClaims.position), asc(ideaClaims.addedAt));
+    .orderBy(...page.order)
+    .limit(page.take);
+  const { items: links, nextCursor } = page.slice(result, (r) => r.link.id);
   const [dtos, refs] = await Promise.all([
     claimDtos(
       ctx,
@@ -150,15 +162,18 @@ export async function listIdeaClaims(ctx: Ctx, ideaRef: string): Promise<IdeaCla
       links.map((l) => l.link.addedBy),
     ),
   ]);
-  return links.map(({ link }) => ({
-    ...dtos.get(link.claimId)!,
-    linkId: link.id,
-    role: link.role,
-    depth: link.depth,
-    position: link.position,
-    addedBy: refOrUnknown(refs, link.addedBy),
-    addedAt: iso(link.addedAt),
-  }));
+  return {
+    nextCursor,
+    items: links.map(({ link }) => ({
+      ...dtos.get(link.claimId)!,
+      linkId: link.id,
+      role: link.role,
+      depth: link.depth,
+      position: link.position,
+      addedBy: refOrUnknown(refs, link.addedBy),
+      addedAt: iso(link.addedAt),
+    })),
+  };
 }
 
 // ---------------------------------------------------------------- claims
@@ -243,8 +258,7 @@ export async function addClaimToIdea(
     await refreshIdeaMetrics(tx, [idea.id]);
     return { ideaId: idea.id, linkId: link!.id };
   });
-  const all = await listIdeaClaims(ctx, ideaId);
-  return all.find((c) => c.linkId === linkId)!;
+  return (await listIdeaClaims(ctx, ideaId, { limit: 1 }, linkId)).items[0]!;
 }
 
 export async function unlinkClaim(ctx: Ctx, ideaRef: string, linkId: string): Promise<void> {
@@ -275,7 +289,7 @@ export async function unlinkClaim(ctx: Ctx, ideaRef: string, linkId: string): Pr
 
 export async function getClaim(ctx: Ctx, claimId: string): Promise<ClaimDetailDto> {
   const claim = await findClaim(ctx, claimId);
-  const [dtoMap, ideaLinks, evidenceRows, argumentRows] = await Promise.all([
+  const [dtoMap, ideaLinks, evidencePage, argumentPage] = await Promise.all([
     claimDtos(ctx, [claim]),
     ctx.db
       .select({
@@ -295,27 +309,14 @@ export async function getClaim(ctx: Ctx, claimId: string): Promise<ClaimDetailDt
           isModerator(ctx) ? undefined : and(isNull(ideas.hiddenAt), visibleSubject(ctx, "idea")),
         ),
       ),
-    ctx.db
-      .select()
-      .from(evidence)
-      .where(and(eq(evidence.claimId, claim.id), isModerator(ctx) ? undefined : isNull(evidence.hiddenAt)))
-      .orderBy(asc(evidence.createdAt)),
-    ctx.db
-      .select()
-      .from(argumentsTable)
-      .where(
-        and(
-          eq(argumentsTable.claimId, claim.id),
-          isModerator(ctx) ? undefined : isNull(argumentsTable.hiddenAt),
-        ),
-      )
-      .orderBy(asc(argumentsTable.createdAt)),
+    claimEvidencePage(ctx, claim.id, { limit: 20 }),
+    argumentPageFor(ctx, "claim", claim.id, { limit: 20 }),
   ]);
   return {
     ...dtoMap.get(claim.id)!,
     ideas: ideaLinks,
-    evidence: await evidenceDtos(ctx, evidenceRows),
-    arguments: await argumentDtos(ctx, argumentRows),
+    evidence: evidencePage,
+    arguments: argumentPage,
   };
 }
 
@@ -686,33 +687,65 @@ export async function withdrawArgument(ctx: Ctx, argumentId: string): Promise<Ar
   return (await argumentDtos(ctx, [row]))[0]!;
 }
 
-export async function listIdeaArguments(ctx: Ctx, ideaRef: string): Promise<ArgumentDto[]> {
-  const idea = await findIdea(ctx, ideaRef);
+async function claimEvidencePage(ctx: Ctx, id: string, query: PageQuery) {
+  const page = factPage(query, "evidence:" + id, [evidence.createdAt, evidence.id]);
+  const rows = await ctx.db
+    .select()
+    .from(evidence)
+    .where(
+      and(
+        eq(evidence.claimId, id),
+        page.after,
+        isModerator(ctx) ? undefined : and(isNull(evidence.hiddenAt), visibleSubject(ctx, "evidence")),
+      ),
+    )
+    .orderBy(...page.order)
+    .limit(page.take);
+  const { items, nextCursor } = page.slice(rows, (r) => r.id);
+  return { items: await evidenceDtos(ctx, items), nextCursor };
+}
+export async function listClaimEvidence(ctx: Ctx, id: string, query: PageQuery) {
+  await findClaim(ctx, id);
+  return claimEvidencePage(ctx, id, query);
+}
+async function argumentPageFor(ctx: Ctx, kind: "idea" | "claim" | "argument", id: string, query: PageQuery) {
+  const target = {
+    idea: argumentsTable.ideaId,
+    claim: argumentsTable.claimId,
+    argument: argumentsTable.parentArgumentId,
+  }[kind];
+  const page = factPage(query, "arguments:" + kind + ":" + id, [argumentsTable.createdAt, argumentsTable.id]);
   const rows = await ctx.db
     .select()
     .from(argumentsTable)
     .where(
-      and(eq(argumentsTable.ideaId, idea.id), isModerator(ctx) ? undefined : isNull(argumentsTable.hiddenAt)),
-    )
-    .orderBy(asc(argumentsTable.createdAt));
-  return argumentDtos(ctx, rows);
-}
-
-export async function getArgument(
-  ctx: Ctx,
-  argumentId: string,
-): Promise<ArgumentDto & { replies: ArgumentDto[] }> {
-  const [row] = await ctx.db.select().from(argumentsTable).where(eq(argumentsTable.id, argumentId));
-  if (!row || (row.hiddenAt && !isModerator(ctx))) throw notFound("argument_not_found");
-  const replies = await ctx.db
-    .select()
-    .from(argumentsTable)
-    .where(
       and(
-        eq(argumentsTable.parentArgumentId, row.id),
-        isModerator(ctx) ? undefined : isNull(argumentsTable.hiddenAt),
+        eq(target, id),
+        page.after,
+        isModerator(ctx) ? undefined : and(isNull(argumentsTable.hiddenAt), visibleSubject(ctx, "argument")),
       ),
     )
-    .orderBy(asc(argumentsTable.createdAt));
-  return { ...(await argumentDtos(ctx, [row]))[0]!, replies: await argumentDtos(ctx, replies) };
+    .orderBy(...page.order)
+    .limit(page.take);
+  const { items, nextCursor } = page.slice(rows, (r) => r.id);
+  return { items: await argumentDtos(ctx, items), nextCursor };
+}
+export async function listClaimArguments(ctx: Ctx, id: string, query: PageQuery) {
+  await findClaim(ctx, id);
+  return argumentPageFor(ctx, "claim", id, query);
+}
+export async function listIdeaArguments(ctx: Ctx, ref: string, query: PageQuery) {
+  const idea = await findIdea(ctx, ref);
+  return argumentPageFor(ctx, "idea", idea.id, query);
+}
+export async function getArgument(ctx: Ctx, id: string, query: PageQuery) {
+  const [row] = await ctx.db
+    .select()
+    .from(argumentsTable)
+    .where(and(eq(argumentsTable.id, id), visibleSubject(ctx, "argument")));
+  if (!row || (row.hiddenAt && !isModerator(ctx))) throw notFound("argument_not_found");
+  return {
+    ...(await argumentDtos(ctx, [row]))[0]!,
+    replies: await argumentPageFor(ctx, "argument", id, query),
+  };
 }

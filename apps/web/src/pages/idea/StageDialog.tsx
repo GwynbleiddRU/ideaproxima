@@ -1,8 +1,9 @@
+import { MoreItems } from "@/components/MoreItems";
 import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
 import { vocabularyText } from "@/locales/runtime";
 import { useMessage } from "@/locales/react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import type { IdeaDetail } from "@ideaproxima/contracts";
 import { IDEA_STAGE_INFO, IDEA_STAGES, LIMITS, stageProofReason, type IdeaStage } from "@ideaproxima/domain";
@@ -46,7 +47,7 @@ function StageForm({ idea, onDone }: { idea: IdeaDetail; onDone: () => void }) {
   const [to, setTo] = useState<IdeaStage | null>(null);
   const [rationale, setRationale] = useState("");
   const [initiativeId, setInitiativeId] = useState("");
-  const initiatives = useQuery(practiceQueries.initiatives(idea.slug));
+  const initiatives = useInfiniteQuery(practiceQueries.initiatives(idea.slug));
   const transition = useTransitionStage(idea.slug);
 
   const submit = (event: FormEvent) => {
@@ -122,6 +123,7 @@ function StageForm({ idea, onDone }: { idea: IdeaDetail; onDone: () => void }) {
           )}
         </Field>
       )}
+      <MoreItems query={initiatives} />
       <FormError error={transition.error} />
       <div className={forms.actions}>
         <Button onClick={onDone}>{t("common.cancel")}</Button>

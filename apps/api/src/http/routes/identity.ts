@@ -256,6 +256,11 @@ export const identityRoutes = new Hono<AppEnv>()
     return c.json({ ok: true });
   })
   .get("/people/:handle", async (c) => c.json(await identity.getProfile(c.get("ctx"), c.req.param("handle"))))
+  .get("/people/:handle/involvements", async (c) =>
+    c.json(
+      await identity.listProfileInvolvements(c.get("ctx"), c.req.param("handle"), queryOf(c, PageQuery)),
+    ),
+  )
   .get("/people/:handle/activity", async (c) => {
     const q = queryOf(c, PageQuery);
     return c.json(await history.personActivity(c.get("ctx"), c.req.param("handle"), q.limit, q.cursor));

@@ -1,7 +1,8 @@
+import { MoreItems } from "@/components/MoreItems";
 import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
 import { LocalizedText, useMessage } from "@/locales/react";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState, type CSSProperties } from "react";
 import { ArrowUpRight, ChevronDown, Gauge, Link2, Paperclip } from "lucide-react";
@@ -177,9 +178,10 @@ export function ClaimCard({
 
 function ClaimEvidence({ claimId, ideaSlug }: { claimId: string; ideaSlug: string }) {
   const t = useMessage();
-  const { data, isPending } = useQuery(knowledgeQueries.claim(claimId));
+  const page = useInfiniteQuery(knowledgeQueries.evidence(claimId));
+  const { data, isPending } = page;
   if (isPending) return <Skeleton lines={3} />;
-  const evidence = data?.evidence ?? [];
+  const evidence = data ?? [];
   return (
     <div className={styles.evidenceList}>
       {evidence.length ? (
@@ -189,6 +191,7 @@ function ClaimEvidence({ claimId, ideaSlug }: { claimId: string; ideaSlug: strin
           {t("idea.claim.evidenceInvite")}
         </EmptyState>
       )}
+      <MoreItems query={page} />
     </div>
   );
 }

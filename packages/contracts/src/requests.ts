@@ -503,6 +503,8 @@ export const PageQuery = z.object({
   cursor: z.string().max(500).optional(),
 });
 
+export type PageQuery = z.infer<typeof PageQuery>;
+
 export const CaseDetailQuery = z.object({ beforeReport: id.optional(), beforeDecision: id.optional() });
 export const CaseQuery = PageQuery.extend({
   state: z.enum(CASE_STATES).optional(),
@@ -544,7 +546,12 @@ export const ActivityQuery = PageQuery.extend({
 });
 export type ActivityQuery = z.infer<typeof ActivityQuery>;
 
-export const RevisionsQuery = z.object({ status: z.enum(REVISION_STATUSES).optional() });
+export const IdeaClaimsQuery = PageQuery.extend({
+  claim: id.optional().describe("Return the link to this claim, for a direct narrative anchor."),
+});
+export type IdeaClaimsQuery = z.infer<typeof IdeaClaimsQuery>;
+
+export const RevisionsQuery = PageQuery.extend({ status: z.enum(REVISION_STATUSES).optional() });
 export type RevisionsQuery = z.infer<typeof RevisionsQuery>;
 
 // ---------------------------------------------------------------- catalog administration

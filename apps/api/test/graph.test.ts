@@ -1,3 +1,5 @@
+import { sql } from "drizzle-orm";
+import type { Page } from "@ideaproxima/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { GraphDto, IdeaDetail, IdeaRelationView, RelationDto } from "@ideaproxima/contracts";
 import { createHarness, type Harness } from "./harness";
@@ -35,6 +37,21 @@ beforeAll(async () => {
 afterAll(() => h.close());
 
 describe("idea graph", () => {
+  it("caps a wide first frontier at 500 visible nodes, including the focus", async () => {
+    const focus = await h.idea(u.token);
+    await h.db.execute(sql`with neighbours as (
+      insert into ideas(slug,title,summary,proposed_by)
+        select 'wide-'||n,'Wide graph','Reference node',${u.id} from generate_series(1,501) n returning ideas.id)
+      insert into idea_relations(from_idea_id,to_idea_id,type,proposed_by)
+        select n.id,${focus.id},'requires',${u.id} from neighbours n`);
+    const result = (await h.call<GraphDto>("GET", `/ideas/${focus.id}/graph?direction=downstream&depth=4`))
+      .body;
+    expect(result.truncated).toBe(true);
+    expect(result.nodes).toHaveLength(500);
+    expect(result.nodes.filter((n) => n.distance === 1)).toHaveLength(499);
+    expect(result.edges).toHaveLength(499);
+  });
+
   it("answers 'what would realising this unlock?' (downstream traversal)", async () => {
     const res = await h.call<GraphDto>(
       "GET",
@@ -76,11 +93,11 @@ describe("idea graph", () => {
   });
 
   it("phrases relations from the focal idea", async () => {
-    const rels = await h.call<IdeaRelationView[]>(
+    const rels = await h.call<Page<IdeaRelationView>>(
       "GET",
       `/ideas/${ideas["Molecular manufacturing"]!.id}/relations`,
     );
-    expect(rels.body.map((r) => `${r.phrase} ${r.other.title}`).sort()).toEqual([
+    expect(rels.body.items.map((r) => `${r.phrase} ${r.other.title}`).sort()).toEqual([
       "is required by Medical microbots",
       "is required by Water-cleaning nanorobots",
     ]);
@@ -91,8 +108,8 @@ describe("idea graph", () => {
       ["Membrane filtration", "Atmospheric water"],
       ["Atmospheric water", "Membrane filtration"],
     ] as const) {
-      const rels = await h.call<IdeaRelationView[]>("GET", `/ideas/${ideas[focal]!.id}/relations`);
-      const complement = rels.body.find((r) => r.type === "complements")!;
+      const rels = await h.call<Page<IdeaRelationView>>("GET", `/ideas/${ideas[focal]!.id}/relations`);
+      const complement = rels.body.items.find((r) => r.type === "complements")!;
       expect(complement).toMatchObject({
         direction: "symmetric",
         phrase: "complements",
@@ -120,11 +137,11 @@ describe("idea graph", () => {
       (await h.call("POST", `/relations/${rel.body.id}/retract`, { token: stranger.token })).status,
     ).toBe(403);
     expect((await h.call("POST", `/relations/${rel.body.id}/retract`, { token: u.token })).status).toBe(200); // steward of both ideas
-    const rels = await h.call<IdeaRelationView[]>(
+    const rels = await h.call<Page<IdeaRelationView>>(
       "GET",
       `/ideas/${ideas["Medical microbots"]!.id}/relations`,
     );
-    expect(rels.body.map((r) => r.type)).toEqual(["requires"]);
+    expect(rels.body.items.map((r) => r.type)).toEqual(["requires"]);
     expect(
       (
         await h.call("POST", "/evaluations", {

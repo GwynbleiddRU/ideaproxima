@@ -1,10 +1,11 @@
+import type { PageQuery } from "@ideaproxima/contracts";
+import { factPage } from "../shared/pagination";
 import { fieldRedactions } from "../moderation/visibility";
-import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type {
   DeclareInvolvementRequest,
   EvaluationDto,
   EvaluationsQuery,
-  InvolvementDto,
   Page,
   SubmitEvaluationRequest,
   ViewerState,
@@ -330,13 +331,16 @@ export async function retractStance(
 
 // ---------------------------------------------------------------- involvements
 
-export async function listInvolvements(ctx: Ctx, ideaRef: string): Promise<InvolvementDto[]> {
+export async function listInvolvements(ctx: Ctx, ideaRef: string, query: PageQuery) {
   const idea = await findIdea(ctx, ideaRef);
-  const rows = await ctx.db
+  const page = factPage(query, "involvements:" + idea.id, [involvements.createdAt, involvements.id]);
+  const result = await ctx.db
     .select()
     .from(involvements)
-    .where(and(eq(involvements.ideaId, idea.id), isNull(involvements.supersededAt)))
-    .orderBy(asc(involvements.createdAt));
+    .where(and(eq(involvements.ideaId, idea.id), isNull(involvements.supersededAt), page.after))
+    .orderBy(...page.order)
+    .limit(page.take);
+  const { items: rows, nextCursor } = page.slice(result, (r) => r.id);
   const refs = await personRefs(
     ctx,
     rows.map((r) => r.personId),
@@ -346,14 +350,17 @@ export async function listInvolvements(ctx: Ctx, ideaRef: string): Promise<Invol
     "involvement",
     rows.map((r) => r.id),
   );
-  return rows.map((r) => ({
-    id: r.id,
-    person: refOrUnknown(refs, r.personId),
-    capacity: r.capacity,
-    status: r.status,
-    ...project(r.id, { note: r.note }),
-    since: iso(r.createdAt),
-  }));
+  return {
+    nextCursor,
+    items: rows.map((r) => ({
+      id: r.id,
+      person: refOrUnknown(refs, r.personId),
+      capacity: r.capacity,
+      status: r.status,
+      ...project(r.id, { note: r.note }),
+      since: iso(r.createdAt),
+    })),
+  };
 }
 
 /** Declares (or updates) how the actor is involved with an idea in one capacity. The previous state is superseded. */
@@ -362,7 +369,7 @@ export async function declareInvolvement(
   ideaRef: string,
   capacity: Capacity,
   input: DeclareInvolvementRequest,
-): Promise<InvolvementDto[]> {
+) {
   authorize(ctx.actor, "signal.express");
   const actorId = ctx.actor.id;
   const ideaId = await inTransaction(ctx, async (tx) => {
@@ -397,14 +404,10 @@ export async function declareInvolvement(
     });
     return idea.id;
   });
-  return listInvolvements(ctx, ideaId);
+  return listInvolvements(ctx, ideaId, { limit: 20 });
 }
 
-export async function withdrawInvolvement(
-  ctx: Ctx,
-  ideaRef: string,
-  capacity: Capacity,
-): Promise<InvolvementDto[]> {
+export async function withdrawInvolvement(ctx: Ctx, ideaRef: string, capacity: Capacity) {
   authorize(ctx.actor, "signal.express");
   const actorId = ctx.actor.id;
   const ideaId = await inTransaction(ctx, async (tx) => {
@@ -432,5 +435,5 @@ export async function withdrawInvolvement(
     }
     return idea.id;
   });
-  return listInvolvements(ctx, ideaId);
+  return listInvolvements(ctx, ideaId, { limit: 20 });
 }

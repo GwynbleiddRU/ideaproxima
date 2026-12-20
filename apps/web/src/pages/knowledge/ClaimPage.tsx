@@ -1,7 +1,8 @@
+import { MoreItems } from "@/components/MoreItems";
 import { contentAttrs } from "@/lib/content-language";
 import { vocabularyField } from "@/lib/vocabulary";
 import { LocalizedText, useMessage } from "@/locales/react";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { MessageSquarePlus, Plus, Scale } from "lucide-react";
@@ -31,6 +32,8 @@ export function ClaimPage() {
   const t = useMessage();
   const { claim: id } = route.useParams();
   const claim = useSuspenseQuery(knowledgeQueries.claim(id)).data;
+  const evidence = useInfiniteQuery(knowledgeQueries.evidence(id, claim.evidence));
+  const args = useInfiniteQuery(knowledgeQueries.claimArguments(id, claim.arguments));
   const gate = useAuthGate();
   const [dialog, setDialog] = useState<"evidence" | "assess" | "argue" | null>(null);
   const invalidate = [keys.claim(claim.id)];
@@ -95,11 +98,14 @@ export function ClaimPage() {
           <section>
             <SectionHeading
               eyebrow={t("claimPage.forAndAgainst")}
-              title={t("common.countLabel", { label: t("claimPage.evidence"), count: claim.evidence.length })}
+              title={t("common.countLabel", {
+                label: t("claimPage.evidence"),
+                count: (evidence.data ?? []).length,
+              })}
             />
-            {claim.evidence.length ? (
+            {(evidence.data ?? []).length ? (
               <div className={styles.stack}>
-                {claim.evidence.map((e) => (
+                {evidence.data?.map((e) => (
                   <EvidenceItem key={e.id} evidence={e} />
                 ))}
               </div>
@@ -108,13 +114,14 @@ export function ClaimPage() {
                 {t("claimPage.noEvidenceHelp")}
               </EmptyState>
             )}
+            <MoreItems query={evidence} />
           </section>
           <section>
             <SectionHeading
               eyebrow={t("claimPage.reasoning")}
               title={t("common.countLabel", {
                 label: t("claimPage.arguments"),
-                count: claim.arguments.length,
+                count: (args.data ?? []).length,
               })}
             />
             {dialog === "argue" && (
@@ -127,10 +134,11 @@ export function ClaimPage() {
               </div>
             )}
             <div className={styles.stack}>
-              {claim.arguments.map((a) => (
+              {args.data?.map((a) => (
                 <ArgumentCard key={a.id} argument={a} invalidate={invalidate} />
               ))}
             </div>
+            <MoreItems query={args} />
           </section>
         </div>
         <aside className={styles.side}>

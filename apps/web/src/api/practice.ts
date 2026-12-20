@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { pageOptions } from "./pages";
 import type {
   CreateInitiativeRequest,
   InitiativeDto,
@@ -13,10 +13,7 @@ const ideaPath = (ref: string) => `/ideas/${encodeURIComponent(ref)}`;
 
 export const practiceQueries = {
   initiatives: (ref: string) =>
-    queryOptions({
-      queryKey: keys.ideaPart(ref, "initiatives"),
-      queryFn: ({ signal }) => http.get<InitiativeDto[]>(`${ideaPath(ref)}/initiatives`, undefined, signal),
-    }),
+    pageOptions<InitiativeDto>(keys.ideaPart(ref, "initiatives"), `${ideaPath(ref)}/initiatives`),
 };
 
 export function useCreateInitiative(slug: string) {

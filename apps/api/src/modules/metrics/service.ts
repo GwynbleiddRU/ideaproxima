@@ -26,6 +26,7 @@ import { evaluations, ideaMetrics, ideaRevisions, ideas, ideaTopics, stances } f
 import { KNOWLEDGE_ACTIONS } from "../shared/activity";
 import { enqueue } from "../jobs/queue";
 import { inTransaction, type Ctx } from "../shared/context";
+import { refreshLensStatistics } from "./rankings";
 import { lockKeys } from "../shared/locks";
 
 const COUNT_KEYS = [
@@ -152,7 +153,12 @@ async function computeAndStoreMetrics(ctx: Ctx, ids: string[]): Promise<number> 
       .from(evaluations)
       .where(and(inArray(evaluations.ideaId, ids), isNull(evaluations.supersededAt))),
     db
-      .select({ ideaId: stances.ideaId, personId: stances.personId, kind: stances.kind })
+      .select({
+        ideaId: stances.ideaId,
+        personId: stances.personId,
+        kind: stances.kind,
+        recent: sql<boolean>`stances.created_at > now() - interval '30 days'`,
+      })
       .from(stances)
       .where(and(inArray(stances.ideaId, ids), isNull(stances.retractedAt))),
     db
@@ -235,6 +241,7 @@ async function computeAndStoreMetrics(ctx: Ctx, ids: string[]): Promise<number> 
     const counts: Partial<Record<StanceKind, number>> = {};
     for (const s of ideaStances) counts[s.kind] = (counts[s.kind] ?? 0) + 1;
     push("attention", counts.important ?? 0, { sampleSize: counts.important ?? 0 });
+    push("attention.30d", ideaStances.filter((s) => s.kind === "important" && s.recent).length);
     const shares = perspectiveShares(counts, holders);
     for (const kind of STANCE_KINDS) {
       push(`perspective.${kind}`, shares[kind].share, {
@@ -292,6 +299,7 @@ export async function rebuildAllIdeaMetrics(ctx: Ctx, batchSize = 200): Promise<
       all.slice(i, i + batchSize).map((r) => r.id),
     );
   }
+  await refreshLensStatistics(ctx);
   return all.length;
 }
 
@@ -361,4 +369,32 @@ function groupBy<T, V>(rows: readonly T[], key: (r: T) => string, value: (r: T) 
     m.set(k, list);
   }
   return m;
+}
+
+/** Repair the rolling window, including ideas with no remaining votes. Use the same
+ * per-idea locks as live refreshes so a decay batch cannot overwrite a concurrent vote. */
+export async function decayAttention(ctx: Ctx) {
+  let after: string | null = null;
+  for (;;) {
+    const ids: string[] = (
+      await queryRows<{ id: string }>(
+        ctx.db,
+        sql`select i.id from ideas i
+      ${after ? sql`where i.id > ${after}` : sql``} order by i.id limit 200`,
+      )
+    ).map((r) => r.id);
+    if (!ids.length) return;
+    await inTransaction(ctx, async (tx) => {
+      // Same advisory keys and sorted acquisition as recomputeIdeaMetrics, one round trip per batch.
+      await tx.db.execute(sql`select pg_advisory_xact_lock(hashtextextended('metrics:'||k.id,0))
+        from (select i.id::text as id from ideas i where i.id in ${ids} order by i.id) k`);
+      await tx.db.execute(sql`insert into idea_metrics as m (idea_id,metric,value,algorithm)
+        select i.id,'attention.30d',count(s.id),${BASELINE_ALGORITHM} from ideas i left join stances s
+        on s.idea_id=i.id and s.kind='important' and s.retracted_at is null and s.created_at>now()-interval '30 days'
+        where i.id in ${ids} group by i.id on conflict (idea_id,metric) do update
+        set value=excluded.value, algorithm=excluded.algorithm, computed_at=now()
+        where (m.value,m.algorithm) is distinct from (excluded.value,excluded.algorithm)`);
+    });
+    after = ids[ids.length - 1]!;
+  }
 }

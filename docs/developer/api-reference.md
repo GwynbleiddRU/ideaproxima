@@ -7,7 +7,7 @@ validates against and the test suite checks every response with. The machine-rea
 [`api/openapi.json`](api/openapi.json) (also served live at `GET /v1/openapi.json`). Conventions —
 authentication, errors, pagination, idempotency — are explained in the [developer guide](developer-guide.md#api-conventions).
 
-**106 endpoints.** Access “signed in” means a session (Bearer token or `ip_session` cookie) is required; further restrictions are listed per endpoint.
+**110 endpoints.** Access “signed in” means a session (Bearer token or `ip_session` cookie) is required; further restrictions are listed per endpoint.
 
 Every endpoint can answer 429 with [`RateLimited`](#schema-ratelimited) and a `Retry-After` delay in seconds.
 
@@ -64,10 +64,12 @@ Every endpoint can answer 429 with [`RateLimited`](#schema-ratelimited) and a `R
   - `POST /v1/people/:handle/deactivate` — Deactivate an account (`deactivatePerson`)
   - `POST /v1/people/:handle/reactivate` — Reactivate an account (`reactivatePerson`)
   - `PUT /v1/people/:handle/role` — Set a person's platform role (`setRole`)
+  - `GET /v1/people/:handle/involvements` — A person's current involvements (`listProfileInvolvements`)
 - [Ideas](#ideas) — Ideas, their narrative revisions, stewardship and lifecycle.
   - `GET /v1/ideas` — Discover ideas through a lens (`listIdeas`)
   - `POST /v1/ideas` — Propose an idea (`proposeIdea`)
   - `GET /v1/ideas/:idea` — An idea in full (`getIdea`)
+  - `GET /v1/ideas/:idea/viewer` — Your relationship to this idea (`getIdeaViewer`)
   - `GET /v1/ideas/:idea/revisions` — The idea's revision history (newest first, without content) (`listRevisions`)
   - `POST /v1/ideas/:idea/revisions` — Publish or propose a new version of the narrative (`submitRevision`)
   - `GET /v1/ideas/:idea/revisions/:revision` — One revision with its full content (`getRevision`)
@@ -78,6 +80,8 @@ Every endpoint can answer 429 with [`RateLimited`](#schema-ratelimited) and a `R
   - `POST /v1/ideas/:idea/stages` — Record a lifecycle transition (`transitionStage`)
   - `GET /v1/ideas/:idea/timeline` — Everything that happened to the idea (newest first) (`timeline`)
 - [Knowledge](#knowledge) — Claims, sources, evidence and arguments — the epistemic structure of ideas.
+  - `GET /v1/claims/:claim/evidence` — Evidence for a claim (`listClaimEvidence`)
+  - `GET /v1/claims/:claim/arguments` — Arguments about a claim (`listClaimArguments`)
   - `GET /v1/ideas/:idea/claims` — The idea's claims, with derived status and evidence counts (`listIdeaClaims`)
   - `POST /v1/ideas/:idea/claims` — State a new claim, or link an existing one, in a role (`addClaim`)
   - `POST /v1/ideas/:idea/claims/:link/unlink` — Remove a claim from an idea (recorded, not deleted) (`unlinkClaim`)
@@ -88,7 +92,7 @@ Every endpoint can answer 429 with [`RateLimited`](#schema-ratelimited) and a `R
   - `POST /v1/sources` — Register a source, or get the existing one with the same DOI/URL (`registerSource`)
   - `GET /v1/sources/:source` — A source and how often it is cited (`getSource`)
   - `POST /v1/arguments` — Argue for, against, or with caveats about an idea, a claim or another argument (`createArgument`)
-  - `GET /v1/arguments/:argument` — An argument with its replies (`getArgument`)
+  - `GET /v1/arguments/:argument` — An argument with a page of replies (`getArgument`)
   - `POST /v1/arguments/:argument/withdraw` — Withdraw an argument (`withdrawArgument`)
 - [Signals](#signals) — Evaluations, stances and involvements — what people assess, care about and commit to.
   - `GET /v1/evaluations` — Raw evaluations of one target (`listEvaluations`)
@@ -986,6 +990,29 @@ Request body: [`SetRoleRequest`](#schema-setrolerequest)
 
 Response `200`: [`Person`](#schema-person)
 
+### `GET /v1/people/:handle/involvements`
+
+**A person's current involvements** · `listProfileInvolvements`
+
+**Access:** public
+
+**Rate limits:** `net.requests`
+
+Path parameters:
+
+| Name | Description |
+| --- | --- |
+| `handle` | Person handle. |
+
+Query parameters:
+
+| Name | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `limit` | integer | no | 1–100; default `20` |
+| `cursor` | string | no | length 0–500 |
+
+Response `200`: object
+
 ## Ideas
 
 Ideas, their narrative revisions, stewardship and lifecycle.
@@ -1016,6 +1043,10 @@ Query parameters:
 
 Response `200`: [`IdeaPage`](#schema-ideapage)
 
+Notable errors:
+
+- `validation_failed` — Expired or mismatched cursor. Restart from the first page without a cursor.
+
 ### `POST /v1/ideas`
 
 **Propose an idea** · `proposeIdea`
@@ -1038,7 +1069,7 @@ Response `201`: [`IdeaDetail`](#schema-ideadetail)
 
 **Rate limits:** `net.requests`
 
-Current narrative, stewards, derived signals, stage requirements and — when signed in — your own stances, ratings and involvements.
+Current narrative, stewards, derived signals and stage requirements.
 
 Path parameters:
 
@@ -1047,6 +1078,22 @@ Path parameters:
 | `idea` | Idea id (UUID) or slug. |
 
 Response `200`: [`IdeaDetail`](#schema-ideadetail)
+
+### `GET /v1/ideas/:idea/viewer`
+
+**Your relationship to this idea** · `getIdeaViewer`
+
+**Access:** signed in
+
+**Rate limits:** `net.requests`
+
+Path parameters:
+
+| Name | Description |
+| --- | --- |
+| `idea` | Idea id (UUID) or slug. |
+
+Response `200`: [`ViewerState`](#schema-viewerstate)
 
 ### `GET /v1/ideas/:idea/revisions`
 
@@ -1066,9 +1113,11 @@ Query parameters:
 
 | Name | Type | Required | Notes |
 | --- | --- | --- | --- |
+| `limit` | integer | no | 1–100; default `20` |
+| `cursor` | string | no | length 0–500 |
 | `status` | `proposed` \| `accepted` \| `rejected` \| `withdrawn` | no |  |
 
-Response `200`: [`RevisionSummary`](#schema-revisionsummary)[]
+Response `200`: object
 
 ### `POST /v1/ideas/:idea/revisions`
 
@@ -1185,7 +1234,14 @@ Path parameters:
 | --- | --- |
 | `idea` | Idea id (UUID) or slug. |
 
-Response `200`: [`StageTransition`](#schema-stagetransition)[]
+Query parameters:
+
+| Name | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `limit` | integer | no | 1–100; default `20` |
+| `cursor` | string | no | length 0–500 |
+
+Response `200`: object
 
 ### `POST /v1/ideas/:idea/stages`
 
@@ -1238,6 +1294,52 @@ Response `200`: [`ActivityPage`](#schema-activitypage)
 
 Claims, sources, evidence and arguments — the epistemic structure of ideas.
 
+### `GET /v1/claims/:claim/evidence`
+
+**Evidence for a claim** · `listClaimEvidence`
+
+**Access:** public
+
+**Rate limits:** `net.requests`
+
+Path parameters:
+
+| Name | Description |
+| --- | --- |
+| `claim` | Claim id. |
+
+Query parameters:
+
+| Name | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `limit` | integer | no | 1–100; default `20` |
+| `cursor` | string | no | length 0–500 |
+
+Response `200`: object
+
+### `GET /v1/claims/:claim/arguments`
+
+**Arguments about a claim** · `listClaimArguments`
+
+**Access:** public
+
+**Rate limits:** `net.requests`
+
+Path parameters:
+
+| Name | Description |
+| --- | --- |
+| `claim` | Claim id. |
+
+Query parameters:
+
+| Name | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `limit` | integer | no | 1–100; default `20` |
+| `cursor` | string | no | length 0–500 |
+
+Response `200`: object
+
 ### `GET /v1/ideas/:idea/claims`
 
 **The idea's claims, with derived status and evidence counts** · `listIdeaClaims`
@@ -1252,7 +1354,15 @@ Path parameters:
 | --- | --- |
 | `idea` | Idea id (UUID) or slug. |
 
-Response `200`: [`IdeaClaim`](#schema-ideaclaim)[]
+Query parameters:
+
+| Name | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `limit` | integer | no | 1–100; default `20` |
+| `cursor` | string | no | length 0–500 |
+| `claim` | string (uuid) | no | Return the link to this claim, for a direct narrative anchor. |
+
+Response `200`: object
 
 ### `POST /v1/ideas/:idea/claims`
 
@@ -1307,7 +1417,14 @@ Path parameters:
 | --- | --- |
 | `idea` | Idea id (UUID) or slug. |
 
-Response `200`: [`Argument`](#schema-argument)[]
+Query parameters:
+
+| Name | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `limit` | integer | no | 1–100; default `20` |
+| `cursor` | string | no | length 0–500 |
+
+Response `200`: object
 
 ### `GET /v1/claims/:claim`
 
@@ -1411,7 +1528,7 @@ Response `201`: [`Argument`](#schema-argument)
 
 ### `GET /v1/arguments/:argument`
 
-**An argument with its replies** · `getArgument`
+**An argument with a page of replies** · `getArgument`
 
 **Access:** public
 
@@ -1422,6 +1539,13 @@ Path parameters:
 | Name | Description |
 | --- | --- |
 | `argument` | Argument id. |
+
+Query parameters:
+
+| Name | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `limit` | integer | no | 1–100; default `20` |
+| `cursor` | string | no | length 0–500 |
 
 Response `200`: [`ArgumentDetail`](#schema-argumentdetail)
 
@@ -1547,7 +1671,14 @@ Path parameters:
 | --- | --- |
 | `idea` | Idea id (UUID) or slug. |
 
-Response `200`: [`Involvement`](#schema-involvement)[]
+Query parameters:
+
+| Name | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `limit` | integer | no | 1–100; default `20` |
+| `cursor` | string | no | length 0–500 |
+
+Response `200`: object
 
 ### `PUT /v1/ideas/:idea/involvements/:capacity`
 
@@ -1566,7 +1697,7 @@ Path parameters:
 
 Request body: [`DeclareInvolvementRequest`](#schema-declareinvolvementrequest)
 
-Response `200`: [`Involvement`](#schema-involvement)[]
+Response `200`: object
 
 ### `DELETE /v1/ideas/:idea/involvements/:capacity`
 
@@ -1583,7 +1714,7 @@ Path parameters:
 | `idea` | Idea id (UUID) or slug. |
 | `capacity` | Capacity: research, engineering, funding, entrepreneurship, policy, organizing, communication. |
 
-Response `200`: [`Involvement`](#schema-involvement)[]
+Response `200`: object
 
 ## Graph
 
@@ -1603,7 +1734,14 @@ Path parameters:
 | --- | --- |
 | `idea` | Idea id (UUID) or slug. |
 
-Response `200`: [`IdeaRelation`](#schema-idearelation)[]
+Query parameters:
+
+| Name | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `limit` | integer | no | 1–100; default `20` |
+| `cursor` | string | no | length 0–500 |
+
+Response `200`: object
 
 ### `GET /v1/ideas/:idea/graph`
 
@@ -1681,7 +1819,14 @@ Path parameters:
 | --- | --- |
 | `idea` | Idea id (UUID) or slug. |
 
-Response `200`: [`Initiative`](#schema-initiative)[]
+Query parameters:
+
+| Name | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `limit` | integer | no | 1–100; default `20` |
+| `cursor` | string | no | length 0–500 |
+
+Response `200`: object
 
 ### `POST /v1/ideas/:idea/initiatives`
 
@@ -2172,7 +2317,9 @@ Provide exactly one of `claimId` (link an existing claim) or `statement` (state 
 | `derived.algorithm` | string | yes |  |
 | `derived.strength` | [`RatingSummary`](#schema-ratingsummary) \| null | yes (nullable) |  |
 | `derived.usefulCount` | integer | yes |  |
-| `replies` | [`Argument`](#schema-argument)[] | yes |  |
+| `replies` | object | yes |  |
+| `replies.items` | [`Argument`](#schema-argument)[] | yes |  |
+| `replies.nextCursor` | string \| null | yes |  |
 
 ### <a id="schema-argumenttarget"></a>ArgumentTarget
 
@@ -2292,8 +2439,12 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `ideas[].language` | string | yes | BCP 47 content language, or und when undetermined. |
 | `ideas[].stage` | `imagined` \| `developed` \| `examined` \| `tested` \| `implemented` \| `learned_from` | yes |  |
 | `ideas[].role` | `premise` \| `mechanism` \| `prerequisite` \| `consequence` \| `risk` | yes |  |
-| `evidence` | [`Evidence`](#schema-evidence)[] | yes |  |
-| `arguments` | [`Argument`](#schema-argument)[] | yes |  |
+| `evidence` | object | yes |  |
+| `evidence.items` | [`Evidence`](#schema-evidence)[] | yes |  |
+| `evidence.nextCursor` | string \| null | yes |  |
+| `arguments` | object | yes |  |
+| `arguments.items` | [`Argument`](#schema-argument)[] | yes |  |
+| `arguments.nextCursor` | string \| null | yes |  |
 
 ### <a id="schema-comment"></a>Comment
 
@@ -2540,6 +2691,7 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `focusId` | string (uuid) | yes |  |
+| `truncated` | boolean | yes |  |
 | `nodes` | object[] | yes |  |
 | `nodes[].id` | string (uuid) | yes |  |
 | `nodes[].slug` | string | yes |  |
@@ -2630,7 +2782,6 @@ Provide exactly one basis: `sourceId`, `source` (registered or matched by DOI/UR
 | `hidden` | boolean | yes |  |
 | `stageRequirements` | [`StageRequirement`](#schema-stagerequirement)[] | yes |  |
 | `pendingRevisionProposals` | integer | yes |  |
-| `viewer` | [`ViewerState`](#schema-viewerstate) \| null | yes (nullable) | Null for anonymous viewers. |
 
 ### <a id="schema-idealistitem"></a>IdeaListItem
 
@@ -3023,11 +3174,13 @@ Type: [`Auth`](#schema-auth) \| [`FactorChallenge`](#schema-factorchallenge)
 | `contributions.initiatives` | integer | yes |  |
 | `contributions.usefulReceived` | integer | yes |  |
 | `ideas` | [`IdeaListItem`](#schema-idealistitem)[] | yes |  |
-| `involvements` | object[] | yes |  |
-| `involvements[].idea` | [`IdeaRef`](#schema-idearef) | yes |  |
-| `involvements[].capacity` | `research` \| `engineering` \| `funding` \| `entrepreneurship` \| `policy` \| `organizing` \| `communication` | yes |  |
-| `involvements[].status` | `offering` \| `active` \| `concluded` | yes |  |
-| `involvements[].since` | string (date-time) | yes |  |
+| `involvements` | object | yes |  |
+| `involvements.items` | object[] | yes |  |
+| `involvements.items[].idea` | [`IdeaRef`](#schema-idearef) | yes |  |
+| `involvements.items[].capacity` | `research` \| `engineering` \| `funding` \| `entrepreneurship` \| `policy` \| `organizing` \| `communication` | yes |  |
+| `involvements.items[].status` | `offering` \| `active` \| `concluded` | yes |  |
+| `involvements.items[].since` | string (date-time) | yes |  |
+| `involvements.nextCursor` | string \| null | yes |  |
 
 ### <a id="schema-proposeidearequest"></a>ProposeIdeaRequest
 

@@ -1,7 +1,8 @@
+import { MoreItems } from "@/components/MoreItems";
 import { vocabularyField } from "@/lib/vocabulary";
 import { LocalizedText, useMessage } from "@/locales/react";
 import { contentAttrs } from "@/lib/content-language";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import type { AttachEvidenceRequest } from "@ideaproxima/contracts";
 import {
@@ -73,7 +74,10 @@ function EvidenceForm({
 }) {
   const t = useMessage();
   const attach = useAttachEvidence(claimId, ideaSlug);
-  const initiatives = useQuery({ ...practiceQueries.initiatives(ideaSlug ?? ""), enabled: !!ideaSlug });
+  const initiatives = useInfiniteQuery({
+    ...practiceQueries.initiatives(ideaSlug ?? ""),
+    enabled: !!ideaSlug,
+  });
   const outcomes = (initiatives.data ?? []).flatMap((i) =>
     i.outcomes.map((o) => ({ ...o, initiative: i.title })),
   );
@@ -305,6 +309,7 @@ function EvidenceForm({
           />
         )}
       </Field>
+      <MoreItems query={initiatives} />
       <FormError error={attach.error} />
       <div className={forms.actions}>
         <Button onClick={onDone}>{t("common.cancel")}</Button>

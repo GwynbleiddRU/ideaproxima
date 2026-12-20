@@ -1,8 +1,9 @@
+import { MoreItems } from "@/components/MoreItems";
 import { contentAttrs } from "@/lib/content-language";
 import { useMessage } from "@/locales/react";
 import { vocabularyField } from "@/lib/vocabulary";
 import { formatNumber } from "@/lib/format";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { MessageSquarePlus, MessagesSquare } from "lucide-react";
 import type { CommentDto, IdeaDetail } from "@ideaproxima/contracts";
@@ -70,7 +71,7 @@ const COLUMNS = [
 function ArgumentsSection({ idea }: { idea: IdeaDetail }) {
   const t = useMessage();
   const gate = useAuthGate();
-  const args = useQuery(knowledgeQueries.ideaArguments(idea.slug));
+  const args = useInfiniteQuery(knowledgeQueries.ideaArguments(idea.slug));
   const [composing, setComposing] = useState<ArgumentStance | null>(null);
   const invalidate = [keys.ideaPart(idea.slug, "arguments"), keys.idea(idea.slug)];
   const all = args.data ?? [];
@@ -153,6 +154,7 @@ function ArgumentsSection({ idea }: { idea: IdeaDetail }) {
           )}
         </>
       )}
+      <MoreItems query={args} />
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import { pageOptions } from "./pages";
 import { queryOptions } from "@tanstack/react-query";
 import type {
   AddClaimRequest,
@@ -8,6 +9,7 @@ import type {
   CreateArgumentRequest,
   EvidenceDto,
   IdeaClaimDto,
+  Page,
   SourceDetailDto,
 } from "@ideaproxima/contracts";
 import { http } from "./http";
@@ -17,11 +19,27 @@ import { useApiMutation } from "./mutation";
 const ideaPath = (ref: string) => `/ideas/${encodeURIComponent(ref)}`;
 
 export const knowledgeQueries = {
-  ideaClaims: (ref: string) =>
+  evidence: (id: string, first?: ClaimDetailDto["evidence"]) =>
+    pageOptions<EvidenceDto>([...keys.claim(id), "evidence"], `/claims/${id}/evidence`, undefined, first),
+  claimArguments: (id: string, first?: ClaimDetailDto["arguments"]) =>
+    pageOptions<ArgumentDto>([...keys.claim(id), "arguments"], `/claims/${id}/arguments`, undefined, first),
+  replies: (id: string) =>
+    pageOptions<ArgumentDto>(
+      [...keys.argument(id), "replies"],
+      `/arguments/${id}`,
+      undefined,
+      undefined,
+      async (cursor, signal) =>
+        (await http.get<ArgumentDetailDto>(`/arguments/${id}`, { cursor }, signal)).replies,
+    ),
+  linkedClaim: (ref: string, claim: string | null) =>
     queryOptions({
-      queryKey: keys.ideaPart(ref, "claims"),
-      queryFn: ({ signal }) => http.get<IdeaClaimDto[]>(`${ideaPath(ref)}/claims`, undefined, signal),
+      queryKey: keys.ideaPart(ref, "claim-anchor", claim),
+      queryFn: ({ signal }) => http.get<Page<IdeaClaimDto>>(`${ideaPath(ref)}/claims`, { claim }, signal),
+      enabled: !!claim,
     }),
+  ideaClaims: (ref: string) =>
+    pageOptions<IdeaClaimDto>(keys.ideaPart(ref, "claims"), `${ideaPath(ref)}/claims`),
   claim: (id: string) =>
     queryOptions({
       queryKey: keys.claim(id),
@@ -33,15 +51,7 @@ export const knowledgeQueries = {
       queryFn: ({ signal }) => http.get<SourceDetailDto>(`/sources/${id}`, undefined, signal),
     }),
   ideaArguments: (ref: string) =>
-    queryOptions({
-      queryKey: keys.ideaPart(ref, "arguments"),
-      queryFn: ({ signal }) => http.get<ArgumentDto[]>(`${ideaPath(ref)}/arguments`, undefined, signal),
-    }),
-  argument: (id: string) =>
-    queryOptions({
-      queryKey: keys.argument(id),
-      queryFn: ({ signal }) => http.get<ArgumentDetailDto>(`/arguments/${id}`, undefined, signal),
-    }),
+    pageOptions<ArgumentDto>(keys.ideaPart(ref, "arguments"), `${ideaPath(ref)}/arguments`),
 };
 
 export function useAddClaim(slug: string) {
