@@ -17,7 +17,7 @@ export const englishMessages = {
   "content.declare": "Language of this idea",
   "content.suggest": "This text may be {language}.",
   "content.use": "Use {language}",
-  "bootstrap.noScript": "ideaproxima needs JavaScript. The archive is also available as an API at /v1.",
+  "bootstrap.noScript": "Enable JavaScript for the full page or use the archive API at /v1.",
   "nav.explore": "Explore",
   "nav.topics": "Topics",
   "nav.activity": "Activity",

@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { apiCache } from "./http/cache";
+import { apiCache, pageCache } from "./http/cache";
 import { clientAddress } from "./http/client-address";
 import { securityMetadata } from "./modules/identity/security";
 import { bodyLimit } from "hono/body-limit";
@@ -51,7 +51,7 @@ export interface AppDeps {
  * `app.request()` without opening a port.
  *
  * Middleware order matters: request identity → observability → security headers → web app files → CORS → body size limit → network
- * limit → session and locale resolution → auth and write limits → routes. API middleware only runs under /v1.
+ * limit → anonymous documents → session and locale resolution → auth and write limits → API routes.
  * Versioning: additive changes (new fields, endpoints) stay in
  * v1; breaking changes get /v2 alongside, sharing the same services.
  */
@@ -80,7 +80,15 @@ export function createApp(deps: AppDeps) {
   addProbes(app, deps.db, deps.isDraining ?? (() => false));
   // Keep the public endpoint absent even for browsers that would otherwise receive the SPA shell.
   app.use(METRICS_PATH, async (c) => c.notFound());
-  if (deps.webRoot) app.use("*", webApp(deps.webRoot));
+  const web = deps.webRoot
+    ? webApp(deps.webRoot, new URL(config.mail.baseUrl).origin, {
+        db: deps.db,
+        actor: null,
+        weights,
+        moderation: config.moderation,
+      })
+    : undefined;
+  if (web) app.use("*", web.assets);
   app.use("/v1/*", apiCache);
   if (http.corsOrigins.length) {
     app.use(
@@ -108,6 +116,16 @@ export function createApp(deps: AppDeps) {
     await next();
   });
   if (limiter) app.use("/v1/*", limiter.networkLimit);
+  if (web) {
+    for (const layer of [pageCache, limiter?.networkLimit, web.pages]) {
+      if (layer)
+        app.use("*", (c, next) => {
+          if (c.get("webRoute") !== "web") return next();
+          c.set("config", config);
+          return layer(c, next);
+        });
+    }
+  }
 
   // Resolve the actor once per API request: Bearer token (API clients) or HttpOnly cookie (browsers).
   app.use("/v1/*", async (c, next) => {

@@ -155,7 +155,7 @@ export async function setVisibility(
   await enqueue(tx, {
     kind: "cache.purge",
     priority: 10,
-    payload: { kind, id, ideaIds, author: exists.author },
+    payload: { kind, id, ideaIds, author: exists.author, field },
   });
   return ideaIds;
 }

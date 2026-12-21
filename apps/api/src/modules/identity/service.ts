@@ -478,6 +478,10 @@ export async function listProfileInvolvements(ctx: Ctx, handle: string, query: P
   return profileInvolvements(ctx, (await findPersonByHandle(ctx.db, handle)).id, query);
 }
 
+export async function getPublicPerson(ctx: Ctx, handle: string) {
+  return personDto(ctx, await findPersonByHandle(ctx.db, handle));
+}
+
 export async function getProfile(ctx: Ctx, handle: string): Promise<ProfileDto> {
   const person = await findPersonByHandle(ctx.db, handle);
   const counts = await profileCounts.get(

@@ -6,6 +6,7 @@ import { revokeAllSessions } from "../identity/sessions";
 import { indexSubject } from "../search/indexing";
 import type { Ctx } from "../shared/context";
 import { setVisibility } from "./visibility";
+import { enqueue } from "../jobs/queue";
 
 export type AccountAction = Extract<DecisionRequest, { outcome: "account_action" }>["action"];
 export async function accountSubject(tx: Ctx, id: string, restrict: boolean) {
@@ -52,4 +53,9 @@ export async function applyAccountAction(
       await setVisibility(tx, { kind: "person", id, field }, "redacted", decisionId, { ifChanged: true });
   }
   await indexSubject(tx, { kind: "person", id });
+  // Sitemap eligibility changes even if the profile fields were already redacted.
+  await enqueue(tx, {
+    kind: "cache.purge",
+    payload: { kind: "person", id, ideaIds: [], author: id, field: "active" },
+  });
 }

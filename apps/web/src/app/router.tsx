@@ -1,3 +1,4 @@
+import { publicPages, entities, utilities, ideaTabs } from "@ideaproxima/contracts/routes";
 import type { QueryClient } from "@tanstack/react-query";
 import {
   createRootRouteWithContext,
@@ -70,27 +71,27 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
 
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/",
+  path: publicPages.home,
   component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/home/HomePage")), "HomePage"),
 });
 
 const exploreRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "explore",
+  path: publicPages.explore,
   validateSearch: parseExploreSearch,
   component: lazyRouteComponent(() => import("@/pages/explore/ExplorePage"), "ExplorePage"),
 });
 
 const topicsRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "topics",
+  path: publicPages.topics,
   loader: ({ context }) => context.queryClient.ensureQueryData(catalogQueries.topics()),
   component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/topics/TopicsPage")), "TopicsPage"),
 });
 
 const topicRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "topics/$slug",
+  path: entities.topic,
   validateSearch: parseTopicSearch,
   loader: ({ context, params }) =>
     orNotFound(context.queryClient.ensureQueryData(catalogQueries.topic(params.slug))),
@@ -101,7 +102,7 @@ const topicRoute = createRoute({
 
 const ideaRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "ideas/$idea",
+  path: entities.idea,
   loader: ({ context, params }) => {
     void context.queryClient
       .ensureQueryData(meQuery)
@@ -116,7 +117,7 @@ const ideaRoute = createRoute({
 
 const ideaOverviewRoute = createRoute({
   getParentRoute: () => ideaRoute,
-  path: "/",
+  path: ideaTabs.ideaOverview,
   loader: ({ context, params }) => {
     void context.queryClient.prefetchInfiniteQuery(knowledgeQueries.ideaClaims(params.idea));
   },
@@ -125,7 +126,7 @@ const ideaOverviewRoute = createRoute({
 
 const ideaEvidenceRoute = createRoute({
   getParentRoute: () => ideaRoute,
-  path: "evidence",
+  path: ideaTabs.ideaEvidence,
   loader: ({ context, params }) => {
     void context.queryClient.prefetchInfiniteQuery(knowledgeQueries.ideaClaims(params.idea));
   },
@@ -134,7 +135,7 @@ const ideaEvidenceRoute = createRoute({
 
 const ideaDiscussionRoute = createRoute({
   getParentRoute: () => ideaRoute,
-  path: "discussion",
+  path: ideaTabs.ideaDiscussion,
   loader: ({ context, params }) => {
     void context.queryClient.prefetchInfiniteQuery(knowledgeQueries.ideaArguments(params.idea));
   },
@@ -143,7 +144,7 @@ const ideaDiscussionRoute = createRoute({
 
 const ideaConnectionsRoute = createRoute({
   getParentRoute: () => ideaRoute,
-  path: "connections",
+  path: ideaTabs.ideaConnections,
   validateSearch: parseGraphSearch,
   loader: ({ context, params }) => {
     void context.queryClient.prefetchInfiniteQuery(graphQueries.relations(params.idea));
@@ -153,7 +154,7 @@ const ideaConnectionsRoute = createRoute({
 
 const ideaPracticeRoute = createRoute({
   getParentRoute: () => ideaRoute,
-  path: "practice",
+  path: ideaTabs.ideaPractice,
   loader: ({ context, params }) => {
     void context.queryClient.prefetchInfiniteQuery(practiceQueries.initiatives(params.idea));
     void context.queryClient.prefetchInfiniteQuery(signalQueries.involvements(params.idea));
@@ -163,7 +164,7 @@ const ideaPracticeRoute = createRoute({
 
 const ideaHistoryRoute = createRoute({
   getParentRoute: () => ideaRoute,
-  path: "history",
+  path: ideaTabs.ideaHistory,
   loader: ({ context, params }) => {
     void context.queryClient.prefetchInfiniteQuery(ideaQueries.revisions(params.idea));
     void context.queryClient.prefetchInfiniteQuery(ideaQueries.stages(params.idea));
@@ -173,7 +174,7 @@ const ideaHistoryRoute = createRoute({
 
 const ideaEditRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "ideas/$idea/edit",
+  path: utilities.ideaEdit,
   beforeLoad: requireSession,
   loader: ({ context, params }) => {
     void context.queryClient
@@ -192,7 +193,7 @@ const ideaEditRoute = createRoute({
 
 const newIdeaRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "new",
+  path: utilities.newIdea,
   beforeLoad: requireSession,
   component: lazyRouteComponent(
     () => withExtendedEnglish(import("@/pages/editor/NewIdeaPage")),
@@ -204,7 +205,7 @@ const newIdeaRoute = createRoute({
 
 const claimRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "claims/$claim",
+  path: entities.claim,
   loader: ({ context, params }) =>
     orNotFound(context.queryClient.ensureQueryData(knowledgeQueries.claim(params.claim))),
   component: lazyRouteComponent(
@@ -215,7 +216,7 @@ const claimRoute = createRoute({
 
 const sourceRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "sources/$source",
+  path: entities.source,
   loader: ({ context, params }) =>
     orNotFound(context.queryClient.ensureQueryData(knowledgeQueries.source(params.source))),
   component: lazyRouteComponent(
@@ -226,7 +227,7 @@ const sourceRoute = createRoute({
 
 const personRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "people/$handle",
+  path: entities.person,
   loader: ({ context, params }) =>
     orNotFound(context.queryClient.ensureQueryData(peopleQueries.profile(params.handle))),
   component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/people/PersonPage")), "PersonPage"),
@@ -234,7 +235,7 @@ const personRoute = createRoute({
 
 const accountRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "account",
+  path: utilities.account,
   beforeLoad: requireSession,
   component: lazyRouteComponent(
     () => withExtendedEnglish(import("@/pages/people/AccountPage")),
@@ -244,7 +245,7 @@ const accountRoute = createRoute({
 
 const inboxRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "account/moderation",
+  path: utilities.inbox,
   beforeLoad: requireSession,
   component: lazyRouteComponent(
     () => withExtendedEnglish(import("@/pages/moderation/NoticesPage")),
@@ -259,7 +260,7 @@ async function requireModerator(args: { context: RouterContext; location: { href
 }
 const queueRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "moderation/cases",
+  path: utilities.queue,
   beforeLoad: requireModerator,
   component: lazyRouteComponent(
     () => withExtendedEnglish(import("@/pages/moderation/QueuePage")),
@@ -268,21 +269,21 @@ const queueRoute = createRoute({
 });
 const caseRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "moderation/cases/$caseId",
+  path: utilities.case,
   beforeLoad: requireModerator,
   component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/moderation/CasePage")), "CasePage"),
 });
 
 const searchRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "search",
+  path: utilities.search,
   validateSearch: parseQuerySearch,
   component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/search/SearchPage")), "SearchPage"),
 });
 
 const activityRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "activity",
+  path: publicPages.activity,
   validateSearch: parseActivitySearch,
   component: lazyRouteComponent(
     () => withExtendedEnglish(import("@/pages/activity/ActivityPage")),
@@ -292,20 +293,20 @@ const activityRoute = createRoute({
 
 const aboutRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "about",
+  path: publicPages.about,
   component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/about/AboutPage")), "AboutPage"),
 });
 
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "sign-in",
+  path: utilities.signIn,
   validateSearch: parseRedirectSearch,
   component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/auth/AuthPage")), "SignInPage"),
 });
 
 const federationRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "federation",
+  path: utilities.federation,
   validateSearch: (s: Record<string, unknown>) => ({
     result: typeof s.result === "string" ? s.result : undefined,
   }),
@@ -316,7 +317,7 @@ const federationRoute = createRoute({
 });
 const factorRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "verify-factor",
+  path: utilities.factor,
   validateSearch: parseRedirectSearch,
   component: lazyRouteComponent(
     () => withExtendedEnglish(import("@/pages/auth/LeavingPages")),
@@ -325,12 +326,12 @@ const factorRoute = createRoute({
 });
 const exportRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "account-export",
+  path: utilities.export,
   component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/auth/LeavingPages")), "ExportPage"),
 });
 const deletionRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "deletion-scheduled",
+  path: utilities.deletion,
   component: lazyRouteComponent(
     () => withExtendedEnglish(import("@/pages/auth/LeavingPages")),
     "DeletionScheduledPage",
@@ -338,14 +339,14 @@ const deletionRoute = createRoute({
 });
 const joinRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "join",
+  path: utilities.join,
   validateSearch: parseRedirectSearch,
   component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/auth/AuthPage")), "JoinPage"),
 });
 
 const ForgotPasswordPageRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "forgot-password",
+  path: utilities.forgotPassword,
   component: lazyRouteComponent(
     () => withExtendedEnglish(import("@/pages/auth/AccountAccessPages")),
     "ForgotPasswordPage",
@@ -353,7 +354,7 @@ const ForgotPasswordPageRoute = createRoute({
 });
 const ResetPasswordPageRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "reset-password",
+  path: utilities.resetPassword,
   component: lazyRouteComponent(
     () => withExtendedEnglish(import("@/pages/auth/AccountAccessPages")),
     "ResetPasswordPage",
@@ -361,7 +362,7 @@ const ResetPasswordPageRoute = createRoute({
 });
 const VerifyEmailPageRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "verify-email",
+  path: utilities.verifyEmail,
   component: lazyRouteComponent(
     () => withExtendedEnglish(import("@/pages/auth/AccountAccessPages")),
     "VerifyEmailPage",
@@ -369,7 +370,7 @@ const VerifyEmailPageRoute = createRoute({
 });
 const ChangeEmailPageRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "change-email",
+  path: utilities.changeEmail,
   beforeLoad: requireSession,
   component: lazyRouteComponent(
     () => withExtendedEnglish(import("@/pages/auth/AccountAccessPages")),
@@ -378,7 +379,7 @@ const ChangeEmailPageRoute = createRoute({
 });
 const ConfirmEmailChangePageRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "confirm-email-change",
+  path: utilities.confirmEmailChange,
   component: lazyRouteComponent(
     () => withExtendedEnglish(import("@/pages/auth/AccountAccessPages")),
     "ConfirmEmailChangePage",

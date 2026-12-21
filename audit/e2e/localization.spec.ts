@@ -202,7 +202,7 @@ test("the Arabic fixture reaches discovery, the idea layout and each idea tab", 
 });
 
 test("the Arabic fixture reaches the remaining reading and editor screens", async ({ page }, info) => {
-  const errors = watchErrors(page);
+  const errors = watchErrors(page, "/missing-fixture");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => localStorage.setItem("ip-locale", "ar"));
   await signIn(page);
@@ -229,7 +229,8 @@ test("the Arabic fixture reaches the remaining reading and editor screens", asyn
     ["/about", "about", "ذاكرة جماعية لمحاولات البشرية تخيل مستقبلها"],
     ["/missing-fixture", "not-found", "لا يوجد شيء في الأرشيف هنا."],
   ] as const) {
-    await page.goto(path);
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(name === "not-found" ? 404 : 200);
     const main = page.getByRole("main");
     const localized =
       name === "person"

@@ -18,7 +18,7 @@ export type CacheRule =
   | { scope: "private" | "none" };
 
 const catalogue = { scope: "public", maxAge: 300, sMaxAge: 3600, staleWhileRevalidate: 86400 } as const;
-const content = { scope: "public", maxAge: 0, sMaxAge: 30, staleWhileRevalidate: 30 } as const;
+export const content = { scope: "public", maxAge: 0, sMaxAge: 30, staleWhileRevalidate: 30 } as const;
 const privateRead = { scope: "private" } as const;
 const uncached = { scope: "none" } as const;
 

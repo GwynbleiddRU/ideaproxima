@@ -42,7 +42,7 @@ it("echoes valid IDs and generates UUIDv7s for absent or invalid IDs", async () 
     expect(response.headers.get("X-Request-Id")).toBe(value);
   }
   for (const value of ["", "short", "a".repeat(65), "abc=defg", "two, ids", "a@example.test"]) {
-    const response = await app.request("/missing", { headers: { "X-Request-Id": value } });
+    const response = await app.request("/v1/missing", { headers: { "X-Request-Id": value } });
     const requestId = response.headers.get("X-Request-Id");
     expect(requestId).toMatch(UUID_V7);
     expect(await response.json()).toMatchObject({ error: { code: "not_found", requestId } });

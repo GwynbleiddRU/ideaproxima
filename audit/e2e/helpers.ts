@@ -9,13 +9,21 @@ export const IDEA = { slug: "water-cleaning-nanorobots", title: "Water-cleaning 
 
 /**
  * Collects console errors and uncaught exceptions. The one expected browser message — the 401 from `GET /v1/me`
- * that tells the app a visitor is anonymous — is ignored; anything else fails the test.
+ * that tells the app a visitor is anonymous — is ignored. A deliberate missing document can opt into
+ * the browser's own resource error for that exact path.
  */
-export function watchErrors(page: Page): string[] {
+export function watchErrors(page: Page, missingDocument?: string): string[] {
   const errors: string[] = [];
   page.on("console", (message) => {
     if (message.type() !== "error") return;
     const text = message.text();
+    if (
+      missingDocument &&
+      /^Failed to load resource: .*status of 404/.test(text) &&
+      message.location().url.endsWith(missingDocument) &&
+      new URL(message.location().url).pathname === missingDocument
+    )
+      return;
     if (/status of 401/.test(text) && /\/v1\/me\b/.test(message.location().url ?? "")) return;
     if (/status of 401/.test(text) && !message.location().url) return;
     errors.push(text);

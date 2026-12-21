@@ -55,7 +55,7 @@ type ArgumentRow = typeof argumentsTable.$inferSelect;
 
 // ---------------------------------------------------------------- helpers
 
-async function findClaim(ctx: Ctx, claimId: string): Promise<ClaimRow> {
+export async function findClaim(ctx: Ctx, claimId: string): Promise<ClaimRow> {
   const [claim] = await ctx.db
     .select()
     .from(claims)

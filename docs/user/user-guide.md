@@ -63,6 +63,11 @@ It is built so that:
 
 ## Finding your way
 
+Shared idea links show the public title and summary, even for someone who has JavaScript turned off.
+Topic, profile, claim and source links also have a short public preview. The full interactive page needs
+JavaScript. A preview always shows what a signed-out reader can see. A hidden idea or one awaiting a
+publication check appears unavailable.
+
 Reading never needs an account. Anything that contributes (a stance, a rating, a claim, a comment) asks you to sign in
 first and brings you back to where you were.
 

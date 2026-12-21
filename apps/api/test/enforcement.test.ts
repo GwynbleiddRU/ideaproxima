@@ -15,6 +15,8 @@ import {
   moderationHolds as holds,
 } from "../src/db/schema";
 import { queryRows } from "../src/db/client";
+import { proxy, publicWeb } from "./public-web";
+import { drainJobs } from "../src/modules/jobs/runner";
 
 let h: Harness, author: Awaited<ReturnType<Harness["user"]>>, reviewer: typeof author, idea: string;
 const models: ModerationClassifier[] = (["screen", "judge"] as const).map((role) => ({
@@ -217,6 +219,74 @@ it("serializes the final hourly slot, persists the trip, and resumes only after 
     .where(and(eq(cases.subjectId, recovered), eq(cases.state, "open")));
   expect((await decide(pending!.id, "hide")).status).toBe(200);
   expect((await comment(recovered)).hidden).toBe(true);
+});
+it("evicts warmed shards and both public URLs for a held replacement and releases them", async () => {
+  const user = await h.user("held-editor");
+  const item = await h.idea(user.token, { language: "de", title: "Public orchard proposal" });
+  const pages = ["/ideas/" + item.id, "/ideas/" + item.slug];
+  const shards = ["/sitemaps/ideas-1.xml", "/sitemaps/people-1.xml"];
+  const edge = proxy(h);
+  const flush = () => drainJobs({ ...h.ctx, cachePurger: edge });
+  await drain();
+  await flush();
+  for (const path of [...pages, ...shards]) {
+    expect(await edge.read(path)).toContain(path === shards[1] ? user.handle : item.slug);
+    expect(edge.stored.has(path)).toBe(true);
+  }
+  await recordHealth(h.db, true);
+  const title = "New orchard manuscript";
+  const revision = await h.call("POST", pages[0] + "/revisions", {
+    token: user.token,
+    body: {
+      intent: "publish",
+      baseRevisionId: item.revision.id,
+      changeNote: "Revise the proposal",
+      content: {
+        language: "en",
+        title,
+        summary: item.summary,
+        topics: ["technology"],
+        tags: [],
+        sections: {},
+      },
+    },
+  });
+  expect(revision.status, JSON.stringify(revision.body)).toBe(201);
+  await flush();
+  const web = publicWeb(h);
+  for (const path of [...pages, ...shards]) {
+    expect(edge.stored.has(path)).toBe(false);
+    const body = await edge.read(path);
+    expect(body).not.toContain(title);
+    expect(body).not.toContain(item.slug);
+    expect(body).not.toContain(user.handle);
+    if (pages.includes(path)) {
+      const res = await web.request(path, { headers: { authorization: "Bearer " + user.token } });
+      expect(res.status).toBe(404);
+      expect(await res.text()).toContain('content="noindex"');
+    }
+  }
+  await drain();
+  await flush();
+  expect(await edge.read(shards[0]!)).toContain(item.slug);
+  expect(await edge.read(shards[1]!)).toContain(user.handle);
+  expect(await edge.read(pages[0]!)).toContain(title);
+  await recordHealth(h.db, true);
+  const statement = "A claim awaiting its assessment.";
+  const claim = await h.call("POST", pages[0] + "/claims", {
+    token: user.token,
+    body: { statement, role: "premise", language: "en" },
+  });
+  expect(claim.status).toBe(201);
+  const path = "/claims/" + claim.body.id;
+  const hidden = await web.request(path, {
+    headers: { accept: "*/*", authorization: "Bearer " + reviewer.token },
+  });
+  expect(hidden.status).toBe(404);
+  expect(hidden.headers.get("cache-control")).toContain("no-store");
+  expect(await hidden.text()).not.toContain(statement);
+  await drain();
+  expect(await edge.read(path)).toContain(statement);
 });
 it("keeps a held revision out of the public idea, search and ledger while its author can reread it", async () => {
   await recordHealth(h.db, true);

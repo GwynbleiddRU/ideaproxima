@@ -97,7 +97,7 @@ What is missing is everything around it. The [audit](api-audit.md) records 58 fi
 | Languages        | Localised API and interface, recorded content languages and Unicode idea URLs. Extension-free multilingual search covers five subject kinds.                                                                                                   |
 | Scale            | Ranked reads use immutable generations. Resource lists are bounded. Anonymous GETs declare shared freshness and validators. Member reads use a notification-invalidated session cache. The CDN adapter belongs to Step 36.                     |
 | Operations       | Logs, private metrics, probes, drain, DB deadlines and a worker running maintenance schedules. Releases and restore drills are pending.                                                                                                        |
-| Public web       | Every page is the same shell with status 200; no link previews; no policy pages; browser errors unseen; Chrome-only tests                                                                                                                      |
+| Public web       | Five entity types have anonymous previews, real status codes and visible-only sitemap entries for ideas, contributors and topics. Policies, browser telemetry and cross-engine testing remain in Step 32.                                      |
 
 ## Target state
 
@@ -200,7 +200,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 28   | 09   | A     | Load dataset, k6 scenarios, baseline report                                                                | —                     | Done 2026-12-19 |
 | 29   | 09   | B     | Keyset lenses, bounded lists, the viewer split, materialised lens inputs                                   | —                     | Done 2026-12-20 |
 | 30   | 09   | C     | Cache rules, ETag, compression, session cache                                                              | —                     | Done 2026-12-21 |
-| 31   | 13   | A     | Crawlable pages: real status codes, metadata, link previews, sitemap, robots                               | Decision 19; mock-up  | Not started     |
+| 31   | 13   | A     | Crawlable pages: real status codes, metadata, link previews, sitemap, robots                               | Decision 19 approved  | Done 2026-12-21 |
 | 32   | 13   | B     | Policy, help and contact pages; browser telemetry; Firefox and WebKit tests                                | Decision 16; mock-ups | Not started     |
 | 33   | 10   | A     | Production compose file, image publishing, release workflow, release-safe web assets                       | Decision 12           | Not started     |
 | 34   | 10   | B     | Dashboards, alerts, uptime probe                                                                           | —                     | Not started     |
@@ -345,5 +345,5 @@ default.
 | 16  | The operator's contact details for users, legal notices and the authorities | Placeholders in the contact page; launch is blocked until filled             | Launch           |
 | 17  | AI moderation at launch                                                     | Every language starts in `shadow`. Owner confirmed 2026-12-06                | Step 41; step 47 |
 | 18  | Production model files                                                      | Owner approved both GGUF files pinned in `models/manifest.json` (2026-12-06) | Step 22          |
-| 19  | Site description and preview image for link previews                        | A one-line description and a plain branded image, previewed first            | Step 31          |
+| 19  | Site description and preview image for link previews                        | Owner approved the description and 1200 × 630 wordmark card on 2026-12-21    | Step 31          |
 | 20  | API keys: self-service or granted on request                                | Self-service for verified accounts                                           | Step 43          |

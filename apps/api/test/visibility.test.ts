@@ -9,8 +9,10 @@ import { moderate as moderateSubject } from "../src/modules/moderation/service";
 import { drainJobs } from "../src/modules/jobs/runner";
 import { inTransaction } from "../src/modules/shared/context";
 import { createHarness, type Harness } from "./harness";
+import { proxy, publicWeb } from "./public-web";
 
 let h: Harness;
+let web: ReturnType<typeof publicWeb>;
 let author: Awaited<ReturnType<Harness["user"]>>;
 let moderator: typeof author;
 interface Example {
@@ -46,6 +48,7 @@ const purgeCount = async () =>
   )[0]!.n;
 beforeAll(async () => {
   h = await createHarness({ MODERATION_AI_MODE: "shadow", JOBS_MODE: "worker" });
+  web = publicWeb(h);
   author = await h.user("visibility-author");
   moderator = await h.user("visibility-mod", "moderator");
   const write = async (method: string, path: string, body: unknown) => {
@@ -273,10 +276,18 @@ it("purges a warmed idea by slug and ID while moderator reads bypass the proxy",
     expect((await read(path, author.token)).body).toEqual(anonymous.body);
   }
   expect(hits).toBe(2);
+  await drainJobs(h.ctx);
+  const edge = proxy(h);
+  const shard = "/sitemaps/ideas-1.xml";
+  for (const path of [...paths, shard]) {
+    expect(await edge.read(path)).toContain(slug);
+    expect(edge.stored.has(path)).toBe(true);
+  }
   expect((await moderate("idea", id, "", "hide")).status).toBe(200);
   const purged = new Set<string>();
   const cachePurger = {
     async purge(urls: string[]) {
+      await edge.purge(urls);
       for (const url of urls) {
         purged.add(url);
         if (url.startsWith("/v1/")) shared.delete(url.slice(3));
@@ -284,6 +295,10 @@ it("purges a warmed idea by slug and ID while moderator reads bypass the proxy",
     },
   };
   await drainJobs({ ...h.ctx, cachePurger });
+  for (const path of [...paths, shard]) {
+    expect(edge.stored.has(path)).toBe(false);
+    expect(await edge.read(path)).not.toContain(slug);
+  }
   for (const path of paths) {
     expect(purged.has("/v1" + path)).toBe(true);
     expect(purged.has(path)).toBe(true);
@@ -297,6 +312,23 @@ it("purges a warmed idea by slug and ID while moderator reads bypass the proxy",
     expect.arrayContaining(["/sitemap.xml", "/sitemaps/ideas-1.xml", "/sitemaps/people-1.xml"]),
   );
   expect((await moderate("idea", id, "", "restore")).status).toBe(200);
+  await drainJobs({ ...h.ctx, cachePurger: edge });
+  expect(await edge.read(shard)).toContain(slug);
+});
+
+it("removes a redacted name from warmed profile and CreativeWork previews", async () => {
+  const edge = proxy(h);
+  const paths = [profile, ideaPath];
+  for (const path of paths) expect(await edge.read(path)).toContain("Visiblename");
+  expect((await moderate("person", author.id, "displayName", "hide")).status).toBe(200);
+  await drainJobs({ ...h.ctx, cachePurger: edge });
+  for (const path of paths) {
+    expect(edge.stored.has(path)).toBe(false);
+    expect(await edge.read(path)).not.toContain("Visiblename");
+  }
+  expect((await moderate("person", author.id, "displayName", "restore")).status).toBe(200);
+  await drainJobs({ ...h.ctx, cachePurger: edge });
+  for (const path of paths) expect(await edge.read(path)).toContain("Visiblename");
 });
 
 it("enqueues exactly one text-free pending job for every registered field through its HTTP write path", async () => {
@@ -358,6 +390,26 @@ it.each(MODERATABLE_KINDS)(
         expect(row!.at).toEqual(visibility!.since);
       }
       const expected = field ? [markers[field]!] : Object.values(markers);
+      for (const path of [
+        ideaPath,
+        profile,
+        "/claims/" + examples.claim.id,
+        "/sources/" + examples.source.id,
+        "/topics/technology",
+        "/sitemap.xml",
+        "/sitemaps/ideas-1.xml",
+        "/sitemaps/people-1.xml",
+        "/sitemaps/topics.xml",
+      ]) {
+        const result = await web.request(path, {
+          headers: { accept: "*/*", authorization: "Bearer " + moderator.token },
+        });
+        const body = await result.text();
+        const missing = !field && ["idea", "source", "claim"].includes(kind) && path.endsWith(id);
+        expect(result.status, path).toBe(missing ? 404 : 200);
+        if (missing) expect(body).toContain('content="noindex"');
+        for (const marker of expected) expect(body, path).not.toContain(marker);
+      }
       const modPages = await Promise.all(checkPaths.map((p) => get(p, moderator.token)));
       for (const marker of expected) {
         expect(modPages.join(" ")).toContain(marker);

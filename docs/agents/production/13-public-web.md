@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/13-public-web-prompt.md`.
 
-| Status     | Not started                                                                                                                                                                                                                             |
+| Status     | Phase A done 2026-12-21. Phase B is next (Step 32).                                                                                                                                                                                     |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Depends on | Everything up to step 30: [05](05-localization.md) A–C2 (catalogues), [06](06-multilingual-content-and-search.md) (content languages), [07](07-moderation-core.md) B (the content policy), [09](09-read-scalability.md) C (cache rules) |
 | Unblocks   | [10](10-deployment-and-operations.md) (it deploys and alerts on what this plan adds); the launch                                                                                                                                        |
@@ -22,7 +22,7 @@ delivered.
 
 ## Phase A — Pages that crawlers and link previews can read (step 31)
 
-**Today** (`apps/api/src/http/web.ts`): every client route receives the same `index.html` with status 200.
+**Before Step 31** (`apps/api/src/http/web.ts`): every client route received the same `index.html` with status 200.
 Link previews never run JavaScript, so a shared idea shows only the generic page title; crawlers that render
 little or no JavaScript (several of the search engines that matter in the target regions) see an empty shell;
 a missing or hidden idea is a "soft 404" (status 200). Worse, the shell is only served when the request's
@@ -170,5 +170,40 @@ renders metadata for entity pages), `docs/user/user-guide.md` (browser support),
 
 ## Decisions for the owner
 
-1. The site description and the preview image (program decision 19).
+1. The owner approved the site description and preview image on 2026-12-21 (program decision 19).
 2. The texts of the terms, the privacy notice and the contact page (program decisions 8 and 16).
+
+## Implementation notes
+
+### Step 31 · Phase A · 2026-12-21
+
+Started on local `main` at `8f87791df75ab44543a74b6b946b188027adfe4e`. Rows 1–30 were Done and matched local history. Verified Step 30's cache catalogue, conditional response middleware, visibility jobs, purge paths, proxy regression and growth results. The baseline `npm run check` passed typechecking and lint and stopped at Prettier on the existing plan 08 spacing edit. The untracked skills and that edit stayed local.
+
+**Decision 19.** The owner approved the description and 1200 × 630 card together after reviewing `designs/public-web-preview.png`. The description is “Explore ideas for humanity’s future, follow the evidence and discover how one idea could make others possible.” The [English catalogue](../../../packages/i18n/catalogs/en/pages.ts) supplies the document copy. The [PNG](../../../apps/web/public/preview.png) is byte-identical to `designs/public-web-card.png` and uses the existing mark and Literata wordmark.
+
+**Delivery.** The router imports the dependency-free [shared paths](../../../packages/contracts/src/routes.ts) directly. The route test compares them with the mounted tree. The API's `app.ts`, `http/web.ts`, `http/pages.ts` and `http/cache.ts` split in-memory shells and files from reads behind `net.requests`. Entity lookups use the API's visibility and projection helpers with a null actor and the deployment's moderation settings. This avoids hydrating rating and discussion lists for a preview. The counting test measured **four SQL statements** for an idea by ID, including its author, redactions and topics. The image, account shell and robots file together used zero. A conditional hit still renders at the origin.
+
+The web build preserves both placeholder locations. The hash-authorized bootstrap is unchanged. React replaces the short body and title on mount and drops the original head metadata on navigation. No hydration, extra runtime or third-party request was added.
+
+**Raw HTTP.** A Node fetch with `Accept: */*` against the isolated production build on port 3100 returned the results below. The claim and source IDs came from the demo idea's evidence and change on reseed. The idea HTML contained `<h1>Water-cleaning nanorobots</h1>`, the summary “Autonomous nanoscale machines capable of detecting and removing specific contaminants from water.” and links to Environment and Technology.
+
+| Document                           | HTTP | Preview                                                                                                             |
+| ---------------------------------- | ---: | ------------------------------------------------------------------------------------------------------------------- |
+| `/ideas/water-cleaning-nanorobots` |  200 | English CreativeWork, accepted revision date and author. The ID form points to the same slug.                       |
+| `/topics/technology`               |  200 | Technology, with the English topic description                                                                      |
+| `/people/demo-mira`                |  200 | Person, Mira Okafor (demo), with her fictional engineering bio                                                      |
+| `/claims/<id>`                     |  200 | English statement about selective binding sites, used as the description                                            |
+| `/sources/<id>`                    |  200 | Illustrative review of molecular recognition chemistry, falling back to the title for missing bibliographic details |
+| `/ideas/not-present`               |  404 | Shell with noindex and private no-store                                                                             |
+
+Successful anonymous HTML and XML use the content class with `max-age=0, s-maxage=30, stale-while-revalidate=30`, encoding variance and a weak validator. Gzip and plain HTML shared the ETag. Revalidation returned 304 with no body. A signed-in browser received identical HTML with private no-store. Only paths the worker can purge are shareable. The escaping regression passes closing scripts, injected attributes, quotes, ampersands, a direction override and Unicode line separators through the renderer and parses the JSON-LD back. The build audit compares the executable inline script with the template and parses all sitemap XML.
+
+**Visibility and sitemaps.** `modules/catalog/sitemap.ts` builds `/sitemap.xml` and one-based `/sitemaps/ideas-N.xml`, `people-N.xml` and `topics.xml` (then `topics-2.xml` if needed). The query locates the start key by rank and seeks up to 50,000 recorded IDs before filtering. The 50,001-ID fixture returned 49,999 visible URLs on shard one and the final ID alone on shard two. Deep boundary lookup still reads earlier index entries. Idea lastmod uses the accepted revision projection. Topics and profiles use creation dates because their rows lack modification timestamps. Profiles require an active account and visible knowledge activity or source registration.
+
+Publication holds follow a different path from `setVisibility`. The ledger write queues invalidation for publication, including a held replacement, and the hold release queues it again. The worker resolves revision parents and invalidates contributor shards when a parent can affect other authors. Name redactions also evict affected idea cards in batches. The visibility matrix exercises all five document types and the sitemap routes, including requests with moderator credentials. A test proxy verified eviction and restoration after warming both idea aliases and shards, hiding an idea, holding a replacement, releasing it and redacting an author's display name. A held claim returned 404 even with reviewer credentials. The external purge adapter remains Step 36.
+
+**Checks.** `npm run docs:api` reproduced both generated files. `npm run check` passed with only plan 08 temporarily excluded from Prettier. The ignore file was restored. PGlite passed 405 tests with six PostgreSQL-only skips. `npm run test:pg -- --maxWorkers=4` passed 411 tests on PostgreSQL 17.12. Each full run exercised and contract-checked all 110 endpoints.
+
+The initial Chromium audit reported the browser's resource error on the deliberately missing Arabic fixture. Its trace identified only `/missing-fixture`. The spec now requires HTTP 404 there and 200 on the other pages, with the console exception scoped to that path. `npm run test:e2e` passed all 96 Chromium checks. First visits to the demo idea in English and Russian each transferred 159.9 KB of compressed JavaScript against a 160 KB budget. LCP was 224 and 228 ms respectively, with CLS 0.001 for both. The policy links, Firefox and WebKit projects, telemetry and cross-engine CI belong to phase B.
+
+**Next eligible step.** Step 32, plan 13 phase B, uses GPT-6.2 Sol at medium reasoning effort and `prompts/api/13-public-web-prompt.md`. Preview the policy layout and footer in `designs/` for owner approval before implementation. Confirm decision 16 and keep unresolved operator, legal and licence text as `TODO(owner)` under decisions 8 and 16. The owner must supply it before launch.

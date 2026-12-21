@@ -135,6 +135,11 @@ export async function releaseHold(tx: Ctx, jobId: string, flag: boolean) {
     .returning({ id: holds.jobId });
   if (!updated.length) return;
   if (flag) await flagCase(tx, target, "standard", jobId);
+  await enqueue(tx, {
+    kind: "cache.purge",
+    priority: 10,
+    payload: { kind, id, ideaIds: [], author: hold.authorId },
+  });
   await recordActivity(
     { ...tx, actor: null },
     { action: "review.released", subject: { kind, id }, payload: { automated: true } },

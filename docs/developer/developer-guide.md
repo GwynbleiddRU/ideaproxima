@@ -187,8 +187,8 @@ Dependencies point one way: `pages → components → ui → lib`, and anything 
 options (`ideaQueries.detail(slug)`) and mutation hooks built on `useApiMutation(fn, invalidates, meta)`, which
 refreshes the query keys it lists. Keys are hierarchical (`["idea", slug, "claims"]`), so invalidating
 `keys.idea(slug)` refreshes an idea and everything under it. Error and success toasts are global; a form that shows
-field errors passes `meta: { inlineErrors: true }` and reads `ApiError.fieldErrors`. Only _types_ are imported from
-`@ideaproxima/contracts`, so no zod reaches the bundle; labels, limits and vocabularies come from
+field errors passes `meta: { inlineErrors: true }` and reads `ApiError.fieldErrors`. The client imports only DTO types
+and the standalone route table from the contracts workspace. Labels, limits and vocabularies come from
 `@ideaproxima/domain`.
 
 **Routing.** TanStack Router with a code-based tree (`app/router.tsx`). Every page is `lazyRouteComponent(...)`;
@@ -197,6 +197,23 @@ most navigations render from cache. Search parameters go through small parsers i
 only known values (and accept only same-site post-login redirects). Components read parameters with
 `getRouteApi("/ideas/$idea")` or `useSearch({ from })`. Pages that need an account use `beforeLoad:
 requireSession`; actions that need one go through `useAuthGate()`, which sends visitors to sign in and back.
+
+**Public documents.** Declare paths in `packages/contracts/src/routes.ts` and use those constants in
+`app/router.tsx`. Group new routes by public shell, idea tab, utility or entity. The route test compares
+the mounted router with `documentPaths()`. Utility paths receive `noindex` and a robots exclusion.
+The production server recognises documents with any Accept header. Static files and client-only routes
+need no database access. Check this behaviour on the API serving the build, since Vite serves its own shell.
+
+For an entity, add its anonymous service lookup in `apps/api/src/http/pages.ts`. Preserve the head and body
+comments in `apps/web/index.html`. Escape text and attributes, encode each path segment and use the JSON-LD
+serializer for structured data. The interface starts in English. Known content languages belong to the
+preview body, Open Graph and structured data. The server uses `PUBLIC_BASE_URL` for absolute links.
+React takes over the title and replaces the body on mount. The initial metadata is removed on navigation.
+
+Keep the sitemap query in `modules/catalog/sitemap.ts` and purge paths in `modules/moderation/cache-purge.ts`
+in sync. The first 50,000 recorded IDs form shard 1 even when some are hidden. The profile query uses
+public knowledge contributions and registered sources, excluding inactive accounts. Exercise visibility
+with a warmed page and shard as well as a fresh origin read.
 
 **Styling.** One SCSS module per component. Colours are CSS custom properties from `_tokens.scss`, with light and
 dark palettes tuned separately; `html[data-theme]` overrides the OS preference. Use tokens, never raw colours, and

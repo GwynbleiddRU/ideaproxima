@@ -97,6 +97,20 @@ body:is(:lang(ar), :lang(hi)) {
   line-height: 1.7;
 }
 
+main[data-preview] {
+  max-inline-size: 65ch;
+  margin: 3rem auto;
+  padding-inline: 1rem;
+  overflow-wrap: anywhere;
+}
+
+// Keep the plain document from flashing before React replaces it.
+@media (scripting: enabled) {
+  main[data-preview] {
+    display: none;
+  }
+}
+
 img,
 svg,
 video {

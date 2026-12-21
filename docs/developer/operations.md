@@ -460,6 +460,24 @@ After applying migration 0029 to an existing populated database, run `npm run me
 
 For the phase B measurements, `load/read-plans.mjs` uses each checkout's services, captures their bound SQL with Drizzle and runs `EXPLAIN (ANALYZE, BUFFERS)` on distinct reads. It rolls back the diagnostic graph and rebuttal chain. Run it with `node --import tsx load/read-plans.mjs` and a dedicated Step 29 copy in `DATABASE_URL`. Run `load/step-29-plans.sql` after the browse workload for the page at position 10,000 and the maintenance plans. Keep the four k6 workloads separate and reset statement statistics before the first workload.
 
+### Verify an anonymous link preview
+
+Set `PUBLIC_BASE_URL` to the external HTTP(S) origin. It supplies canonical, image and sitemap URLs
+independently of the request host. Against a built instance with the demo data, run
+
+```sh
+curl -i --compressed -H 'Accept: */*' "$PUBLIC_BASE_URL/ideas/water-cleaning-nanorobots"
+curl -i "$PUBLIC_BASE_URL/robots.txt"
+curl -i "$PUBLIC_BASE_URL/sitemap.xml"
+```
+
+For another instance substitute a visible idea slug. Expect 200 with a title, summary and topic links
+in the raw HTML. The canonical and Open Graph URLs must use the slug even for an ID request. Fetch the
+image at `/preview.png`. Follow an index entry and verify its absolute links. Anonymous documents and
+XML use `s-maxage=30` and weak ETags. An unchanged `If-None-Match` returns 304. A missing, hidden or
+held idea returns 404 with `noindex` and `no-store`, including for staff. Verify removal from a previously
+warmed shard after the purge worker runs when the deployment has an edge adapter.
+
 ### Scaling the deployment
 
 Configure a shared proxy to bypass **lookup and storage** whenever a request contains `Cookie` or `Authorization`, even if the value is empty or the session has expired. Cache only explicitly public successful GETs, keyed by the full URL including its query and by the origin's `Vary` headers. Honor `private, no-store` and `Set-Cookie`. A fresh anonymous hit can otherwise mask a member's language preference or a moderator's view. The default `cache.purge` handler completes without an external call. The plan 10 adapter must evict every query and representation variant of each supplied path. Content lists and search expire within one minute.

@@ -13,6 +13,10 @@ Browsers: run `npx playwright install chromium` once if Playwright asks for them
 
 ## What is checked
 
+`e2e/public-web.spec.ts` checks the built HTML placeholders, a raw wildcard HTTP request, a signed-in
+visit, replacement of the preview on mount, navigation, reading without JavaScript and XML parsing of the
+sitemap index and each linked shard. The Arabic missing-page fixture expects a real document 404.
+
 | Spec                        | What it proves                                                                                                                                                                                                                                                                                                                    |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `e2e/browse.spec.ts`        | Reading works without an account: home (lens tabs, domains), lenses and filters, topics with real counts, every view of an idea, claim evidence on demand, search, not-found pages, the sign-in detour for contributions, and the API still answering under `/v1`. No console errors.                                             |

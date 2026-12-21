@@ -4,6 +4,10 @@ import { extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { brotliCompress, brotliCompressSync, constants as zlib, gzip, gzipSync } from "node:zlib";
 import type { MiddlewareHandler } from "hono";
+import { matchedRoutes } from "hono/route";
+import { matchPage, renderPage, preview, robots } from "./pages";
+import { sitemap } from "../modules/catalog/sitemap";
+import type { Ctx } from "../modules/shared/context";
 import type { AppEnv } from "./env";
 
 /**
@@ -16,7 +20,7 @@ import type { AppEnv } from "./env";
  *   libuv thread pool, never blocking requests). A request arriving before that finishes gets a fast,
  *   lower-quality encoding instead, which the background pass then replaces.
  * - Content-hashed files under /assets/ are cached for a year; everything else revalidates with an ETag.
- * - Any other GET that accepts HTML, outside /v1, receives index.html: those are client-side routes.
+ * - Client-only routes and errors are rendered once. Entity and sitemap reads wait for L1.
  * - HTML responses carry a Content-Security-Policy; index.html's inline scripts are allowed by hash.
  */
 
@@ -61,16 +65,20 @@ function loadFiles(root: string): Map<string, StaticFile> {
     const urlPath = "/" + relative(root, path).split(sep).join("/");
     const body = readFileSync(path);
     const type = TYPES[extname(path).toLowerCase()] ?? "application/octet-stream";
-    files.set(urlPath, {
-      body,
-      type,
-      etag: `"${createHash("sha1").update(body).digest("base64url")}"`,
-      cacheControl: urlPath.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache",
-      compressible: COMPRESSIBLE.test(type) && body.length >= MIN_COMPRESS_BYTES,
-      encoded: {},
-    });
+    files.set(urlPath, staticFile(body, type, urlPath.startsWith("/assets/")));
   }
   return files;
+}
+
+function staticFile(body: Buffer, type: string, hashed = false): StaticFile {
+  return {
+    body,
+    type,
+    etag: `"${createHash("sha1").update(body).digest("base64url")}"`,
+    cacheControl: hashed ? "public, max-age=31536000, immutable" : "no-cache",
+    compressible: COMPRESSIBLE.test(type) && body.length >= MIN_COMPRESS_BYTES,
+    encoded: {},
+  };
 }
 
 /** CSP for the app shell. Inline `<script>` blocks of index.html (the theme bootstrap) are allowed by hash. */
@@ -126,34 +134,52 @@ function precompress(files: Map<string, StaticFile>) {
 
 /**
  * Middleware serving the web app from `root`. Mount it before session resolution: static requests need no
- * database work. Requests it does not answer (other methods, `/v1`, unknown non-HTML paths) fall through.
+ * database work. Requests it does not answer (other methods, `/v1`, dynamic documents) fall through.
  */
-export function webApp(root: string): MiddlewareHandler<AppEnv> {
+export function webApp(root: string, origin: string, ctx: Ctx) {
   const files = loadFiles(root);
   const index = files.get("/index.html");
   if (!index) throw new Error(`${root} contains no index.html. Build the web app first (npm run build).`);
-  const csp = contentSecurityPolicy(index.body.toString("utf8"));
+  const template = index.body.toString("utf8");
+  const csp = contentSecurityPolicy(template);
+  const document = (page?: "utility" | "missing") =>
+    staticFile(Buffer.from(renderPage(template, origin, page)), index.type);
+  const shell = document();
+  const utility = document("utility");
+  const missing = document("missing");
+  files.set("/index.html", shell);
+  files.set("/robots.txt", staticFile(Buffer.from(robots(origin)), "text/plain; charset=utf-8"));
   precompress(files);
 
-  return async (c, next) => {
+  const assets: MiddlewareHandler<AppEnv> = async (c, next) => {
     const method = c.req.method;
     const path = c.req.path;
     if ((method !== "GET" && method !== "HEAD") || path === "/v1" || path.startsWith("/v1/")) return next();
 
     let file = files.get(path);
     if (!file) {
-      // Client-side routes are documents; a missing image, script or font stays a 404.
-      if (!(c.req.header("accept") ?? "").includes("text/html")) return next();
-      file = index;
+      const match = matchPage(path);
+      if (typeof match !== "string" || path === "/sitemap.xml" || path.startsWith("/sitemaps/")) {
+        c.set("webRoute", "web");
+        return next();
+      }
+      if (match === "missing" && matchedRoutes(c).some((route) => route.method === "GET")) return next();
+      file = match === "utility" ? utility : match === "missing" ? missing : shell;
     }
 
-    c.set("webRoute", file === index ? "web" : "static");
+    const isDocument = file.type === index.type;
+    c.set("webRoute", isDocument ? "web" : "static");
     const headers: Record<string, string> = {
       "content-type": file.type,
       "cache-control": file.cacheControl,
       etag: file.etag,
     };
-    if (file === index) headers["content-security-policy"] = csp;
+    if (isDocument) headers["content-security-policy"] = csp;
+    if (file === missing) {
+      headers["cache-control"] = "no-store";
+      delete headers.etag;
+      return c.body(new Uint8Array(file.body), 404, headers);
+    }
     if (c.req.header("if-none-match") === file.etag) return c.body(null, 304, headers);
 
     let body = file.body;
@@ -169,6 +195,25 @@ export function webApp(root: string): MiddlewareHandler<AppEnv> {
     if (method === "HEAD") return c.body(null, 200, headers);
     return c.body(new Uint8Array(body), 200, headers);
   };
+  const pages: MiddlewareHandler<AppEnv> = async (c) => {
+    const route = matchPage(c.req.path);
+    if (typeof route === "string") {
+      const xml = await sitemap(ctx, c.req.path, origin);
+      if (xml !== null) return c.body(xml, 200, { "content-type": "application/xml; charset=utf-8" });
+    } else {
+      const item = await preview(ctx, route.kind, route.ref);
+      if (item) {
+        // Only store aliases the visibility worker can invalidate.
+        if (c.req.path !== item.path && c.req.path !== item.idPath) c.header("cache-control", "no-store");
+        return c.html(renderPage(template, origin, item), 200, { "content-security-policy": csp });
+      }
+    }
+    return c.body(new Uint8Array(missing.body), 404, {
+      "content-type": index.type,
+      "content-security-policy": csp,
+    });
+  };
+  return { assets, pages };
 }
 
 /**

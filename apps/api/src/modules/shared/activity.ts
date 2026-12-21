@@ -1,4 +1,5 @@
 import { MODERATION_REASONS } from "@ideaproxima/domain";
+import { enqueue } from "../jobs/queue";
 import { activities, activityNotes } from "../../db/schema";
 import type { Ctx } from "./context";
 
@@ -203,4 +204,27 @@ export async function recordActivity(ctx: Ctx, entry: ActivityEntry): Promise<vo
     const [row] = await insert.returning({ id: activities.id });
     await ctx.db.insert(activityNotes).values({ id: row!.id, note: entry.note });
   } else await insert;
+  // Includes publication under a hold. In particular a held replacement makes a formerly
+  // visible idea disappear until assessment or expiry. Release queues its own purge.
+  if (
+    KNOWLEDGE_ACTIONS.includes(entry.action) ||
+    entry.action === "person.deleted" ||
+    entry.action === "source.registered" ||
+    entry.action === "revision.accepted" ||
+    entry.action === "claim.unlinked" ||
+    entry.action === "topic.created" ||
+    entry.action === "topic.translation_updated"
+  ) {
+    await enqueue(ctx, {
+      kind: "cache.purge",
+      priority: entry.action === "revision.published" || entry.action === "revision.accepted" ? 10 : 0,
+      payload: {
+        ...entry.subject,
+        publication: true,
+        ideaIds:
+          entry.subject.kind === "idea" || entry.subject.kind === "revision" ? (entry.ideaIds ?? []) : [],
+        author: entry.actorId ?? ctx.actor?.id ?? null,
+      },
+    });
+  }
 }

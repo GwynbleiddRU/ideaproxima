@@ -262,12 +262,17 @@ first-party HttpOnly session cookie, no token in JavaScript), one image, one pub
 
 Why a SPA and not SSR (Next, TanStack Start): the product is an interactive research tool whose pages are mostly
 read-then-act; a SPA with per-route code splitting and data preloading on intent renders from cache on most
-navigations, keeps the backend a plain HTTP API, and avoids a second server runtime. The cost is SEO and link
-previews for idea pages; when that matters, prerender or server-render only `/ideas/:slug` (open question).
+navigations and avoids a second server runtime.
+
+Step 31 adds anonymous HTML for idea, topic, profile, claim and source links. The API renders a small
+document from public service lookups after the network limit and before session resolution. This keeps
+link previews independent of the visitor's account. The same visibility rules apply to sitemap entries.
+The hash-authorized bootstrap is unchanged. React replaces the static content on mount without hydration.
+Unknown paths and unavailable entities return the app shell with HTTP 404 and `noindex`.
 
 Inside: TanStack Query is the only state store (server state); TanStack Router gives type-checked links and search
-parameters; every page is a lazy chunk and React/TanStack live in stable vendor chunks. The UI imports only _types_
-from `@ideaproxima/contracts` and vocabularies from `@ideaproxima/domain`, so no zod reaches the browser and labels
+parameters; every page is a lazy chunk and React/TanStack live in stable vendor chunks. The UI imports DTO types
+and the dependency-free `@ideaproxima/contracts/routes` table, plus vocabularies from `@ideaproxima/domain`, so no zod reaches the browser and labels
 never drift from the API. Forms rely on native constraints (limits from `LIMITS`) plus the API's field-level
 validation errors. Narrative Markdown is rendered by micromark, which escapes raw HTML and drops dangerous URL
 protocols. Quality gates: `apps/web/test` (pure logic) and `audit/` (Playwright flows, axe WCAG 2.1 AA in both

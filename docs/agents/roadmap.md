@@ -85,7 +85,7 @@ below.
 
 ## P1 — the product people will see
 
-6. **Web app follow-ups.** Prerender or server-render `/ideas/:slug` for search engines and link previews (ADR-20);
+6. **Web app follow-ups.** Step 31 completed crawlable pages and link previews (ADR-20). Remaining work includes
    a global "Future Atlas" (needs a whole-graph endpoint, e.g. `GET /v1/graph?topic=`); a steward inbox across
    ideas (needs `GET /v1/me/pending`); "useful" state per viewer for comments and
    arguments (needs viewer state on those DTOs).

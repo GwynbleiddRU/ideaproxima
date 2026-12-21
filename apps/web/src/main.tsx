@@ -24,6 +24,14 @@ try {
   await activateLocale("en");
 }
 
+// React owns the title. Keep canonical and robots metadata until leaving the original document.
+document.querySelector("title")?.remove();
+const initialPath = location.pathname;
+const stop = router.subscribe("onResolved", () => {
+  if (location.pathname === initialPath) return;
+  document.head.querySelectorAll("[data-preview]").forEach((node) => node.remove());
+  stop();
+});
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
