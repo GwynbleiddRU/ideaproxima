@@ -107,12 +107,19 @@ export async function resolveSession(
   requireVerifiedEmail = false,
   requireStaffFactor = false,
   allowPending = false,
-): Promise<{ actor: Actor; sessionId: string; tokenHash: string; locale: Locale | null } | null> {
+): Promise<{
+  actor: Actor;
+  sessionId: string;
+  tokenHash: string;
+  expiresAt: Date;
+  locale: Locale | null;
+} | null> {
   const touchDue = sql<boolean>`coalesce(${sessions.lastUsedAt}, ${sessions.createdAt}) <= now() - interval '10 minutes'`;
   const [row] = await db
     .select({
       sessionId: sessions.id,
       tokenHash: sessions.tokenHash,
+      expiresAt: sessions.expiresAt,
       mfaAt: sessions.mfaAt,
       touchDue,
       establishedAt: accounts.establishedAt,
@@ -145,6 +152,7 @@ export async function resolveSession(
   return {
     sessionId: row.sessionId,
     tokenHash: row.tokenHash,
+    expiresAt: row.expiresAt,
     actor: {
       id: row.id,
       role: row.role,

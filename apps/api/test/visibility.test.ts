@@ -6,6 +6,7 @@ import { queryRows } from "../src/db/client";
 import { activities, contentVisibility, jobs } from "../src/db/schema";
 import { loadSurface, surfaces } from "../src/modules/moderation/surfaces";
 import { moderate as moderateSubject } from "../src/modules/moderation/service";
+import { drainJobs } from "../src/modules/jobs/runner";
 import { inTransaction } from "../src/modules/shared/context";
 import { createHarness, type Harness } from "./harness";
 
@@ -36,6 +37,13 @@ const moderate = (kind: ModeratableKind, id: string, field: string, action: "hid
     token: moderator.token,
     body: { target: { kind, id, ...(field ? { field } : {}) }, action, reason: "Visibility matrix review" },
   });
+const purgeCount = async () =>
+  (
+    await h.db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(jobs)
+      .where(eq(jobs.kind, "cache.purge"))
+  )[0]!.n;
 beforeAll(async () => {
   h = await createHarness({ MODERATION_AI_MODE: "shadow", JOBS_MODE: "worker" });
   author = await h.user("visibility-author");
@@ -243,6 +251,54 @@ beforeAll(async () => {
 });
 afterAll(() => h.close());
 
+it("purges a warmed idea by slug and ID while moderator reads bypass the proxy", async () => {
+  const { id } = examples.idea;
+  const slug = (await h.call("GET", ideaPath)).body.slug;
+  const paths = [ideaPath, "/ideas/" + encodeURIComponent(slug)];
+  const shared = new Map<string, Awaited<ReturnType<Harness["call"]>>>();
+  let hits = 0;
+  async function read(path: string, token?: string) {
+    const stored = !token && shared.get(path);
+    if (!token && stored) {
+      hits++;
+      return stored;
+    }
+    const result = await h.call("GET", path, { token });
+    if (!token && result.headers.get("cache-control")?.startsWith("public,")) shared.set(path, result);
+    return result;
+  }
+  for (const path of paths) {
+    const anonymous = await read(path);
+    expect((await read(path)).body).toEqual(anonymous.body);
+    expect((await read(path, author.token)).body).toEqual(anonymous.body);
+  }
+  expect(hits).toBe(2);
+  expect((await moderate("idea", id, "", "hide")).status).toBe(200);
+  const purged = new Set<string>();
+  const cachePurger = {
+    async purge(urls: string[]) {
+      for (const url of urls) {
+        purged.add(url);
+        if (url.startsWith("/v1/")) shared.delete(url.slice(3));
+      }
+    },
+  };
+  await drainJobs({ ...h.ctx, cachePurger });
+  for (const path of paths) {
+    expect(purged.has("/v1" + path)).toBe(true);
+    expect(purged.has(path)).toBe(true);
+    expect((await read(path)).status).toBe(404);
+    const review = await read(path, moderator.token);
+    expect(review.status).toBe(200);
+    expect(review.headers.get("cache-control")).toBe("private, no-store");
+    expect((await read(path)).status).toBe(404);
+  }
+  expect([...purged]).toEqual(
+    expect.arrayContaining(["/sitemap.xml", "/sitemaps/ideas-1.xml", "/sitemaps/people-1.xml"]),
+  );
+  expect((await moderate("idea", id, "", "restore")).status).toBe(200);
+});
+
 it("enqueues exactly one text-free pending job for every registered field through its HTTP write path", async () => {
   const pending = await h.db
     .select({ payload: jobs.payload })
@@ -273,6 +329,7 @@ it.each(MODERATABLE_KINDS)(
     const checkPaths = [...new Set([...paths, ...feeds()])];
     const original = await Promise.all(checkPaths.map((p) => get(p)));
     for (const field of [...(whole ? [""] : []), ...Object.keys(fields ?? {})]) {
+      const count = await purgeCount();
       const before = await moderate(kind, id, field, "hide");
       expect(before.status, JSON.stringify(before.body)).toBe(200);
       const where = and(
@@ -316,6 +373,7 @@ it.each(MODERATABLE_KINDS)(
         if (field) expect(pages.join(" ")).toContain('"redacted":true');
       }
       expect((await moderate(kind, id, field, "restore")).status).toBe(200);
+      expect(await purgeCount()).toBe(count + 2);
       expect(await h.db.select().from(contentVisibility).where(where)).toHaveLength(0);
       if (!field && surfaces[kind].whole) {
         const table = surfaces[kind].table;
@@ -381,6 +439,7 @@ it("protects current revisions, preserves sibling fields and rolls both projecti
     limitations: markers.limitations,
   });
   await moderate("evidence", id, "locator", "restore");
+  const count = await purgeCount();
   await expect(
     inTransaction(h.ctx, async (tx) => {
       await moderateSubject(
@@ -390,6 +449,7 @@ it("protects current revisions, preserves sibling fields and rolls both projecti
       throw new Error("rollback");
     }),
   ).rejects.toThrow("rollback");
+  expect(await purgeCount()).toBe(count);
   expect(await get(examples.source.paths[0]!)).toContain(examples.source.markers.title);
   expect(await h.db.select().from(contentVisibility)).toHaveLength(0);
 });

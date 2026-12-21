@@ -36,7 +36,8 @@ export const ideaRoutes = new Hono<AppEnv>()
   // ---- the idea itself
   .get("/ideas", async (c) => {
     const query = queryOf(c, ListIdeasQuery);
-    if (query.q) localizedResponseHeaders(c);
+    // The continuation cursor also binds the negotiated locale for non-search lenses.
+    localizedResponseHeaders(c);
     return c.json(await queries.listIdeas(c.get("ctx"), query, requestLocale(c)));
   })
   .post("/ideas", async (c) =>

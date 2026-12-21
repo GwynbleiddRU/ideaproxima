@@ -1,0 +1,24 @@
+Growth read probe, d06de95, 40 requests per row followed by one conditional request.
+Limit  (cost=1.11..25.18 rows=1 width=185) (actual time=0.033..0.033 rows=1 loops=1)
+  Buffers: shared hit=11
+  ->  Nested Loop Left Join  (cost=1.11..25.18 rows=1 width=185) (actual time=0.032..0.033 rows=1 loops=1)
+        Buffers: shared hit=11
+        ->  Nested Loop  (cost=0.69..16.73 rows=1 width=160) (actual time=0.023..0.023 rows=1 loops=1)
+              Buffers: shared hit=7
+              ->  Index Scan using sessions_token_hash_key on sessions  (cost=0.27..8.30 rows=1 width=121) (actual time=0.013..0.013 rows=1 loops=1)
+                    Index Cond: (token_hash = '[fixture digest]'::text)
+                    Filter: ((revoked_at IS NULL) AND (NOT factor_pending) AND (expires_at > now()))
+                    Buffers: shared hit=3
+              ->  Index Scan using people_pkey on people  (cost=0.42..8.44 rows=1 width=39) (actual time=0.009..0.009 rows=1 loops=1)
+                    Index Cond: (id = sessions.person_id)
+                    Buffers: shared hit=4
+        ->  Index Scan using accounts_pkey on accounts  (cost=0.42..8.44 rows=1 width=80) (actual time=0.008..0.008 rows=1 loops=1)
+              Index Cond: (person_id = sessions.person_id)
+              Buffers: shared hit=4
+Planning:
+  Buffers: shared hit=30
+Planning Time: 0.342 ms
+Execution Time: 0.089 ms
+{"label":"anonymous hot idea","origins":40,"bytes":95400,"sessionSelects":0,"p50":54.80999999999949,"p95":69.56219999999985,"p99":759.8679999999999,"conditionalStatus":200,"conditionalBytes":2385}
+{"label":"signed-in locales","origins":40,"bytes":33400,"sessionSelects":41,"p50":2.2917999999999665,"p95":4.604800000000068,"p99":5.706699999999728,"conditionalStatus":200,"conditionalBytes":835}
+{"label":"compressed vocabulary","origins":40,"bytes":671160,"sessionSelects":0,"p50":0.2828000000008615,"p95":0.35609999999996944,"p99":0.6117000000003827,"conditionalStatus":200,"conditionalBytes":16779}

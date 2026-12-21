@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 import type { SQL } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as schema from "./schema";
+import { SessionCache } from "../modules/identity/session-cache";
+import { postgresSessionListener } from "./session-listener";
 
 export type Schema = typeof schema;
 /** Driver-agnostic database handle. Transactions (`db.transaction(tx => …)`) yield the same type. */
@@ -13,6 +15,7 @@ export interface DatabaseHandle {
   db: Database;
   driver: "pglite" | "postgres";
   migrate(): Promise<void>;
+  sessionCache(): Promise<SessionCache>;
   close(force?: boolean): Promise<void>;
 }
 
@@ -36,6 +39,7 @@ export interface DatabaseOptions {
  */
 export async function openDatabase(url: string, options: DatabaseOptions = {}): Promise<DatabaseHandle> {
   const migrationsFolder = findMigrationsFolder();
+  const listeners: (() => Promise<void>)[] = [];
   const timeouts = Object.entries({
     statement_timeout: options.statementTimeoutMs,
     lock_timeout: options.lockTimeoutMs,
@@ -70,7 +74,20 @@ export async function openDatabase(url: string, options: DatabaseOptions = {}): 
       db: db as unknown as Database,
       driver: "pglite",
       migrate: () => migrate(db, { migrationsFolder }),
-      close: () => client.close(),
+      async sessionCache() {
+        const cache = new SessionCache();
+        const unlisten = await client.listen("ip_session_changed", (payload) => cache.invalidate(payload));
+        cache.confirmListener(Infinity);
+        listeners.push(async () => {
+          cache.disconnect();
+          await unlisten();
+        });
+        return cache;
+      },
+      async close() {
+        for (const close of listeners) await close();
+        await client.close();
+      },
     };
   }
 
@@ -91,7 +108,15 @@ export async function openDatabase(url: string, options: DatabaseOptions = {}): 
       db: db as unknown as Database,
       driver: "postgres",
       migrate: () => migrate(db, { migrationsFolder }),
-      close: (force) => client.end(force ? { timeout: 0 } : undefined),
+      async sessionCache() {
+        const listener = await postgresSessionListener(url);
+        listeners.push(listener.close);
+        return listener.cache;
+      },
+      async close(force) {
+        for (const close of listeners) await close();
+        await client.end(force ? { timeout: 0 } : undefined);
+      },
     };
   }
 

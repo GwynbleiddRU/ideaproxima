@@ -11,6 +11,8 @@ authentication, errors, pagination, idempotency — are explained in the [develo
 
 Every endpoint can answer 429 with [`RateLimited`](#schema-ratelimited) and a `Retry-After` delay in seconds.
 
+Cache rules below apply to anonymous successes. Credentials, errors and responses setting a cookie receive `private, no-store`. Shared proxies must bypass credentialed requests before lookup. Public GETs accept `If-None-Match` and return a bodyless 304 when the representation is unchanged.
+
 ## Contents
 
 - [Catalog](#catalog) — Vocabulary, topics, search, the activity feed and service metadata.
@@ -147,6 +149,8 @@ Vocabulary, topics, search, the activity feed and service metadata.
 
 Name, version and the main entry points. `GET /` redirects here; the full description is `GET /v1/openapi.json`.
 
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
+
 Response `200`: [`ApiIndex`](#schema-apiindex)
 
 ### `GET /v1/health`
@@ -158,6 +162,8 @@ Response `200`: [`ApiIndex`](#schema-apiindex)
 **Rate limits:** `net.requests`
 
 200 when the API can reach its database, 503 otherwise.
+
+**Anonymous cache control:** `no-store`
 
 Response `200`: [`Health`](#schema-health)
 
@@ -171,6 +177,8 @@ Response `503`: [`Error`](#schema-error)
 
 **Rate limits:** `net.requests`
 
+**Anonymous cache control:** `public, max-age=300, s-maxage=3600, stale-while-revalidate=86400`
+
 Response `200`: object
 
 ### `GET /v1/locales`
@@ -180,6 +188,8 @@ Response `200`: object
 **Access:** public
 
 **Rate limits:** `net.requests`
+
+**Anonymous cache control:** `public, max-age=300, s-maxage=3600, stale-while-revalidate=86400`
 
 Response `200`: [`Locale`](#schema-locale)[]
 
@@ -192,6 +202,8 @@ Response `200`: [`Locale`](#schema-locale)[]
 **Rate limits:** `net.requests`
 
 Every vocabulary with labels, descriptions, rating scales and lens explanations. Render labels from here instead of hard-coding them.
+
+**Anonymous cache control:** `public, max-age=300, s-maxage=3600, stale-while-revalidate=86400`
 
 Query parameters:
 
@@ -208,6 +220,8 @@ Response `200`: [`Vocabulary`](#schema-vocabulary)
 **Access:** public
 
 **Rate limits:** `net.requests`
+
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
 
 Query parameters:
 
@@ -240,6 +254,8 @@ Notable errors:
 **Access:** public
 
 **Rate limits:** `net.requests`
+
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
 
 Path parameters:
 
@@ -284,6 +300,8 @@ Response `200`: [`TopicTranslation`](#schema-topictranslation)
 
 Multilingual full-text search. Returns up to 25 results per kind. Continue a group with its kind and nextCursors entry.
 
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
+
 Query parameters:
 
 | Name | Type | Required | Notes |
@@ -307,6 +325,8 @@ Response `200`: [`SearchResults`](#schema-searchresults)
 
 Newest first. `action=moderation.` returns the public moderation log. For public readers, activity about hidden ideas is omitted and other hidden subjects have an empty payload and subject.hidden=true. Moderation entries stay public.
 
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
+
 Query parameters:
 
 | Name | Type | Required | Notes |
@@ -329,6 +349,8 @@ Accounts, sessions, profiles, expertise and account moderation.
 
 **Rate limits:** `net.requests`
 
+**Anonymous cache control:** `no-store`
+
 Response `200`: [`RegistrationPolicy`](#schema-registrationpolicy)
 
 ### `GET /v1/auth/challenge`
@@ -341,6 +363,8 @@ Response `200`: [`RegistrationPolicy`](#schema-registrationpolicy)
 
 Returns null when proof of work is disabled. Otherwise find a decimal integer from 0 through maxNumber whose SHA-256 digest of salt followed by the integer equals challenge. Submit the returned fields and number together within five minutes, from the same network.
 
+**Anonymous cache control:** `no-store`
+
 Response `200`: object \| null
 
 ### `GET /v1/auth/oauth`
@@ -351,6 +375,8 @@ Response `200`: object \| null
 
 **Rate limits:** `net.requests`
 
+**Anonymous cache control:** `private, no-store`
+
 Response `200`: [`FederationOptions`](#schema-federationoptions)
 
 ### `GET /v1/auth/oauth/:provider/start`
@@ -360,6 +386,8 @@ Response `200`: [`FederationOptions`](#schema-federationoptions)
 **Access:** public
 
 **Rate limits:** `net.requests`, `auth.login`
+
+**Anonymous cache control:** `private, no-store`
 
 Path parameters:
 
@@ -408,6 +436,8 @@ Notable errors:
 **Access:** public
 
 **Rate limits:** `net.requests`, `auth.login`
+
+**Anonymous cache control:** `private, no-store`
 
 Path parameters:
 
@@ -610,6 +640,8 @@ Response `200`: [`Ok`](#schema-ok)
 
 **Rate limits:** `net.requests`
 
+**Anonymous cache control:** `private, no-store`
+
 Response `200`: [`Me`](#schema-me)
 
 ### `POST /v1/me/delete`
@@ -717,6 +749,8 @@ Notable errors:
 
 **Rate limits:** `net.requests`, `auth.login`
 
+**Anonymous cache control:** `private, no-store`
+
 Path parameters:
 
 | Name | Description |
@@ -736,6 +770,8 @@ Notable errors:
 **Access:** signed in
 
 **Rate limits:** `net.requests`
+
+**Anonymous cache control:** `private, no-store`
 
 Query parameters:
 
@@ -794,6 +830,8 @@ Notable errors:
 **Access:** signed in
 
 **Rate limits:** `net.requests`
+
+**Anonymous cache control:** `private, no-store`
 
 Query parameters:
 
@@ -894,6 +932,8 @@ Response `200`: [`Expertise`](#schema-expertise)[]
 
 **Rate limits:** `net.requests`
 
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
+
 Path parameters:
 
 | Name | Description |
@@ -909,6 +949,8 @@ Response `200`: [`Profile`](#schema-profile)
 **Access:** public
 
 **Rate limits:** `net.requests`, `read.heavy`
+
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
 
 Path parameters:
 
@@ -998,6 +1040,8 @@ Response `200`: [`Person`](#schema-person)
 
 **Rate limits:** `net.requests`
 
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
+
 Path parameters:
 
 | Name | Description |
@@ -1026,6 +1070,8 @@ Ideas, their narrative revisions, stewardship and lifecycle.
 **Rate limits:** `net.requests`, `read.search`
 
 Each lens measures something different and says so (see `GET /v1/vocabulary` → lenses). Filters combine with any lens. The read.search policy applies when q contains search text.
+
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
 
 Query parameters:
 
@@ -1071,6 +1117,8 @@ Response `201`: [`IdeaDetail`](#schema-ideadetail)
 
 Current narrative, stewards, derived signals and stage requirements.
 
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
+
 Path parameters:
 
 | Name | Description |
@@ -1087,6 +1135,8 @@ Response `200`: [`IdeaDetail`](#schema-ideadetail)
 
 **Rate limits:** `net.requests`
 
+**Anonymous cache control:** `private, no-store`
+
 Path parameters:
 
 | Name | Description |
@@ -1102,6 +1152,8 @@ Response `200`: [`ViewerState`](#schema-viewerstate)
 **Access:** public
 
 **Rate limits:** `net.requests`
+
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
 
 Path parameters:
 
@@ -1151,6 +1203,8 @@ Notable errors:
 **Access:** public
 
 **Rate limits:** `net.requests`
+
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
 
 Path parameters:
 
@@ -1228,6 +1282,8 @@ Response `201`: [`Steward`](#schema-steward)[]
 
 **Rate limits:** `net.requests`
 
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
+
 Path parameters:
 
 | Name | Description |
@@ -1275,6 +1331,8 @@ Notable errors:
 
 **Rate limits:** `net.requests`, `read.heavy`
 
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
+
 Path parameters:
 
 | Name | Description |
@@ -1302,6 +1360,8 @@ Claims, sources, evidence and arguments — the epistemic structure of ideas.
 
 **Rate limits:** `net.requests`
 
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
+
 Path parameters:
 
 | Name | Description |
@@ -1325,6 +1385,8 @@ Response `200`: object
 
 **Rate limits:** `net.requests`
 
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
+
 Path parameters:
 
 | Name | Description |
@@ -1347,6 +1409,8 @@ Response `200`: object
 **Access:** public
 
 **Rate limits:** `net.requests`
+
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
 
 Path parameters:
 
@@ -1411,6 +1475,8 @@ Response `200`: [`Ok`](#schema-ok)
 
 **Rate limits:** `net.requests`
 
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
+
 Path parameters:
 
 | Name | Description |
@@ -1433,6 +1499,8 @@ Response `200`: object
 **Access:** public
 
 **Rate limits:** `net.requests`
+
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
 
 Path parameters:
 
@@ -1506,6 +1574,8 @@ Response `200`: [`Source`](#schema-source)
 
 **Rate limits:** `net.requests`
 
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
+
 Path parameters:
 
 | Name | Description |
@@ -1533,6 +1603,8 @@ Response `201`: [`Argument`](#schema-argument)
 **Access:** public
 
 **Rate limits:** `net.requests`
+
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
 
 Path parameters:
 
@@ -1578,6 +1650,8 @@ Evaluations, stances and involvements — what people assess, care about and com
 **Rate limits:** `net.requests`, `read.heavy`
 
 `history=all` includes superseded ratings, so changes of opinion can be studied.
+
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
 
 Query parameters:
 
@@ -1665,6 +1739,8 @@ Response `200`: [`Stances`](#schema-stances)
 
 **Rate limits:** `net.requests`
 
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
+
 Path parameters:
 
 | Name | Description |
@@ -1728,6 +1804,8 @@ Typed relations between ideas and graph traversal.
 
 **Rate limits:** `net.requests`
 
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
+
 Path parameters:
 
 | Name | Description |
@@ -1752,6 +1830,8 @@ Response `200`: object
 **Rate limits:** `net.requests`, `read.heavy`
 
 `downstream`: what realising this idea would unlock. `upstream`: what must exist first. `both`: the whole neighbourhood.
+
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
 
 Path parameters:
 
@@ -1813,6 +1893,8 @@ Initiatives (real-world action) and their outcomes.
 
 **Rate limits:** `net.requests`
 
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
+
 Path parameters:
 
 | Name | Description |
@@ -1853,6 +1935,8 @@ Response `201`: [`Initiative`](#schema-initiative)
 **Access:** public
 
 **Rate limits:** `net.requests`
+
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
 
 Path parameters:
 
@@ -1918,6 +2002,8 @@ Comments and moderation.
 
 **Rate limits:** `net.requests`
 
+**Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
+
 Path parameters:
 
 | Name | Description |
@@ -1958,6 +2044,8 @@ Response `201`: [`Comment`](#schema-comment)
 **Access:** signed in
 
 **Rate limits:** `net.requests`, `read.heavy`
+
+**Anonymous cache control:** `private, no-store`
 
 Query parameters:
 
@@ -2060,6 +2148,8 @@ Response `200`: [`CaseDecision`](#schema-casedecision)
 
 **Rate limits:** `net.requests`, `read.heavy`
 
+**Anonymous cache control:** `private, no-store`
+
 Query parameters:
 
 | Name | Type | Required | Notes |
@@ -2089,6 +2179,8 @@ Response `200`: [`ReportReceipt`](#schema-reportreceipt)
 
 **Rate limits:** `net.requests`, `read.heavy`
 
+**Anonymous cache control:** `private, no-store`
+
 Query parameters:
 
 | Name | Type | Required | Notes |
@@ -2110,6 +2202,8 @@ Response `200`: [`ModerationCasePage`](#schema-moderationcasepage)
 **Access:** signed in — Moderators.
 
 **Rate limits:** `net.requests`, `read.heavy`
+
+**Anonymous cache control:** `private, no-store`
 
 Path parameters:
 

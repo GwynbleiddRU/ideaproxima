@@ -36,6 +36,7 @@ try {
   // src/main.ts and dist/main.js both resolve this URL to the built web app.
   const webRoot = resolveWebRoot(config.http.webRoot, new URL("../../web/dist", import.meta.url));
   const app = createApp({
+    sessionCache: await database.sessionCache(),
     db: database.db,
     config,
     webRoot,

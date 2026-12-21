@@ -462,11 +462,15 @@ For the phase B measurements, `load/read-plans.mjs` uses each checkout's service
 
 ### Scaling the deployment
 
+Configure a shared proxy to bypass **lookup and storage** whenever a request contains `Cookie` or `Authorization`, even if the value is empty or the session has expired. Cache only explicitly public successful GETs, keyed by the full URL including its query and by the origin's `Vary` headers. Honor `private, no-store` and `Set-Cookie`. A fresh anonymous hit can otherwise mask a member's language preference or a moderator's view. The default `cache.purge` handler completes without an external call. The plan 10 adapter must evict every query and representation variant of each supplied path. Content lists and search expire within one minute.
+
+Budget one dedicated session-listener connection per API in addition to its query pool. It reissues LISTEN every 350 ms and permits cached reads for at most 750 ms after the start of the last confirmed round trip. Socket loss, reconnection or expiry flushes the 10,000-entry LRU. An unhealthy listener sends reads to the primary. Individual entries expire within 30 seconds and by session expiry. For a repeatable read comparison, use `load/cache-reads.mjs` on the local `ipx_load_step30` growth copy. [Phase C measurements](../agents/production/09-read-scalability.md#phase-c-growth-comparison)
+
 Multiple API instances can share endpoint budgets with `RATE_LIMIT_STORE=postgres` behind a load balancer. Known future steps, in the order they are likely to be needed:
 
 1. Evaluate the existing `METRICS_REFRESH_MODE=async` with a dedicated worker when signal writes exceed the
    latency or contention thresholds in the scaling notes. Measure write-to-visible lag alongside throughput.
-2. Shared caching for explicitly public, anonymous reads in plan 09 phase C.
+2. Deploy the shared proxy and its purge adapter with plan 10 phase D.
 3. Read replicas for public read traffic when the documented threshold is reached.
 4. Semantic search (pgvector) in the same database.
 

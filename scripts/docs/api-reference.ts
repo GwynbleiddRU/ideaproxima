@@ -7,6 +7,7 @@ import {
   PATH_PARAMS,
   TAGS,
   buildOpenApiDocument,
+  cacheControl,
   type EndpointSpec,
   type Tag,
 } from "@ideaproxima/contracts";
@@ -146,6 +147,7 @@ function endpointSection(name: string, spec: EndpointSpec, doc: OpenApi): string
     "",
   );
   if (spec.description) out.push(spec.description, "");
+  if (spec.cache) out.push(`**Anonymous cache control:** \`${cacheControl(spec.cache)}\``, "");
   const pathParams = op.parameters.filter((p) => p.in === "path");
   const queryParams = op.parameters.filter((p) => p.in === "query");
   if (pathParams.length) {
@@ -205,6 +207,8 @@ export function renderApiDocs(): { openapi: string; markdown: string } {
     `**${endpoints.length} endpoints.** Access “signed in” means a session (Bearer token or \`ip_session\` cookie) is required; further restrictions are listed per endpoint.`,
     "",
     `Every endpoint can answer 429 with ${schemaLink("RateLimited")} and a \`Retry-After\` delay in seconds.`,
+    "",
+    "Cache rules below apply to anonymous successes. Credentials, errors and responses setting a cookie receive `private, no-store`. Shared proxies must bypass credentialed requests before lookup. Public GETs accept `If-None-Match` and return a bodyless 304 when the representation is unchanged.",
     "",
     "## Contents",
     "",

@@ -13,7 +13,23 @@ import * as Res from "./responses";
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
+export type CacheRule =
+  | { scope: "public"; maxAge: number; sMaxAge: number; staleWhileRevalidate: number }
+  | { scope: "private" | "none" };
+
+const catalogue = { scope: "public", maxAge: 300, sMaxAge: 3600, staleWhileRevalidate: 86400 } as const;
+const content = { scope: "public", maxAge: 0, sMaxAge: 30, staleWhileRevalidate: 30 } as const;
+const privateRead = { scope: "private" } as const;
+const uncached = { scope: "none" } as const;
+
+export function cacheControl(rule?: CacheRule): string {
+  if (rule?.scope === "public")
+    return `public, max-age=${rule.maxAge}, s-maxage=${rule.sMaxAge}, stale-while-revalidate=${rule.staleWhileRevalidate}`;
+  return rule?.scope === "private" ? "private, no-store" : "no-store";
+}
+
 export interface EndpointSpec {
+  cache?: CacheRule;
   method: HttpMethod;
   /** Path with `:param` placeholders, including the /v1 prefix. */
   path: string;
@@ -85,6 +101,7 @@ const declarations = {
   // ---------------------------------------------------------------- catalog
   apiIndex: {
     method: "GET",
+    cache: content,
     path: "/v1",
     tag: "Catalog",
     auth: "public",
@@ -96,6 +113,7 @@ const declarations = {
   },
   health: {
     method: "GET",
+    cache: uncached,
     path: "/v1/health",
     tag: "Catalog",
     auth: "public",
@@ -107,6 +125,7 @@ const declarations = {
   },
   openapi: {
     method: "GET",
+    cache: catalogue,
     path: "/v1/openapi.json",
     tag: "Catalog",
     auth: "public",
@@ -116,6 +135,7 @@ const declarations = {
   },
   locales: {
     method: "GET",
+    cache: catalogue,
     path: "/v1/locales",
     tag: "Catalog",
     auth: "public",
@@ -125,6 +145,7 @@ const declarations = {
   },
   vocabulary: {
     method: "GET",
+    cache: catalogue,
     path: "/v1/vocabulary",
     tag: "Catalog",
     auth: "public",
@@ -137,6 +158,7 @@ const declarations = {
   },
   listTopics: {
     method: "GET",
+    cache: content,
     path: "/v1/topics",
     tag: "Catalog",
     auth: "public",
@@ -160,6 +182,7 @@ const declarations = {
   },
   getTopic: {
     method: "GET",
+    cache: content,
     path: "/v1/topics/:slug",
     tag: "Catalog",
     auth: "public",
@@ -181,6 +204,7 @@ const declarations = {
   },
   search: {
     method: "GET",
+    cache: content,
     path: "/v1/search",
     tag: "Catalog",
     auth: "public",
@@ -193,6 +217,7 @@ const declarations = {
   },
   activity: {
     method: "GET",
+    cache: content,
     path: "/v1/activity",
     tag: "Catalog",
     auth: "public",
@@ -207,6 +232,7 @@ const declarations = {
   // ---------------------------------------------------------------- identity
   registrationPolicy: {
     method: "GET",
+    cache: uncached,
     path: "/v1/auth/registration-policy",
     tag: "Identity",
     auth: "public",
@@ -216,6 +242,7 @@ const declarations = {
   },
   registrationChallenge: {
     method: "GET",
+    cache: uncached,
     path: "/v1/auth/challenge",
     tag: "Identity",
     auth: "public",
@@ -227,6 +254,7 @@ const declarations = {
   },
   federationOptions: {
     method: "GET",
+    cache: privateRead,
     path: "/v1/auth/oauth",
     tag: "Identity",
     auth: "public",
@@ -236,6 +264,7 @@ const declarations = {
   },
   federationStart: {
     method: "GET",
+    cache: privateRead,
     path: "/v1/auth/oauth/:provider/start",
     tag: "Identity",
     auth: "public",
@@ -260,6 +289,7 @@ const declarations = {
   },
   federationCallback: {
     method: "GET",
+    cache: privateRead,
     path: "/v1/auth/oauth/:provider/callback",
     tag: "Identity",
     auth: "public",
@@ -414,6 +444,7 @@ const declarations = {
   },
   me: {
     method: "GET",
+    cache: privateRead,
     path: "/v1/me",
     tag: "Identity",
     auth: "member",
@@ -491,6 +522,7 @@ const declarations = {
   },
   downloadExport: {
     method: "GET",
+    cache: privateRead,
     path: "/v1/me/exports/:id",
     tag: "Identity",
     auth: "member",
@@ -503,6 +535,7 @@ const declarations = {
   },
   mySessions: {
     method: "GET",
+    cache: privateRead,
     path: "/v1/me/sessions",
     tag: "Identity",
     auth: "member",
@@ -535,6 +568,7 @@ const declarations = {
   },
   mySecurityEvents: {
     method: "GET",
+    cache: privateRead,
     path: "/v1/me/security-events",
     tag: "Identity",
     auth: "member",
@@ -600,6 +634,7 @@ const declarations = {
   },
   profile: {
     method: "GET",
+    cache: content,
     path: "/v1/people/:handle",
     tag: "Identity",
     auth: "public",
@@ -609,6 +644,7 @@ const declarations = {
   },
   personActivity: {
     method: "GET",
+    cache: content,
     path: "/v1/people/:handle/activity",
     tag: "Identity",
     auth: "public",
@@ -658,6 +694,7 @@ const declarations = {
   // ---------------------------------------------------------------- ideas
   listIdeas: {
     method: "GET",
+    cache: content,
     path: "/v1/ideas",
     tag: "Ideas",
     auth: "public",
@@ -686,6 +723,7 @@ const declarations = {
   },
   getIdea: {
     method: "GET",
+    cache: content,
     path: "/v1/ideas/:idea",
     tag: "Ideas",
     auth: "public",
@@ -696,6 +734,7 @@ const declarations = {
   },
   getIdeaViewer: {
     method: "GET",
+    cache: privateRead,
     path: "/v1/ideas/:idea/viewer",
     tag: "Ideas",
     auth: "member",
@@ -705,6 +744,7 @@ const declarations = {
   },
   listClaimEvidence: {
     method: "GET",
+    cache: content,
     path: "/v1/claims/:claim/evidence",
     tag: "Knowledge",
     auth: "public",
@@ -715,6 +755,7 @@ const declarations = {
   },
   listClaimArguments: {
     method: "GET",
+    cache: content,
     path: "/v1/claims/:claim/arguments",
     tag: "Knowledge",
     auth: "public",
@@ -725,6 +766,7 @@ const declarations = {
   },
   listProfileInvolvements: {
     method: "GET",
+    cache: content,
     path: "/v1/people/:handle/involvements",
     tag: "Identity",
     auth: "public",
@@ -735,6 +777,7 @@ const declarations = {
   },
   listRevisions: {
     method: "GET",
+    cache: content,
     path: "/v1/ideas/:idea/revisions",
     tag: "Ideas",
     auth: "public",
@@ -762,6 +805,7 @@ const declarations = {
   },
   getRevision: {
     method: "GET",
+    cache: content,
     path: "/v1/ideas/:idea/revisions/:revision",
     tag: "Ideas",
     auth: "public",
@@ -808,6 +852,7 @@ const declarations = {
   },
   listStages: {
     method: "GET",
+    cache: content,
     path: "/v1/ideas/:idea/stages",
     tag: "Ideas",
     auth: "public",
@@ -833,6 +878,7 @@ const declarations = {
   },
   timeline: {
     method: "GET",
+    cache: content,
     path: "/v1/ideas/:idea/timeline",
     tag: "Ideas",
     auth: "public",
@@ -845,6 +891,7 @@ const declarations = {
   // ---------------------------------------------------------------- knowledge
   listIdeaClaims: {
     method: "GET",
+    cache: content,
     path: "/v1/ideas/:idea/claims",
     tag: "Knowledge",
     auth: "public",
@@ -877,6 +924,7 @@ const declarations = {
   },
   listIdeaArguments: {
     method: "GET",
+    cache: content,
     path: "/v1/ideas/:idea/arguments",
     tag: "Knowledge",
     auth: "public",
@@ -887,6 +935,7 @@ const declarations = {
   },
   getClaim: {
     method: "GET",
+    cache: content,
     path: "/v1/claims/:claim",
     tag: "Knowledge",
     auth: "public",
@@ -931,6 +980,7 @@ const declarations = {
   },
   getSource: {
     method: "GET",
+    cache: content,
     path: "/v1/sources/:source",
     tag: "Knowledge",
     auth: "public",
@@ -951,6 +1001,7 @@ const declarations = {
   },
   getArgument: {
     method: "GET",
+    cache: content,
     path: "/v1/arguments/:argument",
     tag: "Knowledge",
     auth: "public",
@@ -973,6 +1024,7 @@ const declarations = {
   // ---------------------------------------------------------------- signals
   listEvaluations: {
     method: "GET",
+    cache: content,
     path: "/v1/evaluations",
     tag: "Signals",
     auth: "public",
@@ -1026,6 +1078,7 @@ const declarations = {
   },
   listInvolvements: {
     method: "GET",
+    cache: content,
     path: "/v1/ideas/:idea/involvements",
     tag: "Signals",
     auth: "public",
@@ -1057,6 +1110,7 @@ const declarations = {
   // ---------------------------------------------------------------- graph
   listIdeaRelations: {
     method: "GET",
+    cache: content,
     path: "/v1/ideas/:idea/relations",
     tag: "Graph",
     auth: "public",
@@ -1067,6 +1121,7 @@ const declarations = {
   },
   graph: {
     method: "GET",
+    cache: content,
     path: "/v1/ideas/:idea/graph",
     tag: "Graph",
     auth: "public",
@@ -1103,6 +1158,7 @@ const declarations = {
   // ---------------------------------------------------------------- practice
   listInitiatives: {
     method: "GET",
+    cache: content,
     path: "/v1/ideas/:idea/initiatives",
     tag: "Practice",
     auth: "public",
@@ -1124,6 +1180,7 @@ const declarations = {
   },
   getInitiative: {
     method: "GET",
+    cache: content,
     path: "/v1/initiatives/:initiative",
     tag: "Practice",
     auth: "public",
@@ -1160,6 +1217,7 @@ const declarations = {
   // ---------------------------------------------------------------- discussion & moderation
   listComments: {
     method: "GET",
+    cache: content,
     path: "/v1/ideas/:idea/comments",
     tag: "Discussion",
     auth: "public",
@@ -1181,6 +1239,7 @@ const declarations = {
   },
   moderationInbox: {
     method: "GET",
+    cache: privateRead,
     path: "/v1/me/moderation",
     tag: "Discussion",
     auth: "member",
@@ -1247,6 +1306,7 @@ const declarations = {
   },
   moderationStats: {
     method: "GET",
+    cache: privateRead,
     path: "/v1/moderation/stats",
     tag: "Discussion",
     auth: "public",
@@ -1268,6 +1328,7 @@ const declarations = {
   },
   listModerationCases: {
     method: "GET",
+    cache: privateRead,
     path: "/v1/moderation/cases",
     tag: "Discussion",
     auth: "member",
@@ -1279,6 +1340,7 @@ const declarations = {
   },
   getModerationCase: {
     method: "GET",
+    cache: privateRead,
     path: "/v1/moderation/cases/:case",
     tag: "Discussion",
     auth: "member",

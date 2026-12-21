@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/09-read-scalability-prompt.md`.
 
-| Status     | Phases A and B complete. Step 30 (phase C) is next.                                                                                                                                                                                   |
+| Status     | Phases A–C complete. Phase D (T2) awaits a measured post-launch trigger.                                                                                                                                                              |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Depends on | [01](01-operational-foundations.md) (metrics), [02](02-background-jobs.md) (jobs for materialised values), and the shapes of plans 04–08 (it paginates their lists); search queries are [06](06-multilingual-content-and-search.md)'s |
 | Unblocks   | [13](13-public-web.md) (cache classes for pages); the contract freeze in [12](12-public-api.md) (this plan changes response shapes); the launch                                                                                       |
@@ -121,6 +121,8 @@ writes per daily user per day. Instance counts include about 50 % headroom. Stor
 10 GB and 100 GB a year at the three stages (text, ledger and indexes), which PostgreSQL carries comfortably.
 
 At growth size the phase B origin sustained 5.23 browse attempts/s at three concurrent clients. Its p95 was 5,007.5 ms and 34 of 324 requests failed. The measured capacity satisfying both budgets is still undetermined. See the [phase B comparison](#phase-b-growth-comparison).
+
+Phase C sustained 5.31 browse attempts/s with 30 failures in 324 attempts. One repeated anonymous idea required one origin request for 40 reads through the test cache. The mixed workloads still exceeded their origin budgets. [Phase C results](#phase-c-growth-comparison)
 
 ### Measured growth baseline
 
@@ -290,3 +292,52 @@ The service measurements use the actual query parameters and include response hy
 `npm run docs:api` regenerated both API references. A second `npm run db:generate` found no schema changes. `npm run check` passed with only the existing plan 08 spacing edit temporarily excluded from Prettier. PGlite passed 390 tests with five PostgreSQL-only skips. `npm run test:pg -- --maxWorkers=4` passed all 395 tests on PostgreSQL 17. Both suites exercised and contract-checked all 110 endpoints. `npm run test:e2e` passed all 93 browser checks.
 
 **Next eligible step.** Step 30, plan 09 phase C, has no recorded owner gate. Use GPT-6.2 Astra at high reasoning effort. Exercise shared-cache hits across identities and locales and verify that revocation takes effect when the session listener loses its connection.
+
+### Step 30 · Phase C · 2026-12-21
+
+Local `main` began at `d06de95caa4cac233fb38fd813a255187f27416e`. Rows 1–29 were Done and matched the local history. Step 29's ranking migration, changing-rank and visibility regression, viewer route, growth measurements and workload results were present. The baseline check passed typechecking and lint, then stopped at Prettier on the owner's existing plan 08 spacing edit.
+
+All 46 GET declarations carry a cache rule in the catalogue, OpenAPI and generated reference. The long-lived public class covers vocabulary, locales and OpenAPI. Content and the API index use the 30-second shared class. Health and registration challenges use `no-store`. Credentials, errors, cookie-setting responses, moderation, account paths and the idea viewer receive `private, no-store`. Localized results vary on language and JSON on encoding. The weak validator compares the uncompressed representation. An unchanged cacheable GET returns 304 with zero body bytes.
+
+The shared proxy regression counts anonymous hits and misses across English, Russian and absent language headers. A member with German preferences and a moderator with Japanese preferences request the same warmed URL. Bearer credentials, session cookies, an invalid bearer and an unrelated cookie all go to the origin and leave the anonymous entries intact. The visibility test warms both the idea ID and slug, hides the idea and drains the purge job through a test adapter. Both aliases then return 404 to anonymous readers and the moderator receives an uncached 200. The visibility matrix checks one purge per transition, including field restoration, and checks rollback.
+
+The first browser audit exposed a separate private HTTP cache. In both themes Chromium reused the anonymous comments response on reload after a hide. The trace showed zero transferred bytes for that read. The web fetch wrapper now uses `cache: "no-cache"` for GETs so a TanStack Query refetch revalidates the stored representation with current credentials. Both hide-and-restore journeys passed on rerun. Deployments should measure downstream revalidation traffic when sizing the shared proxy.
+
+The worker receives the subject, its contributor and the affected idea IDs in the visibility transaction. It resolves detail paths and sitemap shards when an adapter is present. For Step 31, shard numbers start at one and each keyset range covers up to 50,000 **recorded IDs** in ascending order. Apply eligibility filters inside each range so hiding one subject leaves later shard boundaries intact. Plan 10 phase D supplies the external adapter. Until deployment, the default worker makes no edge request.
+
+Session entries are restricted to ordinary member reads, bounded by actual expiry, 30 seconds and 10,000 entries. The PostgreSQL regression uses two API instances, separate query pools and separate subscribed connections. It verifies a warm hit before logout, rejects the revoked session at both viewer endpoints within one second, and observes restriction changes at both instances. It terminates the second listener backend, observes a new subscribed socket, then closes that listener while keeping the API online. An active session still works through the database. Logging it out on the first instance makes both readers reject it while the second listener is offline. A fresh subscription also rejects it. A separate race test invalidates a lookup before it can populate the cache.
+
+#### Phase C growth comparison
+
+The targeted comparison used the same local `ipx_load_step30` copy of the Step 29 final growth DB, Node 24.16.0 on the host and the real Hono fetch handler. Each row makes 40 sequential GETs and one additional conditional request. The hot-idea probe serves a repeated anonymous URL from memory when the origin expressly permits storage. Hit times exclude network and edge transit. The signed-in probe uses a fresh fixture session in each run. Its SQL count includes the conditional request. Representation byte counts below exclude that last request. [Probe](../../../load/cache-reads.mjs) · [Baseline and session plan](../../../load/results/step-30-before-reads.txt)
+
+| Targeted workload                            |            Step 29 |            Step 30 |
+| -------------------------------------------- | -----------------: | -----------------: |
+| Anonymous hot idea, origin requests / 40     |                 40 |                  1 |
+| Hot idea, origin bytes / 40                  |             95,400 |              2,385 |
+| Hot idea, conditional response               |   200, 2,385 bytes |       304, 0 bytes |
+| Signed-in locales, session SELECTs / 41      |                 41 |                  1 |
+| Signed-in locales, p50 / p95 / p99 ms        | 2.29 / 4.60 / 5.71 | 0.12 / 0.32 / 7.45 |
+| Vocabulary with gzip accepted, bytes per 200 |             16,779 |              5,135 |
+| Vocabulary, p50 / p95 / p99 ms               | 0.28 / 0.36 / 0.61 | 0.64 / 0.86 / 6.71 |
+
+Compression saved 69.4% of vocabulary bytes, with a higher origin processing time. Hits avoided 39 idea hydrations. Conditional GETs still render at the origin. The session miss used the unique digest index and the person and account primary keys with 11 buffer hits in both builds (0.089 and 0.088 ms). The cache reduced the number of lookups. The visibility preflight still uses the subject primary key. For idea 90,000, resolving the idea and person shard numbers scanned 89,999 index entries each (128.4 and 25.6 ms). This work runs in the purge worker only when a provider is present. The growth fixture has no evidence, argument or outcome detail to time successfully; their lookup plans are included and the functional matrix uses populated subjects. [Final read timings and session plan](../../../load/results/step-30-after-reads.txt) · [Visibility and purge plans](../../../load/results/step-30-purge-plans.txt) · [Reproduction SQL](../../../load/step-30-plans.sql)
+
+The four original k6 scenarios ran directly against the 2-vCPU Node 22 production bundle and 4-vCPU PostgreSQL 17 on a fresh growth copy (`ipx_load_step30_k6`), in the Step 28 order. The copy was migrated, session fixtures renewed and the rolling window and median populated before traffic. Jobs were off. The baseline below is the Step 29 final run with its signed-in repeat. The direct-origin runs measure the regular workload including writes. The targeted proxy result above measures cache absorption separately.
+
+| Workload  | Step | Requests/s |   p50 ms |   p95 ms |   p99 ms | Client failures |
+| --------- | ---- | ---------: | -------: | -------: | -------: | --------------: |
+| Browse    | 29   |       5.23 |     15.5 |  5,007.5 |  5,013.3 |          34/324 |
+| Browse    | 30   |       5.31 |     15.0 |  5,007.3 |  5,009.6 |          30/324 |
+| Search    | 29   |       1.50 |  2,460.0 |  5,173.7 |  5,767.6 |            0/60 |
+| Search    | 30   |       1.52 |  2,703.1 |  5,159.7 |  6,016.1 |            1/60 |
+| Signed-in | 29   |       1.47 |  1,688.3 |  2,017.9 |  2,955.6 |            0/80 |
+| Signed-in | 30   |       1.40 |  1,766.4 |  1,918.1 |  3,560.6 |            0/80 |
+| Viral     | 29   |       3.33 | 40,226.9 | 59,997.1 | 59,997.5 |         198/200 |
+| Viral     | 30   |       3.33 | 40,255.9 | 59,997.7 | 59,998.0 |         198/200 |
+
+No whole workload established a single-instance capacity at both the latency and error budgets. Successful browse p95 was 103.9 ms, while full browse p95 reached the 5 s statement deadline. Search missed 300 ms. Signed-in reads met 150 ms at 101.9 ms, while writes reached 1,967.2 ms against 250 ms. The viral burst reached the 60 s client deadline. Synchronous metric refresh (165.0 s cumulative), advisory locks (90.6 s), search ranking and timeline reads continue to dominate. The ranking-publication INSERT left the top ten; a simple-text search entered it. Phase C changes neither ranking SQL nor the write algorithm. [Raw k6 results](../../../load/results/step-30-k6.json) · [Cumulative SQL and buffer counts](../../../load/results/step-30-statements.csv)
+
+`npm run docs:api` regenerated both references, and `npm run db:generate` found no schema drift. The final `npm run check` passed with only the existing plan 08 spacing edit temporarily excluded from Prettier. PGlite passed 395 tests with six PostgreSQL-only skips. `npm run test:pg -- --maxWorkers=4` passed all 401 tests. Both suites exercised and contract-checked all 110 endpoints. The final `npm run test:e2e` passed all 93 browser checks. The benchmark PostgreSQL container is stopped with both Step 30 comparison copies retained on its local volume.
+
+**Next eligible step.** Step 31, plan 13 phase A, uses GPT-6.2 Astra at high reasoning effort. Read `prompts/api/13-public-web-prompt.md` and this handoff. Preview the site description and the 1200 × 630 branded image for owner decision 19 before implementing the approved design. Use the cache classes and purge paths above when verifying crawlable pages and warmed sitemaps.

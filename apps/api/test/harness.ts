@@ -5,11 +5,13 @@ import {
   ErrorResponse,
   RateLimitedResponse,
   matchEndpoint,
+  cacheControl,
   type AuthResponse,
   type IdeaDetail,
 } from "@ideaproxima/contracts";
 import { uniformWeights, type PersonRole } from "@ideaproxima/domain";
 import { createApp } from "../src/app";
+import type { SessionCache } from "../src/modules/identity/session-cache";
 import type { FederationClients } from "../src/modules/identity/federation";
 import { loadConfig, type AppConfig } from "../src/config";
 import type { Database } from "../src/db/client";
@@ -25,6 +27,7 @@ import { openTestDatabase } from "./database";
  * services, SQL, constraints and triggers together.
  */
 export interface Harness {
+  sessionCache: SessionCache;
   db: Database;
   ctx: Ctx;
   driver: "pglite" | "postgres";
@@ -103,7 +106,8 @@ export async function createHarness(
   const testDb = await openTestDatabase({ moderationAiMode: config.moderation.mode });
   const database = testDb.handle;
   await ensureBaseTopics(database.db);
-  const app = createApp({ db: database.db, config, federation });
+  const sessionCache = await database.sessionCache();
+  const app = createApp({ db: database.db, sessionCache, config, federation });
 
   const call: Harness["call"] = async (method, path, opts = {}) => {
     const headers: Record<string, string> = { ...opts.headers };
@@ -114,6 +118,21 @@ export async function createHarness(
       headers,
       body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
     });
+    const requestHeaders = new Headers(headers);
+    const spec = matchEndpoint(method, ("/v1" + path).split("?")[0]!)?.[1];
+    const privateResponse =
+      !res.ok ||
+      requestHeaders.has("cookie") ||
+      requestHeaders.has("authorization") ||
+      res.headers.has("set-cookie") ||
+      spec?.auth === "member";
+    if (method === "GET" || privateResponse) {
+      const expected = privateResponse ? "private, no-store" : cacheControl(spec?.cache);
+      if (res.headers.get("cache-control") !== expected)
+        throw new Error(
+          `${method} ${path}: expected Cache-Control ${expected}, got ${res.headers.get("cache-control")}`,
+        );
+    }
     const body =
       res.headers.get("content-type") === "application/zip"
         ? new Uint8Array(await res.arrayBuffer())
@@ -124,6 +143,7 @@ export async function createHarness(
 
   let n = 0;
   return {
+    sessionCache,
     db: database.db,
     ctx: {
       db: database.db,

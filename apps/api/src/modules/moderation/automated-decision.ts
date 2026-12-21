@@ -6,7 +6,6 @@ import { uuidv7 } from "../../lib/ids";
 import { recordActivity } from "../shared/activity";
 import type { Ctx } from "../shared/context";
 import { queueDecisionMail } from "./notices";
-import { moderationIdeaIds } from "./service";
 import { setVisibility } from "./visibility";
 
 /** The caller holds the case, current surface and global enforcement locks. All effects commit with the assessments. */
@@ -34,12 +33,12 @@ export async function automatedHide(
     language: "en",
     basis: { target, policyVersion: AUTOMATED_POLICY_VERSION },
   });
-  await setVisibility(tx, target, target.field ? "redacted" : "hidden", id);
+  const ideaIds = await setVisibility(tx, target, target.field ? "redacted" : "hidden", id);
   await recordActivity(tx, {
     id,
     action: target.field ? "moderation.redacted" : "moderation.hidden",
     subject: target,
-    ideaIds: await moderationIdeaIds(tx, target.kind, target.id),
+    ideaIds: ideaIds || [],
     note: statement,
     payload: { decisionId: id, automated: true, reason, field: target.field },
   });

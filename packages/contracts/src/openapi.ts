@@ -110,6 +110,11 @@ function operation(name: string, spec: EndpointSpec): Json {
           };
   }
   responses["429"] = { $ref: "#/components/responses/RateLimited" };
+  if (spec.cache?.scope === "public") {
+    responses["304"] = {
+      description: "The anonymous representation matches If-None-Match. The response has no body.",
+    };
+  }
   responses.default = {
     description:
       "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
@@ -130,6 +135,7 @@ function operation(name: string, spec: EndpointSpec): Json {
     summary: spec.summary,
     "x-rate-limits": ["net.requests", ...spec.limits],
     "x-mutates": spec.mutates,
+    ...(spec.cache ? { "x-cache": spec.cache } : {}),
     ...(description ? { description } : {}),
     ...(spec.auth === "member" ? { security: [{ bearerAuth: [] }, { cookieAuth: [] }] } : { security: [] }),
     parameters: [

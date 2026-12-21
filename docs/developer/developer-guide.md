@@ -262,6 +262,8 @@ is [`api/openapi.json`](api/openapi.json) and is also served live at `GET /v1/op
 - **Pagination.** Lists return `{ items, nextCursor }`. Send the opaque cursor back with the original filters and identity. The default limit is 20 and the maximum is 100. Metric and stage-based discovery lenses hold the ordering fixed for a traversal. Each page checks current visibility. A generation is available for ten minutes from publication. On HTTP 400 for an invalid cursor, remove the cursor and restart. Search retains its 10,000 offset ceiling.
 - **Related lists.** Claim detail embeds first pages of evidence and arguments. Continue them at `/v1/claims/:claim/evidence` and `/v1/claims/:claim/arguments`. Profile involvements continue at `/v1/people/:handle/involvements`. Pass a reply cursor to `/v1/arguments/:argument`. Topics remain a plain list. A graph with `truncated: true` contains the nearest 500 visible nodes.
 - **Idea viewer.** Read public detail and, when signed in, `GET /v1/ideas/:idea/viewer` in parallel. Keep the viewer query keyed to the signed-in person. The response carries `Cache-Control: private, no-store`.
+- **Revalidation.** Cacheable GETs return a weak ETag across encodings. Send it in `If-None-Match` to receive a bodyless 304 for an unchanged representation. Localized responses vary on `Accept-Language`, including idea lists with locale-bound cursors. The API negotiates gzip or deflate for JSON above 1,024 bytes.
+  The web client's GET requests use Fetch's `no-cache` mode so a refetch validates the browser's stored representation with current credentials. TanStack Query controls when the client refetches.
 - **Idempotency.** `PUT`/`DELETE` of stances and involvements are idempotent, even under concurrent double
   submission. Repeating an identical evaluation is a no-op (`changed: []`). Registering a source whose DOI/URL
   already exists returns it (200 rather than 201).
@@ -368,6 +370,7 @@ so replaying a callback only repeats work that PostgreSQL rolled back.
    body, response, status and notable errors. Declare its L2 `limits`. Member mutations take `write.any`
    and one specific policy. Public credential operations take their auth policy, and logout is exempt.
    Reads take an empty list unless they perform search or heavy work. Set `mutates: false` on read-only POSTs.
+   Declare `cache` for every GET. Use `catalogue` for stable public metadata, `content` for anonymous archive reads, `privateRead` for caller-specific data and `uncached` for probes or challenges. The central middleware applies credential and visibility safeguards. The generated reference and OpenAPI expose the declaration.
 3. **Service** in the owning module: `authorize` → `inTransaction` → domain rules (and `lockKey` if you check
    before writing) → write the fact → projections → `recordActivity` → `refreshIdeaMetrics` if an idea's signals
    change → return the DTO.

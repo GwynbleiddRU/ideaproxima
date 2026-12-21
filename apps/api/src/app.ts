@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { apiCache } from "./http/cache";
 import { clientAddress } from "./http/client-address";
 import { securityMetadata } from "./modules/identity/security";
 import { bodyLimit } from "hono/body-limit";
@@ -22,6 +23,8 @@ import { ideaRoutes } from "./http/routes/ideas";
 import { resourceRoutes } from "./http/routes/resources";
 import { webApp } from "./http/web";
 import { resolveSession } from "./modules/identity/service";
+import { hashToken } from "./modules/identity/crypto";
+import type { SessionCache } from "./modules/identity/session-cache";
 import { proofOfWork } from "./modules/identity/challenge";
 import { createLogger } from "./observability/logger";
 import { identifyRequest, observeRequest } from "./observability/request";
@@ -29,6 +32,7 @@ import { METRICS_PATH } from "./observability/metrics";
 import { createErrorReporter, type ErrorReporter } from "./observability/errors";
 
 export interface AppDeps {
+  sessionCache?: SessionCache;
   federation?: FederationClients;
   db: Database;
   config: AppConfig;
@@ -77,6 +81,7 @@ export function createApp(deps: AppDeps) {
   // Keep the public endpoint absent even for browsers that would otherwise receive the SPA shell.
   app.use(METRICS_PATH, async (c) => c.notFound());
   if (deps.webRoot) app.use("*", webApp(deps.webRoot));
+  app.use("/v1/*", apiCache);
   if (http.corsOrigins.length) {
     app.use(
       "*",
@@ -110,16 +115,22 @@ export function createApp(deps: AppDeps) {
     const token = header?.toLowerCase().startsWith("bearer ")
       ? header.slice(7).trim()
       : getCookie(c, SESSION_COOKIE);
-    const session =
-      token && /^[A-Za-z0-9_-]{43}$/.test(token)
-        ? await resolveSession(
-            deps.db,
-            token,
-            config.rateLimits.requireVerifiedEmail,
-            config.mfa.required,
-            c.req.method === "POST" && c.req.path === "/v1/auth/mfa",
-          )
-        : null;
+    let session = null;
+    if (token && /^[A-Za-z0-9_-]{43}$/.test(token)) {
+      const load = () =>
+        resolveSession(
+          deps.db,
+          token,
+          config.rateLimits.requireVerifiedEmail,
+          config.mfa.required,
+          c.req.method === "POST" && c.req.path === "/v1/auth/mfa",
+        );
+      const ordinaryRead = c.req.method === "GET" && !/^\/v1\/(auth|me|moderation)(\/|$)/.test(c.req.path);
+      session =
+        ordinaryRead && deps.sessionCache
+          ? await deps.sessionCache.read(hashToken(token), load)
+          : await load();
+    }
     c.set("ctx", {
       db: deps.db,
       actor: session?.actor ?? null,

@@ -15,7 +15,6 @@ import { refreshIdeaMetrics } from "../metrics/service";
 import { recordActivity } from "../shared/activity";
 import { inTransaction, type Ctx } from "../shared/context";
 import { lockKey } from "../shared/locks";
-import { moderationIdeaIds } from "./service";
 import { surfaces } from "./surfaces";
 import { setVisibility } from "./visibility";
 
@@ -138,12 +137,11 @@ export async function cleanupPage(ctx: Ctx, payload: z.infer<typeof cleanupPaylo
           .limit(1);
         if (newer) continue;
       }
-      const changed = await setVisibility(tx, target, restore ? null : field ? "redacted" : "hidden", d.id, {
+      const ideaIds = await setVisibility(tx, target, restore ? null : field ? "redacted" : "hidden", d.id, {
         ifChanged: true,
         expectedDecision: restore ? d.appealOf! : undefined,
       });
-      if (!changed) continue;
-      const ideaIds = await moderationIdeaIds(tx, kind, id);
+      if (!ideaIds) continue;
       await recordActivity(tx, {
         actorId: d.decidedBy!,
         action: "moderation.cleanup_item",

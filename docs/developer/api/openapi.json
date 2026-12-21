@@ -56,6 +56,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "description": "Name, version and the main entry points. `GET /` redirects here; the full description is `GET /v1/openapi.json`.",
         "security": [],
         "parameters": [],
@@ -69,6 +75,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -97,6 +106,9 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "none"
+        },
         "description": "200 when the API can reach its database, 503 otherwise.",
         "security": [],
         "parameters": [],
@@ -148,6 +160,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 300,
+          "sMaxAge": 3600,
+          "staleWhileRevalidate": 86400
+        },
         "security": [],
         "parameters": [],
         "responses": {
@@ -169,6 +187,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -197,6 +218,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 300,
+          "sMaxAge": 3600,
+          "staleWhileRevalidate": 86400
+        },
         "security": [],
         "parameters": [],
         "responses": {
@@ -212,6 +239,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -240,6 +270,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 300,
+          "sMaxAge": 3600,
+          "staleWhileRevalidate": 86400
+        },
         "description": "Every vocabulary with labels, descriptions, rating scales and lens explanations. Render labels from here instead of hard-coding them.",
         "security": [],
         "parameters": [
@@ -263,6 +299,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -291,6 +330,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "security": [],
         "parameters": [
           {
@@ -316,6 +361,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -402,6 +450,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "security": [],
         "parameters": [
           {
@@ -433,6 +487,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -541,6 +598,12 @@
           "read.search"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "description": "Multilingual full-text search. Returns up to 25 results per kind. Continue a group with its kind and nextCursors entry.",
         "security": [],
         "parameters": [
@@ -620,6 +683,9 @@
               }
             }
           },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
@@ -648,6 +714,12 @@
           "read.heavy"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "description": "Newest first. `action=moderation.` returns the public moderation log. For public readers, activity about hidden ideas is omitted and other hidden subjects have an empty payload and subject.hidden=true. Moderation entries stay public.",
         "security": [],
         "parameters": [
@@ -692,6 +764,9 @@
               }
             }
           },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
@@ -719,6 +794,9 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "none"
+        },
         "security": [],
         "parameters": [],
         "responses": {
@@ -759,6 +837,9 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "none"
+        },
         "description": "Returns null when proof of work is disabled. Otherwise find a decimal integer from 0 through maxNumber whose SHA-256 digest of salt followed by the integer equals challenge. Submit the returned fields and number together within five minutes, from the same network.",
         "security": [],
         "parameters": [],
@@ -848,6 +929,9 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "private"
+        },
         "security": [],
         "parameters": [],
         "responses": {
@@ -889,6 +973,9 @@
           "auth.login"
         ],
         "x-mutates": true,
+        "x-cache": {
+          "scope": "private"
+        },
         "description": "**Notable errors:**\n- `not_found`: provider disabled",
         "security": [],
         "parameters": [
@@ -1031,6 +1118,9 @@
           "auth.login"
         ],
         "x-mutates": true,
+        "x-cache": {
+          "scope": "private"
+        },
         "description": "**Notable errors:**\n- `not_found`: provider disabled",
         "security": [],
         "parameters": [
@@ -1650,6 +1740,9 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "private"
+        },
         "security": [
           {
             "bearerAuth": []
@@ -2104,6 +2197,9 @@
           "auth.login"
         ],
         "x-mutates": true,
+        "x-cache": {
+          "scope": "private"
+        },
         "description": "**Notable errors:**\n- `not_found`: link invalid, expired or used",
         "security": [
           {
@@ -2171,6 +2267,9 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "private"
+        },
         "description": "**Notable errors:**\n- `unauthenticated`: sign in required",
         "security": [
           {
@@ -2360,6 +2459,9 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "private"
+        },
         "description": "**Notable errors:**\n- `unauthenticated`: sign in required",
         "security": [
           {
@@ -2674,6 +2776,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "security": [],
         "parameters": [
           {
@@ -2696,6 +2804,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -2725,6 +2836,12 @@
           "read.heavy"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "security": [],
         "parameters": [
           {
@@ -2767,6 +2884,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -3006,6 +3126,12 @@
           "read.search"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "description": "Each lens measures something different and says so (see `GET /v1/vocabulary` → lenses). Filters combine with any lens. The read.search policy applies when q contains search text.\n\n**Notable errors:**\n- `validation_failed`: Expired or mismatched cursor. Restart from the first page without a cursor.",
         "security": [],
         "parameters": [
@@ -3125,6 +3251,9 @@
               }
             }
           },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
@@ -3210,6 +3339,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "description": "Current narrative, stewards, derived signals and stage requirements.",
         "security": [],
         "parameters": [
@@ -3233,6 +3368,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -3261,6 +3399,9 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "private"
+        },
         "security": [
           {
             "bearerAuth": []
@@ -3318,6 +3459,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "security": [],
         "parameters": [
           {
@@ -3709,6 +3856,9 @@
               }
             }
           },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
@@ -3804,6 +3954,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "security": [],
         "parameters": [
           {
@@ -4025,6 +4181,9 @@
               }
             }
           },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
@@ -4052,6 +4211,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "security": [],
         "parameters": [
           {
@@ -4185,6 +4350,9 @@
               }
             }
           },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
@@ -4212,6 +4380,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "security": [],
         "parameters": [
           {
@@ -4421,6 +4595,9 @@
               }
             }
           },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
@@ -4516,6 +4693,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "security": [],
         "parameters": [
           {
@@ -4547,6 +4730,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -4796,6 +4982,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "security": [],
         "parameters": [
           {
@@ -4950,6 +5142,9 @@
               }
             }
           },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
@@ -5046,6 +5241,12 @@
           "read.heavy"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "security": [],
         "parameters": [
           {
@@ -5089,6 +5290,9 @@
               }
             }
           },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
@@ -5116,6 +5320,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "security": [],
         "parameters": [
           {
@@ -5428,6 +5638,9 @@
               }
             }
           },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
@@ -5592,6 +5805,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "security": [],
         "parameters": [
           {
@@ -5813,6 +6032,9 @@
               }
             }
           },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
@@ -5840,6 +6062,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "security": [],
         "parameters": [
           {
@@ -5862,6 +6090,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -6030,6 +6261,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "security": [],
         "parameters": [
           {
@@ -6052,6 +6289,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -6139,6 +6379,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "security": [],
         "parameters": [
           {
@@ -6181,6 +6427,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -6270,6 +6519,12 @@
           "read.heavy"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "description": "`history=all` includes superseded ratings, so changes of opinion can be studied.",
         "security": [],
         "parameters": [
@@ -6342,6 +6597,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -6622,6 +6880,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "security": [],
         "parameters": [
           {
@@ -6754,6 +7018,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -7106,6 +7373,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "security": [],
         "parameters": [
           {
@@ -7410,6 +7683,9 @@
               }
             }
           },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
@@ -7438,6 +7714,12 @@
           "read.heavy"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "description": "`downstream`: what realising this idea would unlock. `upstream`: what must exist first. `both`: the whole neighbourhood.",
         "security": [],
         "parameters": [
@@ -7486,6 +7768,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -7634,6 +7919,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "security": [],
         "parameters": [
           {
@@ -8047,6 +8338,9 @@
               }
             }
           },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
@@ -8141,6 +8435,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "security": [],
         "parameters": [
           {
@@ -8163,6 +8463,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -8331,6 +8634,12 @@
           "net.requests"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "public",
+          "maxAge": 0,
+          "sMaxAge": 30,
+          "staleWhileRevalidate": 30
+        },
         "security": [],
         "parameters": [
           {
@@ -8373,6 +8682,9 @@
                 }
               }
             }
+          },
+          "304": {
+            "description": "The anonymous representation matches If-None-Match. The response has no body."
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -8469,6 +8781,9 @@
           "read.heavy"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "private"
+        },
         "security": [
           {
             "bearerAuth": []
@@ -9110,6 +9425,9 @@
           "read.heavy"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "private"
+        },
         "security": [],
         "parameters": [
           {
@@ -9299,6 +9617,9 @@
           "read.heavy"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "private"
+        },
         "description": "**Who:** Moderators.",
         "security": [
           {
@@ -9443,6 +9764,9 @@
           "read.heavy"
         ],
         "x-mutates": false,
+        "x-cache": {
+          "scope": "private"
+        },
         "description": "**Who:** Moderators.",
         "security": [
           {

@@ -1,4 +1,5 @@
 import { decayAttention } from "../metrics/service";
+import { purgePayload, purgeVisibility } from "../moderation/cache-purge";
 import { refreshLensStatistics } from "../metrics/rankings";
 import { reconcileSearch } from "../search/indexing";
 import { cleanupPage, cleanupPayload } from "../moderation/cleanup";
@@ -43,6 +44,7 @@ export class JobRegistry {
 
 export const jobRegistry = new JobRegistry();
 const emptyPayload = z.strictObject({});
+jobRegistry.register("cache.purge", purgePayload, purgeVisibility);
 jobRegistry.register("mail.send", mailPayload, deliverMail);
 jobRegistry.register("account.export", z.strictObject({ id: z.uuid() }), (ctx, { id }) =>
   buildExport(ctx, id),

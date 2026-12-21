@@ -120,12 +120,17 @@ it.each([
     type Result = Awaited<ReturnType<typeof h.call<VocabularyResponse>>>;
     const cache: { response: Result; request: Headers; vary: string[] }[] = [];
     let misses = 0;
+    let hits = 0;
     async function cached(headers: Record<string, string>) {
       const request = new Headers(headers);
-      const entry = cache.find(({ request: prior, vary }) =>
-        vary.every((name) => prior.get(name) === request.get(name)),
-      );
-      if (entry) return entry.response;
+      const bypass = request.has("cookie") || request.has("authorization");
+      const entry =
+        !bypass &&
+        cache.find(({ request: prior, vary }) => vary.every((name) => prior.get(name) === request.get(name)));
+      if (entry) {
+        hits++;
+        return entry.response;
+      }
       misses++;
       const response = await h.call<VocabularyResponse>("GET", vocabulary, { headers });
       const vary =
@@ -134,8 +139,10 @@ it.each([
           ?.toLowerCase()
           .split(",")
           .map((part) => part.trim()) ?? [];
-      expect(vary).toEqual(expect.arrayContaining(["accept-language", "cookie", "authorization"]));
-      if (!response.headers.get("cache-control")?.includes("no-store"))
+      expect(vary).toContain("accept-language");
+      expect(vary).not.toContain("cookie");
+      expect(vary).not.toContain("authorization");
+      if (!bypass && response.headers.get("cache-control")?.startsWith("public,"))
         cache.push({ response, request, vary });
       return response;
     }
@@ -148,6 +155,26 @@ it.each([
     expect(misses).toBe(3);
     for (const headers of [...variants].reverse()) await cached(headers);
     expect(misses).toBe(3);
+    expect(hits).toBe(3);
+    const n = Object.keys(variants[0]!).length ? variants[0]!["accept-language"]!.slice(0, 2) : "xx";
+    const member = await h.user("cache-member-" + n);
+    const moderator = await h.user("cache-mod-" + n, "moderator");
+    await h.call("PATCH", "/me", { token: member.token, body: { locale: "de" } });
+    await h.call("PATCH", "/me", { token: moderator.token, body: { locale: "ja" } });
+    for (const [credentials, locale] of [
+      [{ authorization: "Bearer " + member.token }, "de"],
+      [{ cookie: "ip_session=" + moderator.token }, "ja"],
+      [{ authorization: "Bearer expired" }, "en"],
+      [{ cookie: "other=1" }, "en"],
+    ] as const) {
+      const res = await cached({ ...english, ...credentials });
+      expect(res.body.locale).toBe(locale);
+      expect(res.headers.get("cache-control")).toBe("private, no-store");
+    }
+    expect(misses).toBe(7);
+    expect((await cached(english)).body.locale).toBe("en");
+    expect(hits).toBe(4);
+    expect(cache).toHaveLength(3);
   },
 );
 
@@ -196,7 +223,7 @@ it("preserves stable error reasons and coded validation across concurrent locale
   expect(ru.body.error.message).toBe("Войдите, чтобы выполнить это действие.");
   expect(en.body.error.message).toBe("Sign in to do this.");
   expect(ru.headers.get("content-language")).toBe("ru");
-  expect(ru.headers.get("cache-control")).toBe("no-store");
+  expect(ru.headers.get("cache-control")).toBe("private, no-store");
 
   const bad = await h.call<ErrorResponse>("POST", "/auth/register", {
     headers: russian,

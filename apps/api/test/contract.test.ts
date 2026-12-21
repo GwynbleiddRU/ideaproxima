@@ -19,6 +19,42 @@ afterAll(() => h.close());
 const bareApp = () => createApp({ db: h.db, config: loadConfig({ NODE_ENV: "test" }) });
 
 describe("the endpoint catalogue is the API", () => {
+  it("declares caching for every GET and keeps credential and moderation operations unshared", () => {
+    for (const spec of Object.values(ENDPOINTS) as EndpointSpec[]) {
+      if (spec.method !== "GET") continue;
+      expect(spec.cache, spec.path).toBeDefined();
+      if (spec.auth === "member" || /^\/v1\/(me|auth|moderation)(\/|$)/.test(spec.path))
+        expect(spec.cache?.scope, spec.path).not.toBe("public");
+    }
+  });
+
+  it("revalidates each locale and encoding and compresses only larger JSON bodies", async () => {
+    const app = bareApp();
+    const get = (path: string, headers: Record<string, string> = {}) => app.request(path, { headers });
+    const plain = await get("/v1/vocabulary");
+    const zipped = await get("/v1/vocabulary", { "accept-encoding": "gzip" });
+    expect(zipped.headers.get("content-encoding")).toBe("gzip");
+    expect(await new Response(zipped.body!.pipeThrough(new DecompressionStream("gzip"))).text()).toBe(
+      await plain.text(),
+    );
+    const tag = plain.headers.get("etag")!;
+    expect(zipped.headers.get("etag")).toBe(tag);
+    const cached = await get("/v1/vocabulary", {
+      "if-none-match": tag,
+      "accept-encoding": "gzip",
+      "x-request-id": "cache-revalidation",
+    });
+    expect(cached.status).toBe(304);
+    expect(cached.headers.get("x-request-id")).toBe("cache-revalidation");
+    expect(await cached.text()).toBe("");
+    for (const header of ["etag", "cache-control", "vary"])
+      expect(cached.headers.get(header)).toBe(plain.headers.get(header));
+    expect((await get("/v1/vocabulary", { "accept-language": "ru", "if-none-match": tag })).status).toBe(200);
+    expect(
+      (await get("/v1/locales", { "accept-encoding": "gzip" })).headers.get("content-encoding"),
+    ).toBeNull();
+    expect((await get("/v1/locales")).headers.get("vary")).not.toContain("Accept-Language");
+  });
   it("lists exactly the routes the server exposes", () => {
     const app = createApp({ db: h.db, config: loadConfig({}) });
     const served = new Set(

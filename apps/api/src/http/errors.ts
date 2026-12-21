@@ -50,7 +50,7 @@ export function errorResponse(
     message: t(`validation.${key}`, issue.params),
   }));
   localizedResponseHeaders(c);
-  if (code === "rate_limited" || !c.get("sessionId")) c.header("Cache-Control", "no-store");
+  c.header("Cache-Control", "private, no-store");
   if (code === "rate_limited") c.header("Retry-After", String(params.retryAfterSeconds));
   if (code === "unavailable") c.header("Retry-After", "1");
   return c.json<ErrorResponse>(

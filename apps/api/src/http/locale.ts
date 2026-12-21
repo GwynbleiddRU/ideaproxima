@@ -17,6 +17,5 @@ export function requestLocale(c: Context<AppEnv>): Locale {
 
 export function localizedResponseHeaders(c: Context<AppEnv>): void {
   c.header("Content-Language", requestLocale(c));
-  c.header("Vary", "Accept-Language, Cookie, Authorization", { append: true });
-  if (c.get("sessionId")) c.header("Cache-Control", "private, no-store");
+  c.header("Vary", "Accept-Language", { append: true });
 }

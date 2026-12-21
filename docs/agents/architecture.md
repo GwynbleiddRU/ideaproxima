@@ -321,7 +321,7 @@ by stable key and formats precompiled ICU messages with Lingui. The contract dep
 describes locale tags and coded errors. The API validates saved preferences against the supported locale list.
 
 Catalogue reads and error messages resolve a supported query override, the signed-in account's preference,
-then `Accept-Language` and English. Localised reads vary on `Accept-Language`, `Cookie` and `Authorization`.
+then `Accept-Language` and English. Localised reads vary on `Accept-Language`. The shared cache bypasses lookup and storage whenever the request carries a cookie or authorization header.
 Signed-in catalogue reads and all error responses are excluded from shared caches. Topic translations are
 mutable catalogue rows. Idea references keep canonical topic names. An administrator's translation change
 records its topic and locale in the ledger. [Localisation plan](production/05-localization.md)
@@ -391,6 +391,9 @@ An export job reads the owner's data and sends an owner-bound, single-use downlo
   popularity inside a quality metric; skip `recordActivity` on a domain write.
 
 ## Scaling notes (apply when needed, not before)
+
+- The API declares anonymous GET freshness in the endpoint catalogue. Content has a 30-second shared lifetime and 30 seconds of stale revalidation. Visibility changes enqueue a transactional purge for detail URLs and sitemap shards. The worker's provider adapter belongs to plan 10.
+- Ordinary member reads reuse a bounded token-hash LRU while a dedicated PostgreSQL connection confirms its subscription. A committed session, role, account preference or trust change invalidates affected session IDs. Listener loss clears the cache. An invalidation during a database read prevents that read from refilling it. Writes, staff sessions and account management always resolve against the primary. PGlite delivers the same committed notifications in process.
 
 - Use the [growth fixture and origin workloads](../developer/operations.md#measuring-the-origin) for comparable
   measurements. The [plan 09 capacity model](production/09-read-scalability.md#capacity-model) records the baseline.

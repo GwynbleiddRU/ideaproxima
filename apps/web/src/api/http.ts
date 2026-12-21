@@ -87,6 +87,9 @@ async function request<T>(
   const response = await fetch(url(path, options.query), {
     method,
     credentials: "same-origin",
+    // A query refetch must see current visibility and credentials. The browser may otherwise
+    // serve an anonymous stale-while-revalidate entry even after a moderator hides its text.
+    cache: method === "GET" ? "no-cache" : "default",
     headers,
     body: hasBody ? JSON.stringify(options.body) : undefined,
     signal: options.signal,

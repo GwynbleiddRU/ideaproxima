@@ -5,12 +5,7 @@ import { enqueue } from "../jobs/queue";
 import { lockKey } from "../shared/locks";
 import { queueDecisionMail } from "./notices";
 import { accountSubject, applyAccountAction, type AccountAction } from "./account-actions";
-import type {
-  ModerationRequest,
-  ModeratableKind,
-  DecisionRequest,
-  ModerationTarget,
-} from "@ideaproxima/contracts";
+import type { ModerationRequest, DecisionRequest, ModerationTarget } from "@ideaproxima/contracts";
 import {
   authorize,
   CONTENT_POLICY_VERSION,
@@ -20,23 +15,11 @@ import {
   notFound,
   type ModerationReason,
 } from "@ideaproxima/domain";
-import {
-  activities,
-  people,
-  moderationCases,
-  moderationDecisions,
-  evaluations,
-  ideaRevisions,
-  initiatives,
-  involvements,
-  outcomes,
-  stageTransitions,
-} from "../../db/schema";
+import { people, moderationCases, moderationDecisions } from "../../db/schema";
 import { refreshIdeaMetrics } from "../metrics/service";
 import { recordActivity } from "../shared/activity";
 import { afterCommit, inTransaction, type Ctx } from "../shared/context";
 import { moderationDecisionSeconds } from "../../observability/metrics";
-import { recordedTarget } from "../shared/targets";
 import { uuidv7 } from "../../lib/ids";
 import { contributionLanguage } from "../search/language";
 import {
@@ -48,58 +31,7 @@ import {
   reportCaseFor,
   type CaseRow,
 } from "./cases";
-import { setVisibility } from "./visibility";
-
-/** Resolve timelines from the recorded facts, including revisions and stages created without a ledger subject. */
-export async function moderationIdeaIds(ctx: Ctx, kind: ModeratableKind, id: string): Promise<string[]> {
-  switch (kind) {
-    case "idea":
-    case "argument":
-    case "evidence":
-    case "comment":
-    case "initiative":
-    case "claim":
-    case "relation":
-      return (await recordedTarget(ctx.db, kind, id)).ideaIds;
-    case "revision":
-    case "stage_transition":
-    case "involvement": {
-      const table = {
-        revision: ideaRevisions,
-        stage_transition: stageTransitions,
-        involvement: involvements,
-      }[kind];
-      return (await ctx.db.select({ id: table.ideaId }).from(table).where(eq(table.id, id))).map((r) => r.id);
-    }
-    case "outcome":
-      return (
-        await ctx.db
-          .select({ id: initiatives.ideaId })
-          .from(outcomes)
-          .innerJoin(initiatives, eq(initiatives.id, outcomes.initiativeId))
-          .where(eq(outcomes.id, id))
-      ).map((r) => r.id);
-    case "evaluation_submission": {
-      const [rating] = await ctx.db
-        .select({ kind: evaluations.targetKind, id: evaluations.targetId })
-        .from(evaluations)
-        .where(eq(evaluations.submissionId, id))
-        .limit(1);
-      return rating?.kind && rating.id ? (await recordedTarget(ctx.db, rating.kind, rating.id)).ideaIds : [];
-    }
-    case "activity_note": {
-      const [entry] = await ctx.db
-        .select({ ideaIds: activities.ideaIds })
-        .from(activities)
-        .where(eq(activities.id, id));
-      return entry?.ideaIds ?? [];
-    }
-    case "source":
-    case "expertise":
-    case "person":
-      return [];
-  }
-}
+import { moderationIdeaIds, setVisibility } from "./visibility";
 
 type DecisionInput = {
   outcome: (typeof MODERATION_OUTCOMES)[number];
@@ -237,11 +169,11 @@ async function applyDecision(tx: Ctx, row: CaseRow, input: DecisionInput) {
     .returning();
   const decisionId = decision!.id;
   if (action && account) await applyAccountAction(tx, account, action, decisionId);
-  if (changingVisibility) {
-    await setVisibility(tx, target, visibilityStates[outcome], decisionId, {
-      expectedDecision,
-    });
-  }
+  const changedIdeas = changingVisibility
+    ? await setVisibility(tx, target, visibilityStates[outcome], decisionId, {
+        expectedDecision,
+      })
+    : false;
   // A human decision ends outstanding publication holds on the reviewed target.
   await tx.db
     .update(moderationHolds)
@@ -256,7 +188,7 @@ async function applyDecision(tx: Ctx, row: CaseRow, input: DecisionInput) {
     );
   if (outcome === "hide_contributions" || outcome === "restore_contributions")
     await enqueue(tx, { kind: "moderation.cleanup", payload: { decisionId } });
-  const ideaIds = await moderationIdeaIds(tx, kind, id);
+  const ideaIds = changedIdeas || (await moderationIdeaIds(tx, kind, id));
   const verb = outcome === "account_action" ? accountVerbs[action!.kind] : actions[outcome];
   const payload = {
     decisionId,

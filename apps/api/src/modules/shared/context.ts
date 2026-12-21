@@ -4,6 +4,7 @@ import type { Actor, WeightPolicy } from "@ideaproxima/domain";
 import type { AppConfig } from "../../config";
 import type { Database } from "../../db/client";
 import type { MailSender } from "../mail/sender";
+import type { CachePurger } from "../moderation/cache-purge";
 import { isRetryableTransactionError, sqlState } from "../../db/errors";
 
 const inTransactionScope = Symbol("inTransactionScope");
@@ -13,6 +14,7 @@ const inTransactionScope = Symbol("inTransactionScope");
  * in-memory database and a chosen actor, and calls the same functions the HTTP layer calls.
  */
 export interface Ctx {
+  cachePurger?: CachePurger;
   db: Database;
   actor: Actor | null;
   /** Evaluator weighting used by derived metrics. Baseline: uniform. The scoring system plugs in here. */
