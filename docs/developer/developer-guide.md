@@ -215,6 +215,19 @@ in sync. The first 50,000 recorded IDs form shard 1 even when some are hidden. T
 public knowledge contributions and registered sources, excluding inactive accounts. Exercise visibility
 with a warmed page and shard as well as a fresh origin read.
 
+**Policy and help pages.** The Vite build loads `docs/user/` Markdown as text. Publish an approved
+translation as `<name>.<locale>.md` alongside the English file. When the locale has no file, the page
+shows the English text with a language note. Link between public documents with their Markdown filenames
+and optional heading anchors. The renderer maps those links to app routes. Keep repository-only links
+out of the displayed documents. Owner-supplied legal and contact text is marked `TODO(owner)` until supplied.
+
+**Browser telemetry.** The web app reports one bounded error per document and samples vitals on 10% of
+page loads. It uses the dependency-free route table for patterns and loads `web-vitals` separately to
+measure LCP, INP, CLS and TTFB, including browser-specific lifecycle differences. The built app sends
+beacons to the same-origin `POST /v1/telemetry`. The body contract rejects raw error messages, URLs,
+and extra fields. See the [browser audit](../../audit/README.md) for running the Chromium, Firefox,
+WebKit and phone projects against the built app.
+
 **Styling.** One SCSS module per component. Colours are CSS custom properties from `_tokens.scss`, with light and
 dark palettes tuned separately; `html[data-theme]` overrides the OS preference. Use tokens, never raw colours, and
 `@use "mixins" as *;` for breakpoints (`up(md)`), `focus-ring`, `serif`, `eyebrow` and `card`. Status colours

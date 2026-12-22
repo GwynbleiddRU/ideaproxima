@@ -94,7 +94,9 @@ describe("the endpoint catalogue is the API", () => {
     for (const [name, spec] of Object.entries(ENDPOINTS)) {
       for (const policy of spec.limits) expect(Object.hasOwn(RATE_LIMIT_POLICIES, policy), name).toBe(true);
       expect(spec.limits, name).not.toContain("net.requests");
-      if (!spec.mutates) {
+      if (name === "telemetry") {
+        expect(spec).toMatchObject({ auth: "public", mutates: false, limits: ["telemetry"] });
+      } else if (!spec.mutates) {
         expect(
           spec.limits.every((policy) => policy.startsWith("read.")),
           name,

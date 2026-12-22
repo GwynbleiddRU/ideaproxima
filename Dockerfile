@@ -25,8 +25,10 @@ COPY tsconfig.base.json ./
 COPY packages packages
 COPY apps/api apps/api
 COPY apps/web apps/web
+COPY docs/user docs/user
+ARG APP_COMMIT=unknown
 # Web app (static files) first, then the API bundle and operator commands.
-RUN npm run build
+RUN VITE_APP_COMMIT="$APP_COMMIT" npm run build
 
 FROM node:22-alpine AS runtime
 ARG APP_COMMIT=unknown

@@ -11,9 +11,15 @@ import { createQueryClient } from "./app/query-client";
 import { createAppRouter } from "./app/router";
 import { readLocalePreference, resolveLocale } from "./locales/preferences";
 import { activateLocale } from "./locales/runtime";
+import { startBrowserTelemetry } from "./lib/browser-telemetry";
 
 const queryClient = createQueryClient();
 const router = createAppRouter(queryClient);
+const initialPath = location.pathname;
+startBrowserTelemetry(
+  () => router.state.matches.at(-1)?.fullPath,
+  () => router.matchRoutes(initialPath).at(-1)?.fullPath,
+);
 
 const explicit = new URLSearchParams(location.search).get("hl") ?? undefined;
 const locale = resolveLocale(explicit, readLocalePreference(), undefined, navigator.languages);
@@ -26,7 +32,6 @@ try {
 
 // React owns the title. Keep canonical and robots metadata until leaving the original document.
 document.querySelector("title")?.remove();
-const initialPath = location.pathname;
 const stop = router.subscribe("onResolved", () => {
   if (location.pathname === initialPath) return;
   document.head.querySelectorAll("[data-preview]").forEach((node) => node.remove());

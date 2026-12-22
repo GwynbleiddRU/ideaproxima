@@ -12,7 +12,7 @@ import { Button, ButtonLink } from "@/ui/Button";
 import { Dialog } from "@/ui/Dialog";
 import { Dropdown, menuItemClass, menuLabelClass, menuSeparatorClass } from "@/ui/Dropdown";
 import { Logo } from "@/ui/Logo";
-import { Segmented } from "@/ui/Segmented";
+import { PolicyLinks } from "@/components/PolicyLinks";
 import { Toaster } from "@/ui/Toast";
 import styles from "./Shell.module.scss";
 
@@ -205,18 +205,21 @@ function Footer() {
             <a href="/v1/openapi.json">{t("footer.openApi")}</a>
           </div>
         </nav>
-        <div className={styles.footerTheme}>
-          <Segmented<ThemePreference>
-            label={t("theme.name")}
-            size="sm"
-            value={preference}
-            onChange={setTheme}
-            options={[
-              { value: "system", label: t("theme.system") },
-              { value: "light", label: t("theme.light") },
-              { value: "dark", label: t("theme.dark") },
-            ]}
-          />
+        <div className={styles.footerBottom}>
+          <PolicyLinks className={styles.footerPolicies} />
+          <label className={styles.footerTheme}>
+            {t("theme.name")}
+            <span className={styles.themeControl}>
+              <select
+                value={preference}
+                onChange={(event) => setTheme(event.currentTarget.value as ThemePreference)}
+              >
+                <option value="system">{t("theme.system")}</option>
+                <option value="light">{t("theme.light")}</option>
+                <option value="dark">{t("theme.dark")}</option>
+              </select>
+            </span>
+          </label>
         </div>
       </div>
     </footer>

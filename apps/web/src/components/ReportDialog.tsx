@@ -45,6 +45,9 @@ export default function ReportDialog({
             });
         }}
       >
+        <a className="link" href="/policies/content" target="_blank" rel="noreferrer">
+          {t("policy.content")}
+        </a>
         {fields?.length ? (
           <Field label={t("review.part")}>
             {(p) => (

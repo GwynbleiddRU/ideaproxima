@@ -8,10 +8,11 @@ import { defineConfig, devices } from "@playwright/test";
  *   npm run audit:screenshots  build, then the screenshot set (audit/artifacts/screenshots)
  */
 const PORT = Number(process.env.AUDIT_PORT ?? 3100);
+const artifactSuffix = process.env.AUDIT_PROJECT ? "-" + process.env.AUDIT_PROJECT : "";
 
 export default defineConfig({
   testDir: "./e2e",
-  outputDir: "./artifacts/test-results",
+  outputDir: "./artifacts/test-results" + artifactSuffix,
   // One shared database: specs that write data run in order.
   workers: 1,
   fullyParallel: false,
@@ -19,7 +20,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   timeout: 60_000,
   expect: { timeout: 10_000 },
-  reporter: [["list"], ["html", { outputFolder: "./artifacts/report", open: "never" }]],
+  reporter: [["list"], ["html", { outputFolder: "./artifacts/report" + artifactSuffix, open: "never" }]],
   use: {
     baseURL: `http://localhost:${PORT}`,
     locale: "en-US",
@@ -50,7 +51,7 @@ export default defineConfig({
         RATE_LIMIT_OVERRIDES: JSON.stringify({
           "auth.register": {
             anonymous: [
-              { limit: 1, periodSeconds: 3 },
+              { limit: 1, periodSeconds: 10 },
               { limit: 10, periodSeconds: 86400 },
             ],
           },
@@ -60,9 +61,24 @@ export default defineConfig({
   ],
   projects: [
     {
-      name: "e2e",
+      name: "chromium",
       testIgnore: /screenshots\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "firefox",
+      testIgnore: /(?:screenshots|performance)\.spec\.ts/,
+      use: { ...devices["Desktop Firefox"] },
+    },
+    {
+      name: "webkit",
+      testIgnore: /(?:screenshots|performance)\.spec\.ts/,
+      use: { ...devices["Desktop Safari"] },
+    },
+    {
+      name: "webkit-phone",
+      testMatch: /(?:accessibility|localization|policies|public-web)\.spec\.ts/,
+      use: { ...devices["iPhone 13"] },
     },
     {
       name: "screenshots",

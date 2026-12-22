@@ -478,6 +478,19 @@ XML use `s-maxage=30` and weak ETags. An unchanged `If-None-Match` returns 304. 
 held idea returns 404 with `noindex` and `no-store`, including for staff. Verify removal from a previously
 warmed shard after the purge worker runs when the deployment has an edge adapter.
 
+### Browser telemetry
+
+`POST /v1/telemetry` receives anonymous same-origin beacons, limited to 30 per minute per network key.
+It ignores session credentials and persists only the rate limiter's budget state when using the shared
+PostgreSQL store. It emits `web_errors_total{route,release}`, `web_vitals_seconds{metric,route}` for LCP,
+INP and TTFB, and `web_cls{route}` for layout shift. Error reports appear at warn level with the request ID.
+The diagnostics use fixed error descriptions, a route pattern and optional build asset coordinates.
+Browser text, full URLs, account identifiers and user agent strings are excluded.
+
+Set `APP_COMMIT` consistently at build and runtime. The image sets the browser release from the same
+build argument. Reports claiming another release use the bounded `unknown` label. Aggregate vitals
+report browser-supported measurements only, and the 10% sample represents full document loads.
+
 ### Scaling the deployment
 
 Configure a shared proxy to bypass **lookup and storage** whenever a request contains `Cookie` or `Authorization`, even if the value is empty or the session has expired. Cache only explicitly public successful GETs, keyed by the full URL including its query and by the origin's `Vary` headers. Honor `private, no-store` and `Set-Cookie`. A fresh anonymous hit can otherwise mask a member's language preference or a moderator's view. The default `cache.purge` handler completes without an external call. The plan 10 adapter must evict every query and representation variant of each supplied path. Content lists and search expire within one minute.

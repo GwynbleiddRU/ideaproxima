@@ -7,7 +7,7 @@ validates against and the test suite checks every response with. The machine-rea
 [`api/openapi.json`](api/openapi.json) (also served live at `GET /v1/openapi.json`). Conventions —
 authentication, errors, pagination, idempotency — are explained in the [developer guide](developer-guide.md#api-conventions).
 
-**110 endpoints.** Access “signed in” means a session (Bearer token or `ip_session` cookie) is required; further restrictions are listed per endpoint.
+**111 endpoints.** Access “signed in” means a session (Bearer token or `ip_session` cookie) is required; further restrictions are listed per endpoint.
 
 Every endpoint can answer 429 with [`RateLimited`](#schema-ratelimited) and a `Retry-After` delay in seconds.
 
@@ -17,6 +17,7 @@ Cache rules below apply to anonymous successes. Credentials, errors and response
 
 - [Catalog](#catalog) — Vocabulary, topics, search, the activity feed and service metadata.
   - `GET /v1` — API index (`apiIndex`)
+  - `POST /v1/telemetry` — Report browser errors or sampled performance (`telemetry`)
   - `GET /v1/health` — Readiness check (`health`)
   - `GET /v1/openapi.json` — This API as an OpenAPI 3.1 document (`openapi`)
   - `GET /v1/locales` — List supported product languages (`locales`)
@@ -152,6 +153,20 @@ Name, version and the main entry points. `GET /` redirects here; the full descri
 **Anonymous cache control:** `public, max-age=0, s-maxage=30, stale-while-revalidate=30`
 
 Response `200`: [`ApiIndex`](#schema-apiindex)
+
+### `POST /v1/telemetry`
+
+**Report browser errors or sampled performance** · `telemetry`
+
+**Access:** public
+
+**Rate limits:** `net.requests`, `telemetry`
+
+Reports contain only a route pattern and bounded diagnostics. Reports are not stored in the database.
+
+Request body: object \| object
+
+Response `200`: object
 
 ### `GET /v1/health`
 
@@ -3305,7 +3320,7 @@ Type: [`Auth`](#schema-auth) \| [`FactorChallenge`](#schema-factorchallenge)
 | `error.message` | string | yes |  |
 | `error.details` | object | yes |  |
 | `error.details.reason` | `"too_many_requests"` | yes |  |
-| `error.details.policy` | `net.requests` \| `auth.login` \| `auth.login.failures` \| `auth.register` \| `auth.recovery` \| `write.any` \| `write.signal` \| `write.discussion` \| `write.knowledge` \| `write.idea` \| `moderation.report` \| `read.search` \| `read.heavy` | yes |  |
+| `error.details.policy` | `net.requests` \| `telemetry` \| `auth.login` \| `auth.login.failures` \| `auth.register` \| `auth.recovery` \| `write.any` \| `write.signal` \| `write.discussion` \| `write.knowledge` \| `write.idea` \| `moderation.report` \| `read.search` \| `read.heavy` | yes |  |
 | `error.details.scope` | `account` \| `email` \| `network` | yes |  |
 | `error.details.limit` | integer | yes |  |
 | `error.details.periodSeconds` | integer | yes |  |

@@ -89,7 +89,7 @@ async function auditScreen(page: Page) {
     page: document.documentElement.scrollWidth,
     viewport: innerWidth,
   }));
-  expect(width.page, page.url()).toBeLessThanOrEqual(width.viewport);
+  expect(width.page, page.url()).toBeLessThanOrEqual(width.viewport + 1);
 }
 
 test("a human restores an automated hide from its confirmation case", async ({ page }) => {

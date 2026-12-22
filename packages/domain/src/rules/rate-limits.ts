@@ -126,6 +126,7 @@ function reads(anon: number, fresh: number, member: number, established: number)
 
 export const RATE_LIMIT_POLICIES = {
   "net.requests": everyone(network(600, minute)),
+  telemetry: everyone(network(30, minute)),
   "auth.login": everyone(network(10, minute), network(60, hour)),
   "auth.login.failures": everyone(rule("email", 10, 15 * minute)),
   "auth.register": { anonymous: [network(3, hour), network(10, day)], new: [], member: [], established: [] },

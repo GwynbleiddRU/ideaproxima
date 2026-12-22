@@ -67,7 +67,7 @@ program is newer.
 | P1-10 Idea language and i18n (phase A API foundation complete, twelve beta locale defaults) | [05 — Localisation](production/05-localization.md), [06 — Multilingual content and search](production/06-multilingual-content-and-search.md) |
 | Scaling notes in the architecture document                                                  | [02 — Background jobs](production/02-background-jobs.md), [09 — Read scalability](production/09-read-scalability.md)                         |
 | New: defects found by the audit                                                             | [00 — Immediate hardening](production/00-immediate-hardening.md), [01 — Operational foundations](production/01-operational-foundations.md)   |
-| P1-6, first part: pages for search engines and link previews; policy pages                  | [13 — The public web](production/13-public-web.md)                                                                                           |
+| P1-6, completed: crawlable pages, link previews and policy pages                            | [13 — The public web](production/13-public-web.md)                                                                                           |
 | New: proof that the platform can launch                                                     | [14 — Launch readiness](production/14-launch-readiness.md)                                                                                   |
 
 Start with step 1 of the program's sequence. Items not covered by the program (the rest of the web follow-ups,
@@ -85,7 +85,7 @@ below.
 
 ## P1 — the product people will see
 
-6. **Web app follow-ups.** Step 31 completed crawlable pages and link previews (ADR-20). Remaining work includes
+6. **Web app follow-ups.** Steps 31 and 32 completed crawlable pages, link previews and policy pages (ADR-20). Remaining work includes
    a global "Future Atlas" (needs a whole-graph endpoint, e.g. `GET /v1/graph?topic=`); a steward inbox across
    ideas (needs `GET /v1/me/pending`); "useful" state per viewer for comments and
    arguments (needs viewer state on those DTOs).

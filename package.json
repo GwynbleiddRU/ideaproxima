@@ -23,7 +23,7 @@
     "models:verify": "node scripts/verify-models.mjs",
     "moderation:eval": "tsx apps/api/scripts/moderation-eval.ts",
     "test:watch": "vitest",
-    "test:e2e": "npm run build && playwright test -c audit/playwright.config.ts --project=e2e",
+    "test:e2e": "npm run build && node audit/run-e2e.mjs",
     "audit:screenshots": "npm run build && playwright test -c audit/playwright.config.ts --project=screenshots",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p scripts && tsc --noEmit -p audit",
     "lint": "eslint .",

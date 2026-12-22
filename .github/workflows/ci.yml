@@ -54,8 +54,20 @@ jobs:
           TEST_DATABASE_URL: postgres://ideaproxima:ideaproxima@localhost:5433/postgres
 
   browser:
-    name: Browser audit (end-to-end, accessibility, performance)
+    name: Browser audit (${{ matrix.project }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: chromium
+            project: chromium
+          - engine: firefox
+            project: firefox
+          - engine: webkit
+            project: webkit
+          - engine: webkit
+            project: webkit-phone
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -63,13 +75,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      # Builds, then runs audit/e2e against an isolated server with a fresh demo database.
-      - run: npm run test:e2e
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: npm run build
+      - run: npx playwright test -c audit/playwright.config.ts --project=${{ matrix.project }}
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: browser-audit
+          name: browser-audit-${{ matrix.project }}
           path: audit/artifacts
           retention-days: 7
 

@@ -7,6 +7,14 @@ export const publicPages = {
   about: "about",
 } as const;
 
+export const policyPages = {
+  content: "policies/content",
+  terms: "policies/terms",
+  privacy: "policies/privacy",
+  contact: "contact",
+  help: "help",
+} as const;
+
 export const entities = {
   topic: "topics/$slug",
   idea: "ideas/$idea",
@@ -48,6 +56,7 @@ export type EntityKind = keyof typeof entities;
 export function documentPaths() {
   return [
     ...Object.values(publicPages),
+    ...Object.values(policyPages),
     ...Object.values(entities),
     ...Object.values(utilities),
     ...Object.values(ideaTabs)

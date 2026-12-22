@@ -465,10 +465,16 @@ On an idea, the link icon in the author and revision row copies its permanent ID
 New idea links keep the title's script, including Russian, Arabic, and Chinese. You can keep using an old link
 after the title or language changes. The idea's ID also works in place of its slug.
 
+## Browser support
+
+The interface is checked in Chromium, Firefox and WebKit, including a WebKit phone viewport. Find
+the content policy, terms, privacy notice, contact information and help in the footer. When a document
+has no translation yet, it opens in English with a note in your display language.
+
 ## Using the API directly
 
 Researchers and integrators can use the API without any interface. The base path is `/v1`. The complete list of
-endpoints with every field is the [API reference](../developer/api-reference.md).
+endpoints with every field is available from the OpenAPI link in the footer.
 
 Use `GET /v1/locales` to find supported product languages. To preview one, add `?locale=ru` to vocabulary or
 topic requests, or send an `Accept-Language` header. Accounts can save a preference through `PATCH /v1/me`.

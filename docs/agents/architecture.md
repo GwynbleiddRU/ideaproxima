@@ -270,6 +270,11 @@ link previews independent of the visitor's account. The same visibility rules ap
 The hash-authorized bootstrap is unchanged. React replaces the static content on mount without hydration.
 Unknown paths and unavailable entities return the app shell with HTTP 404 and `noindex`.
 
+The policy and help routes use the same path table and lazy-load the public `docs/user` Markdown.
+Browser telemetry shares the origin and uses those route patterns with a narrow public API schema.
+The reporter sends controlled diagnostics and sampled vitals, and the API writes only aggregate metrics
+and bounded error logs.
+
 Inside: TanStack Query is the only state store (server state); TanStack Router gives type-checked links and search
 parameters; every page is a lazy chunk and React/TanStack live in stable vendor chunks. The UI imports DTO types
 and the dependency-free `@ideaproxima/contracts/routes` table, plus vocabularies from `@ideaproxima/domain`, so no zod reaches the browser and labels

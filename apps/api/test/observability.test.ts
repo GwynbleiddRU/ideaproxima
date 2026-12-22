@@ -9,7 +9,7 @@ import { createApp } from "../src/app";
 import { loadConfig } from "../src/config";
 import { startMetricsServer } from "../src/observability/internal-server";
 import { createLogger } from "../src/observability/logger";
-import { dbErrors, httpInFlight } from "../src/observability/metrics";
+import { dbErrors, httpInFlight, webCls, webErrors, webVitals } from "../src/observability/metrics";
 import { createHarness, type Harness } from "./harness";
 
 const UUID_V7 = /^[a-f0-9]{8}-[a-f0-9]{4}-7[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
@@ -34,6 +34,102 @@ function loggedApp(env: NodeJS.ProcessEnv = {}) {
   const logger = createLogger(config.log, { write: (line) => logs.push(line) });
   return { app: createApp({ db: h.db, config, logger, webRoot }), logs };
 }
+
+it("accepts bounded anonymous browser telemetry without a database read or write", async () => {
+  const config = loadConfig({ NODE_ENV: "test", RATE_LIMITS: "off", APP_COMMIT: "123abcd" });
+  const logs: string[] = [];
+  const logger = createLogger(config.log, { write: (line) => logs.push(line) });
+  const db = new Proxy(h.db, {
+    get: () => {
+      throw new Error("Telemetry accessed the database");
+    },
+  });
+  const app = createApp({ db, config, logger });
+  const report = {
+    kind: "error",
+    route: "/ideas/$idea",
+    release: "unknown",
+    message: "Uncaught error",
+    asset: null,
+    line: 0,
+    column: 0,
+  };
+  const post = (body: unknown) =>
+    app.request("/v1/telemetry", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "X-Request-Id": "browser-request",
+        cookie: "ip_session=" + "a".repeat(43),
+      },
+      body: JSON.stringify(body),
+    });
+  expect((await post(report)).status).toBe(200);
+  expect(
+    (
+      await post({
+        kind: "vitals",
+        route: report.route,
+        release: "unknown",
+        lcp: 2400,
+        inp: null,
+        cls: 0.02,
+        ttfb: 80,
+        connection: "unknown",
+      })
+    ).status,
+  ).toBe(200);
+  for (const extra of [
+    { message: "private@example.test" },
+    { route: "/ideas/private-id?q=secret" },
+    { asset: "https://example.test/assets/index-12345678.js" },
+    { userAgent: "private retry" },
+  ])
+    expect((await post({ ...report, ...extra })).status).toBe(400);
+  expect((await webErrors.get()).values).toContainEqual({
+    value: 1,
+    labels: { route: report.route, release: "123abcd" },
+  });
+  expect((await webVitals.get()).values).toContainEqual(
+    expect.objectContaining({
+      metricName: "web_vitals_seconds_sum",
+      value: 2.4,
+      labels: { route: report.route, metric: "lcp" },
+    }),
+  );
+  expect((await webCls.get()).values).toContainEqual(
+    expect.objectContaining({ metricName: "web_cls_sum", value: 0.02, labels: { route: report.route } }),
+  );
+  expect(logs.join("")).toContain("browser-request");
+  expect(logs.join("")).not.toMatch(/private|ip_session|https:\/\/example/);
+});
+
+it("uses the telemetry endpoint catalogue and exhausts its 30-request network budget", async () => {
+  const { app } = loggedApp({ RATE_LIMITS: "on", RATE_LIMIT_STORE: "memory" });
+  const body = {
+    kind: "error",
+    route: "/",
+    release: "unknown",
+    message: "Route error",
+    asset: null,
+    line: 0,
+    column: 0,
+  };
+  expect(await h.call("POST", "/telemetry", { body })).toMatchObject({ status: 200, body: { ok: true } });
+  try {
+    for (let i = 0; i < 31; i++) {
+      const response = await app.request("/v1/telemetry", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      expect(response.status).toBe(i < 30 ? 200 : 429);
+      if (i === 30) expect(response.headers.get("Retry-After")).toBeTruthy();
+    }
+  } finally {
+    await app.closeRateLimits();
+  }
+});
 
 it("echoes valid IDs and generates UUIDv7s for absent or invalid IDs", async () => {
   const { app } = loggedApp();

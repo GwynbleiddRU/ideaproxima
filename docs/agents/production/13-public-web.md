@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/13-public-web-prompt.md`.
 
-| Status     | Phase A done 2026-12-21. Phase B is next (Step 32).                                                                                                                                                                                     |
+| Status     | Phase A done 2026-12-21. Phase B done 2026-12-22.                                                                                                                                                                                       |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Depends on | Everything up to step 30: [05](05-localization.md) A–C2 (catalogues), [06](06-multilingual-content-and-search.md) (content languages), [07](07-moderation-core.md) B (the content policy), [09](09-read-scalability.md) C (cache rules) |
 | Unblocks   | [10](10-deployment-and-operations.md) (it deploys and alerts on what this plan adds); the launch                                                                                                                                        |
@@ -207,3 +207,30 @@ Publication holds follow a different path from `setVisibility`. The ledger write
 The initial Chromium audit reported the browser's resource error on the deliberately missing Arabic fixture. Its trace identified only `/missing-fixture`. The spec now requires HTTP 404 there and 200 on the other pages, with the console exception scoped to that path. `npm run test:e2e` passed all 96 Chromium checks. First visits to the demo idea in English and Russian each transferred 159.9 KB of compressed JavaScript against a 160 KB budget. LCP was 224 and 228 ms respectively, with CLS 0.001 for both. The policy links, Firefox and WebKit projects, telemetry and cross-engine CI belong to phase B.
 
 **Next eligible step.** Step 32, plan 13 phase B, uses GPT-6.2 Sol at medium reasoning effort and `prompts/api/13-public-web-prompt.md`. Preview the policy layout and footer in `designs/` for owner approval before implementation. Confirm decision 16 and keep unresolved operator, legal and licence text as `TODO(owner)` under decisions 8 and 16. The owner must supply it before launch.
+
+### Step 32 · Phase B · 2026-12-22
+
+Started on local `main` at `6911ce2bd7e7546d95d1d98adb29c34232b8617a`. Rows 1–31 were Done and matched local history. The focused Phase A regression run passed 44 checks for public routes, rendering, visibility, invalidation and holds. The baseline `npm run check` passed typechecking and lint and stopped at Prettier on the existing plan 08 spacing edit. That edit and the untracked skills stayed local.
+
+**Owner approval and decision 16.** The owner approved `designs/policy-pages-step-32.html` before implementation. The owner confirmed keeping placeholders for the operator identity and the contacts for users, legal notices and authorities until launch. The footer now gives the English tagline a full line on narrow screens and offers a labelled theme selector. The terms, privacy notice and contact page contain `TODO(owner)` for the operator details, governing law, contribution licence and approved legal texts. Decisions 8 and 16 still require owner-supplied text before launch.
+
+**Pages and links.** The shared route table includes `/policies/content`, `/policies/terms`, `/policies/privacy`, `/contact` and `/help`. The app imports the existing content policy and user guide and the three new Markdown skeletons from `docs/user`. The document navigation, footer, registration terms control and report dialog use the public routes. The existing moderation workflow test verifies the absolute content policy link in delivered mail. Localized Markdown files are selected by locale. Missing translations display English with a note in the display language. Links between documents map to public routes and heading anchors.
+
+**Telemetry privacy.** `POST /v1/telemetry` is public and nonmutating, with a 30-per-minute network budget. The strict body accepts a route pattern, a controlled error category and optional build coordinates, or sampled LCP, INP, CLS and TTFB with a coarse connection category. It excludes URLs, user input, raw exception messages, stack traces and account identifiers. The endpoint skips session resolution. The HTTP regression accepts both report kinds through a database proxy that throws on access, checks the metrics and request-ID log, rejects invalid bodies with 400, and exhausts the budget with 429. `web_errors_total`, `web_vitals_seconds` and `web_cls` feed the later observability work. The client uses one beacon attempt per kind, with no retry. The lazy `web-vitals` collector handles INP and browser lifecycle differences and samples 10% of full page loads.
+
+**Checks.** Generated API reference and OpenAPI include telemetry. `npm run check` passed with only the pre-existing plan 08 spacing edit temporarily excluded from Prettier. The ignore file was restored. PGlite passed 408 tests with six PostgreSQL-only skips. PostgreSQL 17.12 passed all 414 tests on an isolated Compose database, which was removed after the run. Both full runs exercised and contract-checked all 111 endpoints.
+
+**Cold Chromium budget.** The performance spec forces the 10% branch on every measured page, so the transfer includes the collector. Moving browser vitals, route-specific English strings and non-entry helpers out of the initial application chunk brought the sampled idea transfer within the existing budget at the audit's precision.
+
+| Route         | Initial sampled JavaScript (KiB) | Final sampled JavaScript (KiB) | LCP (ms) |   CLS |
+| ------------- | -------------------------------: | -----------------------------: | -------: | ----: |
+| Home          |                            161.2 |                          150.8 |      300 | 0.008 |
+| Explore       |                            141.3 |                          139.3 |      220 | 0.005 |
+| Demo idea, en |                            161.8 |                          159.7 |      316 | 0.001 |
+| Demo idea, ru |                            161.9 |                          159.8 |      336 | 0.001 |
+
+**Browser verification.** `npm run test:e2e -- --retries=1` exited 0 with 359 checks across Chromium (101), Firefox (97), desktop WebKit (97) and WebKit phone (64). Firefox's dark search scan and home keyboard shortcut timed out on initial navigation, and its immediate account-mail fixture encountered an interrupted navigation. All three passed on retry. The audit uses a fresh database and separate ports for each project. Viewport assertions account for WebKit rounding and Windows page zoom. The compact hero keeps the first-screen controls visible, the idea dialog restores focus to its trigger, and the registration fixture leaves time for slower worker startup.
+
+The policy tests followed each footer link and checked the registration and report-dialog destinations, the Russian fallback note and the Markdown table. The footer tagline stayed on one line at 320 and 800 px, and the theme selector changed the document theme in all projects. The real error beacon omitted the thrown message and query string. The sampled vitals beacon retained the initial route pattern through client navigation and sent once. The wildcard HTML, no-script reading and sitemap checks from Phase A passed in the same matrix.
+
+**Next eligible step.** Step 33, plan 10 phase A, uses GPT-6.2 Astra at high reasoning effort and `prompts/api/10-deployment-and-operations-prompt.md`. Confirm decision 12 and record any owner choices before production actions.

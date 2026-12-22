@@ -2,12 +2,15 @@ import { useMessage } from "@/locales/react";
 import { useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { errorMessage } from "@/api/http";
 import { Button, ButtonLink } from "@/ui/Button";
+import { useEffect } from "react";
+import { reportRouteError } from "@/lib/browser-telemetry";
 import styles from "@/pages/NotFoundPage.module.scss";
 
 /** Shown when a page fails to load (network, server error). Offers a retry that re-runs the loaders. */
 export function RouteError({ error, reset }: ErrorComponentProps) {
   const t = useMessage();
   const router = useRouter();
+  useEffect(() => reportRouteError(), [error]);
   return (
     <section className={styles.page}>
       <title>{t("common.pageTitle", { title: t("error.route.eyebrow") })}</title>

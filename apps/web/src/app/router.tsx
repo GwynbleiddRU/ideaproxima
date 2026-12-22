@@ -1,4 +1,4 @@
-import { publicPages, entities, utilities, ideaTabs } from "@ideaproxima/contracts/routes";
+import { publicPages, policyPages, entities, utilities, ideaTabs } from "@ideaproxima/contracts/routes";
 import type { QueryClient } from "@tanstack/react-query";
 import {
   createRootRouteWithContext,
@@ -41,8 +41,11 @@ export interface RouterContext {
   queryClient: QueryClient;
 }
 
-async function withExtendedEnglish<T>(page: Promise<T>): Promise<T> {
-  const [module] = await Promise.all([page, loadExtendedEnglish()]);
+async function withExtendedEnglish<T>(
+  page: Promise<T>,
+  catalogue: "extended" | "home" = "extended",
+): Promise<T> {
+  const [module] = await Promise.all([page, loadExtendedEnglish(catalogue)]);
   return module;
 }
 
@@ -72,7 +75,10 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: publicPages.home,
-  component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/home/HomePage")), "HomePage"),
+  component: lazyRouteComponent(
+    () => withExtendedEnglish(import("@/pages/home/HomePage"), "home"),
+    "HomePage",
+  ),
 });
 
 const exploreRoute = createRoute({
@@ -130,7 +136,7 @@ const ideaEvidenceRoute = createRoute({
   loader: ({ context, params }) => {
     void context.queryClient.prefetchInfiniteQuery(knowledgeQueries.ideaClaims(params.idea));
   },
-  component: lazyRouteComponent(() => import("@/pages/idea/EvidenceTab"), "EvidenceTab"),
+  component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/idea/EvidenceTab")), "EvidenceTab"),
 });
 
 const ideaDiscussionRoute = createRoute({
@@ -139,7 +145,10 @@ const ideaDiscussionRoute = createRoute({
   loader: ({ context, params }) => {
     void context.queryClient.prefetchInfiniteQuery(knowledgeQueries.ideaArguments(params.idea));
   },
-  component: lazyRouteComponent(() => import("@/pages/idea/DiscussionTab"), "DiscussionTab"),
+  component: lazyRouteComponent(
+    () => withExtendedEnglish(import("@/pages/idea/DiscussionTab")),
+    "DiscussionTab",
+  ),
 });
 
 const ideaConnectionsRoute = createRoute({
@@ -149,7 +158,10 @@ const ideaConnectionsRoute = createRoute({
   loader: ({ context, params }) => {
     void context.queryClient.prefetchInfiniteQuery(graphQueries.relations(params.idea));
   },
-  component: lazyRouteComponent(() => import("@/pages/idea/ConnectionsTab"), "ConnectionsTab"),
+  component: lazyRouteComponent(
+    () => withExtendedEnglish(import("@/pages/idea/ConnectionsTab")),
+    "ConnectionsTab",
+  ),
 });
 
 const ideaPracticeRoute = createRoute({
@@ -159,7 +171,7 @@ const ideaPracticeRoute = createRoute({
     void context.queryClient.prefetchInfiniteQuery(practiceQueries.initiatives(params.idea));
     void context.queryClient.prefetchInfiniteQuery(signalQueries.involvements(params.idea));
   },
-  component: lazyRouteComponent(() => import("@/pages/idea/PracticeTab"), "PracticeTab"),
+  component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/idea/PracticeTab")), "PracticeTab"),
 });
 
 const ideaHistoryRoute = createRoute({
@@ -386,7 +398,16 @@ const ConfirmEmailChangePageRoute = createRoute({
   ),
 });
 
+const policyRoutes = Object.values(policyPages).map((path) =>
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path,
+    component: lazyRouteComponent(() => import("@/pages/PolicyPage"), "PolicyPage"),
+  }),
+);
+
 const routeTree = rootRoute.addChildren([
+  ...policyRoutes,
   homeRoute,
   exploreRoute,
   topicsRoute,

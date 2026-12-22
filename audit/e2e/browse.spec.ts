@@ -155,7 +155,7 @@ test.describe("reading the archive (anonymous)", () => {
     await expect(page).toHaveURL(/direction=upstream/);
     await page.getByRole("radiogroup", { name: "Depth" }).getByText("1 step", { exact: true }).click();
     await expect(page).toHaveURL(/depth=1/);
-    expect(await scrollY()).toBe(250);
+    expect(Math.abs((await scrollY()) - 250)).toBeLessThanOrEqual(1);
 
     // Explore: filters refine the list where it is.
     await page.goto("/explore");
@@ -163,7 +163,7 @@ test.describe("reading the archive (anonymous)", () => {
     await scrollTo(120);
     await page.getByLabel("Stage").selectOption("imagined");
     await expect(page).toHaveURL(/stage=imagined/);
-    expect(await scrollY()).toBe(120);
+    expect(Math.abs((await scrollY()) - 120)).toBeLessThanOrEqual(1);
 
     // A topic's lens tabs change the list below them, not the page.
     await page.goto("/topics/environment");

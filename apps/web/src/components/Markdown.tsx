@@ -23,12 +23,14 @@ export function Markdown({
   claims,
   ideaSlug,
   className,
+  transformHtml,
 }: {
   source: string;
   language?: string;
   claims?: Map<string, IdeaClaimDto>;
   ideaSlug?: string;
   className?: string;
+  transformHtml?: (html: string) => string;
 }) {
   const locale = useLocale();
   const navigate = useNavigate();
@@ -70,7 +72,7 @@ export function Markdown({
       className={cx(styles.prose, className)}
       {...contentAttrs(language)}
       onClick={onClick}
-      dangerouslySetInnerHTML={{ __html: html }}
+      dangerouslySetInnerHTML={{ __html: transformHtml ? transformHtml(html) : html }}
     />
   );
 }

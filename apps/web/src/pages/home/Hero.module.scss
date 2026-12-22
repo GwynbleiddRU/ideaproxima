@@ -30,6 +30,10 @@
   @include up(lg) {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   }
+
+  @media (max-width: 380px) and (max-height: 760px) {
+    padding-block: 1rem;
+  }
 }
 
 // ---------------------------------------------------------------- text column
@@ -41,6 +45,10 @@
   gap: clamp(1rem, 3vh, 1.75rem);
   max-width: 42rem;
   animation: rise var(--dur-slow) var(--ease) both;
+
+  @media (max-width: 380px) and (max-height: 760px) {
+    gap: 0.8rem;
+  }
 }
 
 @keyframes rise {

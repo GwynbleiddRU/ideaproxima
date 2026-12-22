@@ -8,17 +8,26 @@ import { LOCALE_STORAGE_KEY, localeDirections } from "./src/locales/bootstrap.ts
 const catalogueModule = "virtual:web-catalogues";
 const cataloguePrefix = "virtual:web-catalogue/";
 const extendedEnglishModule = "virtual:web-extended-english";
+const homeEnglishModule = "virtual:web-home-english";
 const compile = (entries: Record<string, string>) =>
   Object.fromEntries(Object.entries(entries).map(([id, source]) => [id, compileMessageOrThrow(source)]));
 // Dedicated pages load these before rendering. Keep the shell's sign-in label and HTTP errors eager.
 const extendedNamespace =
-  /^(?:auth\.(?!(?:signIn|network|rateLimit)$)|factor\.(?!verifyAction$)|(?:about|account|activity|activityPage|claimPage|editor|federation|person|review|search|sourcePage|topic|topics)\.)/;
+  /^(?:auth\.(?!(?:signIn|network|rateLimit)$)|factor\.(?!verifyAction$)|idea\.(?:(?:argument|claim|connections|discussion|graph|history|practice)\.|evidence\.(?!partial$))|(?:about|account|activity|activityPage|addClaim|addEvidence|claimPage|editor|evaluate|federation|home|involve|person|review|search|sourcePage|stageDialog|topic|topics)\.)/;
 const englishEntries = Object.entries(englishMessages);
+const homeNamespace = /^(?:home|activity|activityPage)\./;
 const english = JSON.stringify(
   compile(Object.fromEntries(englishEntries.filter(([id]) => !extendedNamespace.test(id)))),
 );
 const extendedEnglish = JSON.stringify(
-  compile(Object.fromEntries(englishEntries.filter(([id]) => extendedNamespace.test(id)))),
+  compile(
+    Object.fromEntries(
+      englishEntries.filter(([id]) => extendedNamespace.test(id) && !id.startsWith("home.")),
+    ),
+  ),
+);
+const homeEnglish = JSON.stringify(
+  compile(Object.fromEntries(englishEntries.filter(([id]) => homeNamespace.test(id)))),
 );
 const vocabularyDrafts: Readonly<Record<string, Record<string, string>>> = { ru: russianVocabulary };
 
@@ -42,12 +51,16 @@ export function localizationPlugin(): Plugin {
           ),
     },
     resolveId(id) {
-      return id === catalogueModule || id === extendedEnglishModule || id.startsWith(cataloguePrefix)
+      return id === catalogueModule ||
+        id === extendedEnglishModule ||
+        id === homeEnglishModule ||
+        id.startsWith(cataloguePrefix)
         ? `\0${id}`
         : undefined;
     },
     load(id) {
       if (id === `\0${extendedEnglishModule}`) return `export default ${extendedEnglish};`;
+      if (id === `\0${homeEnglishModule}`) return `export default ${homeEnglish};`;
       if (id === `\0${catalogueModule}`) {
         const loaders = LOCALES.map(
           ({ tag }) => `${JSON.stringify(tag)}: () => import(${JSON.stringify(cataloguePrefix + tag)})`,

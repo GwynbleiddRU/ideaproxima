@@ -30,6 +30,8 @@ interface Metrics {
 
 async function measure(page: Page, path: string): Promise<Metrics> {
   await page.addInitScript(() => {
+    // Measure the first visit with the optional vitals collector loaded too.
+    Math.random = () => 0.01;
     const w = window as unknown as { __lcp: number; __cls: number };
     w.__lcp = 0;
     w.__cls = 0;
@@ -96,7 +98,8 @@ for (const path of ["/", "/explore", `/ideas/${IDEA.slug}`, `/ideas/${IDEA.slug}
 }
 
 test.afterAll(() => {
-  const out = join(dirname(fileURLToPath(import.meta.url)), "..", "artifacts", "performance.json");
+  const suffix = process.env.AUDIT_PORT ? `-${process.env.AUDIT_PORT}` : "";
+  const out = join(dirname(fileURLToPath(import.meta.url)), "..", "artifacts", `performance${suffix}.json`);
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(
     out,

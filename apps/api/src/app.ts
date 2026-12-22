@@ -16,6 +16,7 @@ import { rateLimitMiddleware } from "./http/rate-limit";
 import { setRequestLocale } from "./http/locale";
 import { addProbes } from "./http/probes";
 import { catalogRoutes } from "./http/routes/catalog";
+import { telemetryRoutes } from "./http/routes/telemetry";
 import { identityRoutes } from "./http/routes/identity";
 import { federationRoutes } from "./http/routes/federation";
 import { federationClients, type FederationClients } from "./modules/identity/federation";
@@ -129,10 +130,13 @@ export function createApp(deps: AppDeps) {
 
   // Resolve the actor once per API request: Bearer token (API clients) or HttpOnly cookie (browsers).
   app.use("/v1/*", async (c, next) => {
-    const header = c.req.header("authorization");
-    const token = header?.toLowerCase().startsWith("bearer ")
-      ? header.slice(7).trim()
-      : getCookie(c, SESSION_COOKIE);
+    const telemetry = c.req.method === "POST" && c.req.path === "/v1/telemetry";
+    const header = telemetry ? undefined : c.req.header("authorization");
+    const token = telemetry
+      ? undefined
+      : header?.toLowerCase().startsWith("bearer ")
+        ? header.slice(7).trim()
+        : getCookie(c, SESSION_COOKIE);
     let session = null;
     if (token && /^[A-Za-z0-9_-]{43}$/.test(token)) {
       const load = () =>
@@ -175,6 +179,7 @@ export function createApp(deps: AppDeps) {
   // With one, the web middleware answers `/` first.
   app.get("/", (c) => c.redirect("/v1"));
   app.route("/v1", catalogRoutes);
+  app.route("/v1", telemetryRoutes(logger));
   app.route("/v1", identityRoutes);
   app.route("/v1", federationRoutes(deps.federation ?? federationClients(config)));
   app.route("/v1", ideaRoutes);

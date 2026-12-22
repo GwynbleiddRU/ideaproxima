@@ -97,7 +97,7 @@ What is missing is everything around it. The [audit](api-audit.md) records 58 fi
 | Languages        | Localised API and interface, recorded content languages and Unicode idea URLs. Extension-free multilingual search covers five subject kinds.                                                                                                   |
 | Scale            | Ranked reads use immutable generations. Resource lists are bounded. Anonymous GETs declare shared freshness and validators. Member reads use a notification-invalidated session cache. The CDN adapter belongs to Step 36.                     |
 | Operations       | Logs, private metrics, probes, drain, DB deadlines and a worker running maintenance schedules. Releases and restore drills are pending.                                                                                                        |
-| Public web       | Five entity types have anonymous previews, real status codes and visible-only sitemap entries for ideas, contributors and topics. Policies, browser telemetry and cross-engine testing remain in Step 32.                                      |
+| Public web       | Five entity types have anonymous previews, real status codes and visible-only sitemaps. Policy and help pages, private browser telemetry and the Chromium, Firefox and WebKit audits are in place.                                             |
 
 ## Target state
 
@@ -201,7 +201,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 29   | 09   | B     | Keyset lenses, bounded lists, the viewer split, materialised lens inputs                                   | —                     | Done 2026-12-20 |
 | 30   | 09   | C     | Cache rules, ETag, compression, session cache                                                              | —                     | Done 2026-12-21 |
 | 31   | 13   | A     | Crawlable pages: real status codes, metadata, link previews, sitemap, robots                               | Decision 19 approved  | Done 2026-12-21 |
-| 32   | 13   | B     | Policy, help and contact pages; browser telemetry; Firefox and WebKit tests                                | Decision 16; mock-ups | Not started     |
+| 32   | 13   | B     | Policy, help and contact pages; browser telemetry; Firefox and WebKit tests                                | Mock-up approved      | Done 2026-12-22 |
 | 33   | 10   | A     | Production compose file, image publishing, release workflow, release-safe web assets                       | Decision 12           | Not started     |
 | 34   | 10   | B     | Dashboards, alerts, uptime probe                                                                           | —                     | Not started     |
 | 35   | 10   | C     | Backups and the weekly automated restore drill                                                             | —                     | Not started     |
@@ -342,7 +342,7 @@ default.
 | 13  | Sign-in providers beyond ORCID                                              | Google, GitHub and Yandex. ORCID awaits verified S256 support                | Step 26          |
 | 14  | The date of the `/v1` freeze                                                | Immediately before launch                                                    | Step 40          |
 | 15  | Minimum age for an account                                                  | 16 years, confirmed by the owner on 2026-11-26                               | Step 14          |
-| 16  | The operator's contact details for users, legal notices and the authorities | Placeholders in the contact page; launch is blocked until filled             | Launch           |
+| 16  | The operator's contact details for users, legal notices and the authorities | Owner confirmed placeholders on 2026-12-22. Launch is blocked until filled.  | Launch           |
 | 17  | AI moderation at launch                                                     | Every language starts in `shadow`. Owner confirmed 2026-12-06                | Step 41; step 47 |
 | 18  | Production model files                                                      | Owner approved both GGUF files pinned in `models/manifest.json` (2026-12-06) | Step 22          |
 | 19  | Site description and preview image for link previews                        | Owner approved the description and 1200 × 630 wordmark card on 2026-12-21    | Step 31          |

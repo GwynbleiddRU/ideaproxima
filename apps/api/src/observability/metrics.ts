@@ -4,6 +4,27 @@ export const METRICS_PATH = "/metrics";
 export const registry = new Registry();
 collectDefaultMetrics({ register: registry });
 
+export const webErrors = new Counter({
+  name: "web_errors_total",
+  help: "Accepted browser error reports.",
+  labelNames: ["route", "release"] as const,
+  registers: [registry],
+});
+export const webVitals = new Histogram({
+  name: "web_vitals_seconds",
+  help: "Sampled browser timings in seconds.",
+  labelNames: ["metric", "route"] as const,
+  buckets: [0.025, 0.05, 0.1, 0.2, 0.5, 1, 2.5, 4, 8, 15, 60],
+  registers: [registry],
+});
+export const webCls = new Histogram({
+  name: "web_cls",
+  help: "Sampled cumulative layout shift.",
+  labelNames: ["route"] as const,
+  buckets: [0.01, 0.05, 0.1, 0.15, 0.25, 0.5, 1, 2],
+  registers: [registry],
+});
+
 export const httpRequests = new Counter({
   name: "http_requests_total",
   help: "Completed public HTTP requests.",

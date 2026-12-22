@@ -4,3 +4,4 @@ export * from "./requests";
 export * from "./responses";
 export * from "./endpoints";
 export * from "./openapi";
+export * from "./telemetry";

@@ -14,18 +14,23 @@ test("registration waits for the server's retry interval and preserves the form"
   // An invalid submission also spends the network budget, without creating a session.
   await page.request.post(origin + "/v1/auth/register", { data: {} });
   const submit = page.getByRole("button", { name: "Create account" });
-  const limited = page.waitForResponse((r) => r.url().endsWith("/auth/register") && r.status() === 429);
+  const limited = page.waitForResponse((r) => r.url().endsWith("/auth/register"));
   await submit.click();
   const response = await limited;
+  expect(response.status()).toBe(429);
   const headers = response.headers();
   const seconds = Number(headers["retry-after"]);
-  expect(headers["ratelimit-policy"]).toBe('"auth.register.1";q=1;w=3, "auth.register.2";q=10;w=86400');
+  const policy = (await response.headersArray())
+    .filter(({ name }) => name.toLowerCase() === "ratelimit-policy")
+    .map(({ value }) => value)
+    .join(", ");
+  expect(policy).toBe('"auth.register.1";q=1;w=10, "auth.register.2";q=10;w=86400');
   expect(headers["ratelimit"]).toBe(`"auth.register.1";a=0;w=${seconds}`);
   expect((await response.json()).error.details).toMatchObject({
     policy: "auth.register",
     scope: "network",
     limit: 1,
-    periodSeconds: 3,
+    periodSeconds: 10,
     retryAfterSeconds: seconds,
   });
   test.info().annotations.push({ type: "Retry-After", description: String(seconds) });
@@ -33,7 +38,7 @@ test("registration waits for the server's retry interval and preserves the form"
   await expect(page.getByRole("alert")).toContainText(`wait ${seconds} second`);
   await expect(submit).toBeDisabled();
   await page.getByLabel("Password").press("Enter");
-  await expect(submit).toBeEnabled();
+  await expect(submit).toBeEnabled({ timeout: 15_000 });
   await expect(page.getByLabel("Handle")).toHaveValue(handle);
   const success = page.waitForResponse((r) => r.url().endsWith("/auth/register") && r.status() === 201);
   await submit.click();

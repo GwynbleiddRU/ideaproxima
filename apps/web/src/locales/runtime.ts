@@ -11,15 +11,18 @@ let request = 0;
 export const prepareLocale = loadCatalogue;
 type LocaleCatalogue = Awaited<ReturnType<typeof prepareLocale>>;
 
-let extendedEnglishLoaded = false;
+const loadedEnglish = new Set<"extended" | "home">();
 
 /** Lazy routes wait for this shared English fallback before rendering their secondary screens. */
-export async function loadExtendedEnglish() {
-  if (extendedEnglishLoaded) return;
-  const { default: messages } = await import("virtual:web-extended-english");
-  if (!extendedEnglishLoaded) {
+export async function loadExtendedEnglish(scope: "extended" | "home" = "extended") {
+  if (loadedEnglish.has(scope)) return;
+  const { default: messages } =
+    scope === "home"
+      ? await import("virtual:web-home-english")
+      : await import("virtual:web-extended-english");
+  if (!loadedEnglish.has(scope)) {
     english.load(DEFAULT_LOCALE, messages);
-    extendedEnglishLoaded = true;
+    loadedEnglish.add(scope);
   }
 }
 

@@ -95,6 +95,291 @@
         }
       }
     },
+    "/v1/telemetry": {
+      "post": {
+        "operationId": "telemetry",
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Report browser errors or sampled performance",
+        "x-rate-limits": [
+          "net.requests",
+          "telemetry"
+        ],
+        "x-mutates": false,
+        "description": "Reports contain only a route pattern and bounded diagnostics. Reports are not stored in the database.",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "route": {
+                        "type": "string",
+                        "enum": [
+                          "unmatched",
+                          "/",
+                          "/explore",
+                          "/topics",
+                          "/activity",
+                          "/about",
+                          "/policies/content",
+                          "/policies/terms",
+                          "/policies/privacy",
+                          "/contact",
+                          "/help",
+                          "/topics/$slug",
+                          "/ideas/$idea",
+                          "/claims/$claim",
+                          "/sources/$source",
+                          "/people/$handle",
+                          "/ideas/$idea/edit",
+                          "/new",
+                          "/account",
+                          "/account/moderation",
+                          "/moderation/cases",
+                          "/moderation/cases/$caseId",
+                          "/search",
+                          "/sign-in",
+                          "/federation",
+                          "/verify-factor",
+                          "/account-export",
+                          "/deletion-scheduled",
+                          "/join",
+                          "/forgot-password",
+                          "/reset-password",
+                          "/verify-email",
+                          "/change-email",
+                          "/confirm-email-change",
+                          "/ideas/$idea/evidence",
+                          "/ideas/$idea/discussion",
+                          "/ideas/$idea/connections",
+                          "/ideas/$idea/practice",
+                          "/ideas/$idea/history"
+                        ]
+                      },
+                      "release": {
+                        "type": "string",
+                        "pattern": "^(?:[0-9a-f]{7,64}|unknown)$"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "const": "error"
+                      },
+                      "message": {
+                        "type": "string",
+                        "enum": [
+                          "Uncaught error",
+                          "Unhandled rejection",
+                          "Route error"
+                        ]
+                      },
+                      "asset": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,120}-[A-Za-z0-9_-]{8}\\.js$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "line": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      "column": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      }
+                    },
+                    "required": [
+                      "route",
+                      "release",
+                      "kind",
+                      "message",
+                      "asset",
+                      "line",
+                      "column"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "route": {
+                        "type": "string",
+                        "enum": [
+                          "unmatched",
+                          "/",
+                          "/explore",
+                          "/topics",
+                          "/activity",
+                          "/about",
+                          "/policies/content",
+                          "/policies/terms",
+                          "/policies/privacy",
+                          "/contact",
+                          "/help",
+                          "/topics/$slug",
+                          "/ideas/$idea",
+                          "/claims/$claim",
+                          "/sources/$source",
+                          "/people/$handle",
+                          "/ideas/$idea/edit",
+                          "/new",
+                          "/account",
+                          "/account/moderation",
+                          "/moderation/cases",
+                          "/moderation/cases/$caseId",
+                          "/search",
+                          "/sign-in",
+                          "/federation",
+                          "/verify-factor",
+                          "/account-export",
+                          "/deletion-scheduled",
+                          "/join",
+                          "/forgot-password",
+                          "/reset-password",
+                          "/verify-email",
+                          "/change-email",
+                          "/confirm-email-change",
+                          "/ideas/$idea/evidence",
+                          "/ideas/$idea/discussion",
+                          "/ideas/$idea/connections",
+                          "/ideas/$idea/practice",
+                          "/ideas/$idea/history"
+                        ]
+                      },
+                      "release": {
+                        "type": "string",
+                        "pattern": "^(?:[0-9a-f]{7,64}|unknown)$"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "const": "vitals"
+                      },
+                      "lcp": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 3600000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "inp": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 3600000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "cls": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ttfb": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 3600000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "connection": {
+                        "type": "string",
+                        "enum": [
+                          "slow-2g",
+                          "2g",
+                          "3g",
+                          "4g",
+                          "unknown"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "route",
+                      "release",
+                      "kind",
+                      "lcp",
+                      "inp",
+                      "cls",
+                      "ttfb",
+                      "connection"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "default": {
+            "description": "Error. `error.code` is one of validation_failed, unauthenticated, forbidden, not_found, conflict, invariant_violated, rate_limited, payload_too_large, unavailable (503), internal_error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/health": {
       "get": {
         "operationId": "health",
@@ -15418,6 +15703,7 @@
                     "type": "string",
                     "enum": [
                       "net.requests",
+                      "telemetry",
                       "auth.login",
                       "auth.login.failures",
                       "auth.register",

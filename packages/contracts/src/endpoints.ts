@@ -10,6 +10,7 @@ import type { RateLimitPolicyName } from "@ideaproxima/domain";
 import { z } from "zod";
 import * as Req from "./requests";
 import * as Res from "./responses";
+import { TelemetryRequest } from "./telemetry";
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -110,6 +111,19 @@ const declarations = {
     description:
       "Name, version and the main entry points. `GET /` redirects here; the full description is `GET /v1/openapi.json`.",
     response: Res.ApiIndexResponse,
+  },
+  telemetry: {
+    method: "POST",
+    path: "/v1/telemetry",
+    tag: "Catalog",
+    auth: "public",
+    limits: ["telemetry"],
+    mutates: false,
+    summary: "Report browser errors or sampled performance",
+    description:
+      "Reports contain only a route pattern and bounded diagnostics. Reports are not stored in the database.",
+    body: TelemetryRequest,
+    response: z.strictObject({ ok: z.literal(true) }),
   },
   health: {
     method: "GET",

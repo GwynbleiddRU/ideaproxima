@@ -1,21 +1,30 @@
 # Browser audit
 
-Playwright checks of the **production build** in a real browser (Chromium), against an isolated server with a
+Playwright checks of the **production build** in Chromium, Firefox and WebKit, against an isolated server with a
 fresh demo database. Your local data (`apps/api/.data`) is never touched.
 
 ```bash
 npm run test:e2e            # build, then end-to-end flows + accessibility + performance budgets
 npm run audit:screenshots   # build, then every page in desktop/mobile × light/dark
-npx playwright show-report audit/artifacts/report   # the last run's HTML report (traces for failures)
+npx playwright show-report audit/artifacts/report-chromium   # the Chromium report and failure traces
 ```
 
-Browsers: run `npx playwright install chromium` once if Playwright asks for them.
+Install the engines with `npx playwright install chromium firefox webkit`. The desktop projects run on
+all three engines. The `webkit-phone` project runs accessibility, localization, policies and public-document
+journeys with the iPhone 13 device settings. Screenshots and performance budgets use Chromium.
+Each project gets its own demo database. Locally the runner builds once and starts the projects on
+separate ports. CI runs one project per job.
 
 ## What is checked
 
 `e2e/public-web.spec.ts` checks the built HTML placeholders, a raw wildcard HTTP request, a signed-in
 visit, replacement of the preview on mount, navigation, reading without JavaScript and XML parsing of the
 sitemap index and each linked shard. The Arabic missing-page fixture expects a real document 404.
+
+`e2e/policies.spec.ts` follows the public document links, verifies the terms and privacy links in
+registration and the content-policy link in the report dialog, and checks the fallback and phone footer.
+It sends error and vitals beacons to the origin and checks the fields that were sent. The performance
+spec forces the vitals sample to include the collector in each first-visit transfer budget.
 
 | Spec                        | What it proves                                                                                                                                                                                                                                                                                                                    |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

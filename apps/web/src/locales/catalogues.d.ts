@@ -14,3 +14,10 @@ declare module "virtual:web-extended-english" {
   const messages: Messages;
   export default messages;
 }
+
+declare module "virtual:web-home-english" {
+  import type { Messages } from "@lingui/core";
+
+  const messages: Messages;
+  export default messages;
+}

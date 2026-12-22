@@ -43,7 +43,7 @@ export default defineConfig({
             // Shared shell, API and UI code is present on most routes. Compress it together while route bodies stay lazy.
             {
               name: "application",
-              test: /apps[\\/]web[\\/]src[\\/](?:api|app|locales|ui|lib(?![\\/](?:markdown|graph-layout)\.ts))[\\/]/,
+              test: /apps[\\/]web[\\/]src[\\/](?:api(?![\\/](?:discussion|moderation)\.ts)|app|locales|ui|lib(?![\\/](?:activity|browser-vitals|diff|graph-layout|markdown|topic-icons)\.ts))[\\/]/,
             },
           ],
         },

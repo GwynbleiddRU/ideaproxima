@@ -54,6 +54,7 @@ test("register with Google, link GitHub, then return to the same account with Gi
     await expect(page.getByRole("link", { name: "Sign in with ORCID" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Sign in with Yandex" })).toBeVisible();
     await page.getByRole("link", { name: "Sign in with Google" }).click();
+    await expect(page.getByRole("heading", { name: "Join with Google" })).toBeVisible();
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });
       await page.reload();
@@ -75,6 +76,7 @@ test("register with Google, link GitHub, then return to the same account with Gi
     await expect(page.getByRole("button", { name: "GitHub linked" })).toBeDisabled();
     await expect(page.getByRole("link", { name: "Set a password by email" })).toBeVisible();
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await expect(page).toHaveURL(origin + "/");
     await page.goto(origin + "/sign-in?redirect=%2Faccount");
     await page.getByRole("link", { name: "Sign in with GitHub" }).click();
     await expect(page).toHaveURL(origin + "/account");
