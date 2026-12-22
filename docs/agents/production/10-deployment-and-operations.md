@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/10-deployment-and-operations-prompt.md`.
 
-| Status     | Not started                                                                                                                                              |
+| Status     | Phase A done 2026-12-23 (Step 33). Phase B next (Step 34).                                                                                               |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Depends on | Every application step before it (steps 1–32): it deploys, observes and stresses what plans 01–09 and 13 build; phase F also the translations of step 38 |
 | Unblocks   | The launch                                                                                                                                               |
@@ -209,3 +209,79 @@ fresh environment. Each must end with the documented alert firing and the runboo
 2. Recovery objectives and the availability target.
 3. Who is on call, and through which channel alerts arrive.
 4. The legal texts and the licences.
+
+## Implementation notes
+
+### Step 33 · Phase A · 2026-12-23
+
+Started on local `main` at `00be918460e0a8b351e078c20399d753ca2be433`. Rows 1–32 were Done and matched
+local history. Checked Step 32's public pages, telemetry tests and cross-browser projects. The baseline
+`npm run check` passed typechecking and lint and stopped at Prettier on the existing plan 08 spacing edit.
+That edit and the three untracked local skill files stayed outside this commit.
+
+**Decision 12.** The owner approved provisional assumptions for rehearsal on one Compose VM with
+managed PostgreSQL, a five-minute data loss objective, four-hour recovery and 99.9% monthly availability.
+These targets remain unproven. Hosting, CDN, mail, the on-call person and alert channel remain open.
+The owner retains publication, deployment, legal and licence decisions. No production service was contacted.
+
+**Delivery.** [CI](../../../.github/workflows/ci.yml) already exercised a separate worker in local Compose.
+The new stack job runs [the production layout](../../../deploy/README.md) with a PostgreSQL 17 overlay,
+Caddy on loopback and two private inference stand-ins. It checks production port declarations and actual
+container bindings. Only Caddy published a port. Both internal metrics checks succeeded, the worker reached
+both model stubs and public `/metrics` returned 404. The model files and embedded templates matched
+`npm run models:verify`. The real pinned server image contains the verification and health probe tools.
+
+The root Dockerfile labels the commit. The publishing job loads the tested artifact after all jobs pass,
+tags by SHA on main and aliases that SHA on a version tag. The [release workflow](../../../.github/workflows/release.yml)
+uses a protected, dedicated host runner. Both workflows parsed and Bash syntax checks passed for the new jobs.
+Local verification ran the shared release function with local images. Hosted Actions, registry publication
+and pull, live TLS and production deployment were outside the local authorization.
+
+**Release rehearsal.** Two Docker builds of this working tree used different release identifiers (40 zeroes
+and the starting SHA). The release host combines original images at rollout because the previous deployed
+revision can differ from the previous CI build. It prepares the reverse pair before migration, with no
+recursive copy of older assets. The table records local Docker image IDs from the final
+`node deploy/rehearse.mjs` run on Docker Desktop with Compose 5.5.0.
+
+| Image                                           | Local image ID                                                            |
+| ----------------------------------------------- | ------------------------------------------------------------------------- |
+| Previous build                                  | `sha256:777f8ed8bb3754fa8ee01ba8605559f3e51d3b8e7bdca773a388bab213d3fa5d` |
+| Candidate build                                 | `sha256:0c92a9689ad3472f623360ace514e36c58f674255ba723a5d6255f6402a56d48` |
+| Released candidate with previous chunks         | `sha256:32d03c9719358815ab7e6c8da27f6143574411bff7cf67ee2e80c5159604782a` |
+| Deliberately broken release                     | `sha256:e5ac71c0f40eb411cbe539b7befa58614d3ec55e0586c870dce091ffc1e9a641` |
+| Restored candidate with failed release's chunks | `sha256:f177a221442ba0c20dd741da334cecb97594a16ef07df6e385167728ab13064b` |
+
+Each attempt took a custom dump and listed its contents, checked the model services, ran `migrate.js` and
+`seed.js`, waited for the worker and API health checks in order and tested through Caddy. Smoke covered
+liveness, readiness, database health, v1, idea list, HTML and entry script. The worker check found completed
+session purge, job purge and metric reconciliation. Demo content was seeded only in the temporary project.
+The single API can interrupt requests during replacement. The dump listing provides no restore evidence.
+Phase C owns the verified recovery drill.
+
+The failure fixture added a table in an image-only migration and broke the HTML root. Smoke rejected it.
+Automatic rollback returned both processes to the candidate build and repeated smoke successfully with
+the fixture table still present. The old readiness comparison would have rejected the upgraded database.
+`apps/api/src/http/probes.ts` now accepts only the explicitly supplied newer timestamp and hash on rollback
+and requires its own migration too. Tests cover missing and mismatched heads. The developer guide and ADR-19
+record expand, migrate, contract. The operations guide, root README and roadmap P0-3 link to deployment.
+
+**Open tabs.** Chromium loaded `AboutPage-Be3UeWIv.js` from the first tab after release. After rollback
+tabs from both builds loaded their lazy routes, including `AboutPage-BUvqaXIz.js`, without a new document.
+Two consecutive chunk 404s produced exactly one reload through the guarded listener in `apps/web/src/main.tsx`.
+The shell revalidated and the demo idea preview retained its 30-second shared cache lifetime. The rehearsal
+exited zero. Disposable containers, volumes and local test image tags were removed.
+
+**Checks.** `npm run check` passed with only the pre-existing plan 08 edit temporarily excluded from
+Prettier. The ignore file was restored byte-for-byte. PGlite passed 409 tests with six PostgreSQL-only
+skips. `npm run test:pg` passed all 415 on isolated PostgreSQL 17.12. Each full run exercised and
+contract-checked all 111 endpoints. No contract or schema change was needed.
+
+The first `npm run test:e2e -- --retries=1` run had a Firefox home navigation timeout that passed on retry
+and a repeated Firefox navigation failure to `/account` after federated signup. The full rerun on fresh
+ports passed all 359 checks without retries (Chromium 101, Firefox 97, desktop WebKit 97, phone WebKit 64).
+The sampled idea route transferred 159.8 KiB of JavaScript in English and 159.9 KiB in Russian against
+the 160 KiB limit.
+
+**Next eligible step.** Step 34, plan 10 phase B, uses GPT-6.2 Sol at medium reasoning effort with
+`prompts/api/10-deployment-and-operations-prompt.md`. Confirm a planned test receiver with the owner
+before delivering an alert. Record delivery evidence. The operational on-call assignment remains open.

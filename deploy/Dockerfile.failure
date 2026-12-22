@@ -1,0 +1,7 @@
+# CI only. Simulate an additive migration followed by a broken web release.
+ARG BASE
+FROM ${BASE}
+USER root
+RUN cd apps/api/drizzle && node -e 'const fs=require("node:fs"), path="meta/_journal.json", journal=require("./"+path), last=journal.entries.at(-1); journal.entries.push({...last,idx:last.idx+1,when:last.when+1,tag:"ci_only"}); fs.writeFileSync(path,JSON.stringify(journal)); fs.writeFileSync("ci_only.sql","CREATE TABLE ci_release_marker (id integer);")' \
+ && sed -i 's/id="root"/id="missing"/' /app/apps/web/dist/index.html
+USER node

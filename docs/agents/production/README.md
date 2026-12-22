@@ -83,7 +83,7 @@ by most of them.
 ## Where the platform stands
 
 The foundation is unusually strong for its size: append-only facts enforced by database triggers, an executable
-contract (110 endpoints, every response checked against its schema, every endpoint exercised), one permission
+contract (111 endpoints, every response checked against its schema, every endpoint exercised), one permission
 policy, correct concurrency proven on real PostgreSQL, and a stateless process. None of that needs rework.
 
 What is missing is everything around it. The [audit](api-audit.md) records 58 findings (53 from the API audit,
@@ -96,7 +96,7 @@ What is missing is everything around it. The [audit](api-audit.md) records 58 fi
 | Moderation       | Private reports, appeals, named reviewer decisions and reversible actions. Worker screening can record assessments or flag cases under a language cap.                                                                                         |
 | Languages        | Localised API and interface, recorded content languages and Unicode idea URLs. Extension-free multilingual search covers five subject kinds.                                                                                                   |
 | Scale            | Ranked reads use immutable generations. Resource lists are bounded. Anonymous GETs declare shared freshness and validators. Member reads use a notification-invalidated session cache. The CDN adapter belongs to Step 36.                     |
-| Operations       | Logs, private metrics, probes, drain, DB deadlines and a worker running maintenance schedules. Releases and restore drills are pending.                                                                                                        |
+| Operations       | Private metrics, probes, drain, database deadlines and a dedicated worker. Local rehearsal covers release and rollback. Alert delivery and restore drills are pending.                                                                         |
 | Public web       | Five entity types have anonymous previews, real status codes and visible-only sitemaps. Policy and help pages, private browser telemetry and the Chromium, Firefox and WebKit audits are in place.                                             |
 
 ## Target state
@@ -202,7 +202,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 30   | 09   | C     | Cache rules, ETag, compression, session cache                                                              | —                     | Done 2026-12-21 |
 | 31   | 13   | A     | Crawlable pages: real status codes, metadata, link previews, sitemap, robots                               | Decision 19 approved  | Done 2026-12-21 |
 | 32   | 13   | B     | Policy, help and contact pages; browser telemetry; Firefox and WebKit tests                                | Mock-up approved      | Done 2026-12-22 |
-| 33   | 10   | A     | Production compose file, image publishing, release workflow, release-safe web assets                       | Decision 12           | Not started     |
+| 33   | 10   | A     | Production compose file, image publishing, release workflow, release-safe web assets                       | Decision 12 interim   | Done 2026-12-23 |
 | 34   | 10   | B     | Dashboards, alerts, uptime probe                                                                           | —                     | Not started     |
 | 35   | 10   | C     | Backups and the weekly automated restore drill                                                             | —                     | Not started     |
 | 36   | 10   | D     | Supply-chain and runtime hardening, edge settings                                                          | —                     | Not started     |
@@ -338,7 +338,7 @@ default.
 | 9   | Code licence (question 25)                                                  | Undecided                                                                    | Publication      |
 | 10  | Whether moderators are named in the public moderation log                   | Name the deciding moderator. Owner confirmed 2026-12-03                      | Step 19          |
 | 11  | Lenses default to the reader's languages or to all languages                | Reader's languages, one click to all. Owner confirmed 2026-11-29             | Step 18          |
-| 12  | Hosting, CDN and mail providers; recovery objectives; who is on call        | One machine with compose, managed PostgreSQL; 5 min / 4 h                    | Step 33          |
+| 12  | Hosting, CDN and mail providers, recovery targets and on-call               | Step 33 defaults provisional. Providers and on-call remain open.             | Before rollout   |
 | 13  | Sign-in providers beyond ORCID                                              | Google, GitHub and Yandex. ORCID awaits verified S256 support                | Step 26          |
 | 14  | The date of the `/v1` freeze                                                | Immediately before launch                                                    | Step 40          |
 | 15  | Minimum age for an account                                                  | 16 years, confirmed by the owner on 2026-11-26                               | Step 14          |

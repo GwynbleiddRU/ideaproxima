@@ -242,14 +242,22 @@ recorded in the public ledger with no actor, because no one exists yet who could
 
 ### ADR-19 Run the stack in containers; develop on the host
 
-`docker compose up` runs every component from the production image: PostgreSQL, the one-off `migrate` job (ADR-18)
-and the API. Anyone with only Docker can run the product, and "does it run" is answered by the artifact that is
-deployed. CI starts that stack and smoke-tests it. The inner development loop stays on the host (`npm run dev` on
+`docker compose up` runs PostgreSQL locally and uses the application image for the one-off `migrate` job
+(ADR-18), the API and the worker. CI rehearses the [production layout](../../deploy/README.md) with an isolated database and private
+model stand-ins. The inner development loop stays on the host (`npm run dev` on
 PGlite, or against the compose PostgreSQL): file watching across Windows and macOS bind mounts is slow and
 unreliable, `node_modules` holds platform-specific binaries (esbuild) that differ between the host and a Linux
 container, and debuggers and editors work best against local processes. A new component gets its own compose
 service when it is a separate process; the web app is not (ADR-20), so the image and service stay single. A dev
 container can be added if contributors ever need a fully reproducible toolchain; nothing requires one now.
+
+The one-host reference runs Caddy in front of one API. The worker uses the same image with a different
+command and reaches two private inference servers. PostgreSQL is external. Only Caddy publishes ports.
+CI publishes a tested image by commit. The release host packages its assets with those of the deployed
+version, then takes a dump, migrates, seeds, rolls the worker and API and checks readiness and public reads.
+A failed rollout restores the previous binaries. Migrations follow expand, migrate, contract so the previous
+version can use the upgraded database. On rollback readiness permits the reviewed newer ledger head only
+when the previous version's own migration is also present.
 
 ### ADR-20 The web app: a SPA served by the API process
 

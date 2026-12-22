@@ -1,0 +1,115 @@
+# Only Caddy publishes ports. The API, both metrics listeners and inference stay private.
+# PostgreSQL is external. Run via release.mjs so migration never races startup.
+x-app: &app
+  image: ${RELEASE_IMAGE:?release image required}
+  pull_policy: never
+  restart: unless-stopped
+  init: true
+  stop_grace_period: 40s
+  environment: &runtime
+    DATABASE_URL: ${DATABASE_URL:?required}
+    PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?required}
+    RATE_LIMIT_KEY_SECRET: ${RATE_LIMIT_KEY_SECRET:?required}
+    CHALLENGE_SECRET: ${CHALLENGE_SECRET:?required}
+    SECRETS_KEY: ${SECRETS_KEY:?required}
+    SMTP_URL: ${SMTP_URL:?required}
+    MAIL_FROM: ${MAIL_FROM:?required}
+    SENTRY_DSN:
+    LEGAL_TERMS_VERSION:
+    OAUTH_COOKIE_SECRET:
+    GOOGLE_CLIENT_ID:
+    GOOGLE_CLIENT_SECRET:
+    GITHUB_CLIENT_ID:
+    GITHUB_CLIENT_SECRET:
+    YANDEX_CLIENT_ID:
+    YANDEX_CLIENT_SECRET:
+    RATE_LIMIT_STORE: postgres
+    TRUST_PROXY_HOPS: "1"
+    INTERNAL_PORT: "9100"
+    JOBS_MODE: worker
+    MODERATION_AI_MODE: shadow
+
+x-model: &model
+  image: ghcr.io/ggml-org/llama.cpp@sha256:274fd90110965ee3c3bf519894745d139eb537c2ea045225c86a9fec8601a21c
+  restart: unless-stopped
+  networks: [inference]
+  volumes: ["${MODEL_DIR:?required}:/models:ro"]
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+    interval: 5s
+    timeout: 3s
+    retries: 20
+  entrypoint:
+    - /bin/sh
+    - -ec
+    - |
+      cd /models
+      echo "$$1  $$2" | sha256sum -c -
+      cd /app
+      exec /app/llama-server -m "/models/$$2" -c 8192 -np 2 -t 4 --jinja --host 0.0.0.0 --port 8080 --metrics --no-webui --log-disable
+    - verify-and-serve
+
+services:
+  api:
+    <<: *app
+    environment:
+      <<: *runtime
+      ROLLBACK_MIGRATION:
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  worker:
+    <<: *app
+    networks: [default, inference]
+    command: ["node", "apps/api/dist/worker.js"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:9100/metrics"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  moderation-screen:
+    <<: *model
+    command:
+      ["a5108bc29824fbe805d4674cf8af438bb7221186c2fa940175a8dfdda4a8d2cc", "Qwen3Guard-Gen-0.6B.Q8_0.gguf"]
+  moderation-judge:
+    <<: *model
+    command:
+      ["8e2075466e521717cef974503c44ffe5b6b90a5fb7b3120a1ea3bb6840baaeac", "Qwen3Guard-Gen-4B.Q4_K_M.gguf"]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      SITE: ${PUBLIC_BASE_URL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+
+  backup:
+    profiles: [release]
+    image: postgres:17-alpine
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+    volumes: ["dumps:/dumps"]
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        umask 077
+        file=/dumps/$$(date -u +%Y%m%dT%H%M%SZ)-$$HOSTNAME
+        pg_dump -Fc -f "$$file.partial" "$$DATABASE_URL"
+        pg_restore --list "$$file.partial" >/dev/null
+        mv "$$file.partial" "$$file.dump"
+        echo "$$file.dump"
+
+networks:
+  inference:
+    internal: true
+volumes:
+  certificates:
+  dumps:

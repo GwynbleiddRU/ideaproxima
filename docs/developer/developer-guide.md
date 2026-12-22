@@ -111,7 +111,9 @@ docs/agents/                   documentation for AI agents: decisions, domain re
 prompts/                       task briefs for agent work
 Dockerfile                     the production image: web app + API in one process
 docker-compose.yml             the whole stack (PostgreSQL → migrate job → app), or only PostgreSQL
-.github/workflows/ci.yml       CI: check on Node 22/24, tests on PostgreSQL 17, browser audit, Docker stack smoke test
+deploy/                        one-host reference deployment, local rehearsal and rollback
+.github/workflows/ci.yml       checks, PostgreSQL, browser audit, production stack rehearsal and image publishing
+.github/workflows/release.yml  owner-triggered deployment by image tag
 ```
 
 ## Architecture in brief
@@ -418,11 +420,19 @@ the button's `retryError` prop. The HTTP client reads the delay once when the re
 
 ### Change the database schema
 
-1. Edit `apps/api/src/db/schema/*.ts`. Decide the tier of anything new: fact, projection or derived.
+Use **expand, migrate, contract** across releases. The previous API and worker must keep working after
+the new migration and seed, including when a release fails. The release procedure never runs down migrations.
+
+1. Edit `apps/api/src/db/schema/*.ts`. Decide the tier of anything new. First add compatible structures,
+   with nullable columns or safe defaults for old writers. Backfill resumably and keep both representations
+   current while older code can still write. Switch readers and writers before removing the old structures.
 2. `npm run db:generate` creates `apps/api/drizzle/NNNN_*.sql`. Review it. **Never edit an applied migration.**
 3. For a new **fact** table, protect it: `cd apps/api && npx drizzle-kit generate --custom --name=<name>`, then add
    `ip_forbid_change` / `ip_guard_columns(...)` triggers as in `0001_history_guards.sql`.
-4. Tests apply all migrations to fresh databases, so a broken migration fails the suite.
+4. Tests apply all migrations to fresh databases. Also upgrade a populated staging copy and exercise
+   both versions, including pending jobs and rollback. Drop or tighten a structure only in a later release
+   whose immediate predecessor no longer needs it. Compare against the actual deployed image when skipping
+   releases. See the [release rehearsal](../../deploy/README.md#rehearse-locally).
 
 ### Add a vocabulary value (stage, relation type, stance kind, …)
 

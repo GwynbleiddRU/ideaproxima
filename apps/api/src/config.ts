@@ -115,6 +115,10 @@ const envSettings = z.object({
     .regex(/^(?:[0-9a-f]{7,64}|unknown)$/i, "expected a Git commit hash or unknown")
     .default("unknown"),
   DATABASE_URL: databaseUrl.default("pglite:./.data/pglite"),
+  ROLLBACK_MIGRATION: z
+    .string()
+    .regex(/^\d+:[0-9a-f]{64}$/)
+    .optional(),
   ALLOW_PGLITE_IN_PRODUCTION: boolean.default(false),
   DB_POOL_MAX: integer(1, 2_147_483_647).default(10),
   DB_STATEMENT_TIMEOUT_MS: integer(0, 2_147_483_647).default(5_000),
@@ -401,6 +405,7 @@ export function loadConfig(
     environment: values.NODE_ENV ?? "development",
     mfa: { required: values.STAFF_MFA_REQUIRED ?? production, key: values.SECRETS_KEY },
     commit: values.APP_COMMIT,
+    rollbackMigration: values.ROLLBACK_MIGRATION,
     http: {
       port: values.PORT,
       internalPort: values.INTERNAL_PORT,

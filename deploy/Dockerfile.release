@@ -1,0 +1,9 @@
+# Both inputs are immutable local copies of original registry builds. Never
+# copy from a composite image, which would retain every preceding generation.
+ARG SOURCE
+ARG OTHER
+FROM ${OTHER} AS other
+FROM ${SOURCE}
+ARG SOURCE
+LABEL org.ideaproxima.source=${SOURCE}
+COPY --from=other /app/apps/web/dist/assets/ /app/apps/web/dist/assets/

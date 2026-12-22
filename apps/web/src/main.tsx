@@ -13,6 +13,20 @@ import { readLocalePreference, resolveLocale } from "./locales/preferences";
 import { activateLocale } from "./locales/runtime";
 import { startBrowserTelemetry } from "./lib/browser-telemetry";
 
+// Handle missing chunks before locale or route imports. Suppress Vite's rethrow
+// even on failure so the router cannot start a second reload for the same tab.
+window.addEventListener("vite:preloadError", (event) => {
+  event.preventDefault();
+  try {
+    const key = "ipx:preload-reload";
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, "1");
+    location.reload();
+  } catch {
+    // Without a persistent guard, reloading could loop.
+  }
+});
+
 const queryClient = createQueryClient();
 const router = createAppRouter(queryClient);
 const initialPath = location.pathname;

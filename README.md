@@ -59,7 +59,8 @@ scripts/             dev runner, test runner (with contract coverage), docs gene
 docs/user/           documentation for users
 docs/developer/      documentation for developers and operators (api-reference.md and api/ are generated)
 docs/agents/         documentation for AI agents: decision records, domain reasoning, open questions, roadmap
-Dockerfile           the production image (web app + API, one process)
+Dockerfile           the application image shared by API, worker and operator commands
+deploy/              one-host production reference and isolated release rehearsal
 docker-compose.yml   the whole stack in containers (or only PostgreSQL: npm run db:up)
 prompts/             task briefs for agent work
 ```
@@ -81,8 +82,6 @@ prompts/             task briefs for agent work
 
 ## Status
 
-The foundation and the web interface are complete and tested: domain model, append-only persistence, 66
-endpoints, abuse protection, a web app covering every part of the API (discovery lenses, ideas with claims,
-evidence, arguments, connections, initiatives, history, evaluation, moderation), a browser audit, CI and a
-container image. The reputation-weighted scoring system, email verification and OAuth are next. See the
-[roadmap](docs/agents/roadmap.md).
+The [deployment guide](deploy/README.md) covers the reference stack, manual release workflow,
+automatic rollback and local rehearsal. Production rollout remains an owner decision.
+See the [roadmap](docs/agents/roadmap.md) for the remaining launch work.

@@ -1,0 +1,101 @@
+# Release on one host
+
+[Operations guide](../docs/developer/operations.md) · [Production Compose](compose.production.yml) ·
+[Manual workflow](../.github/workflows/release.yml) · [CI](../.github/workflows/ci.yml)
+
+The reference host runs Caddy, one API, one dedicated worker and two private model servers.
+The database is external. Only Caddy publishes ports (TCP 80 and 443, UDP 443). Expect a short interruption
+when Compose replaces the single API. Do not scale this file in place. A larger installation needs a
+load balancer that drains one instance at a time and waits for its replacement's `/readyz`.
+
+## Before the first release
+
+1. Obtain owner approval for the providers, publication and deployment. Verify reachability from the target
+   countries. Prepare a Linux host with Docker Engine, the integrated Docker builder, Compose supporting
+   `--wait` and `!override`, Node ≥ 22.19, encrypted persistent Docker storage and space for dumps and images.
+   Provision managed PostgreSQL 17 with point-in-time recovery, UTF8 and ICU or built-in `C.UTF-8`.
+   Verify the database role can migrate, seed, dump all tables and run the application.
+2. Point the site's DNS to the host. Caddy terminates HTTPS and forwards one trusted hop. Keep the public
+   origin reachable from the host for smoke tests. Leave shared HTML/API caching off. Adding a CDN requires
+   restricted origin access, verified client address handling and the purge and bypass checks in phase D.
+3. Put the approved models in an absolute directory on the host. Verify both files against
+   [the manifest](../models/manifest.json) with `npm run models:verify` before provisioning.
+   Each server also verifies its file on startup. Only the worker joins their private network.
+   Both application processes use shadow mode. No automatic hiding is enabled.
+4. Materialize [the environment template](.env.example) from the secret store at
+   `/etc/ideaproxima/release.env`, readable only by the release identity. Omit unused keys, quote values
+   containing `#` and encode reserved characters in credentials inside URLs. Keep the encryption and
+   signing keys stable. Provide a verified SMTP sender and test delivery. Keep registry read credentials
+   in Docker's credential helper. Never print resolved Compose configuration or container environments.
+5. Protect `main`, version tags and the `production` environment. Require owner review. Use a dedicated
+   Linux runner labelled `ideaproxima-release` on the host with a persistent work directory for the Caddyfile.
+   Restrict its runner group to the reviewed release workflow on protected main. Anyone with access to
+   the Docker daemon controls the host. Do not register this runner where pull requests or other untrusted
+   workflows could use it. If runner isolation is unavailable, run the reviewed command directly on the host.
+
+## Publish and release
+
+CI builds the candidate once with the commit in `APP_COMMIT` and browser telemetry. On a main push,
+only after all checks pass, the publish job loads that tested image and pushes `ghcr.io/<owner>/<repo>:<sha>`
+using the workflow token. A subsequent `v1.2.3` style tag aliases the published SHA. Keep package access
+private unless publication is approved. A replacement registry must preserve the tested image by digest.
+Mirror the SHA and version tags and set the environment variable `IMAGE_REPOSITORY` in GitHub Actions
+to the mirror's repository path without a scheme or tag.
+
+Review the migration diff against the **currently deployed** release, especially if skipping commits.
+Confirm [expand, migrate, contract](../docs/developer/developer-guide.md#change-the-database-schema)
+and compatible job payloads. Keep host settings and infrastructure changes separate from application
+rollouts. In Actions choose **Release**, select `main` and enter the reviewed SHA or version.
+The workflow serializes runs. The equivalent host invocation from the reviewed checkout is
+
+```sh
+node --env-file=/etc/ideaproxima/release.env deploy/release.mjs "$IMAGE_REPOSITORY" "$TAG"
+```
+
+Never run two releases concurrently. [release.mjs](release.mjs) performs these steps.
+
+1. Pull the tag and record its digest. Identify the running API's original image from its label.
+   [Package](Dockerfile.release) the new build with the previous build's hashed assets and prepare the
+   reverse pair locally. Only original, digest-tagged inputs are used. A skipped CI build or older
+   combined layer cannot add a third generation. Keep the active base image and its tag on the host.
+2. Run `pg_dump -Fc` to the project's private `dumps` volume and check the archive listing before renaming.
+   Failure stops deployment. This is a local preflight copy. Listing does **not** prove recoverability.
+   Restrict access and manage retention with the backup operator. Phase C owns off-site encryption,
+   restore verification and erasure replay. Never restore this dump directly into a live service.
+3. Wait for the model servers. Run `migrate.js` then `seed.js` once. Roll the worker and wait for its
+   private metrics check. Replace the API and wait for `/readyz`. Start or reconcile Caddy.
+4. Through the public origin check readiness, liveness, database health, API version, idea list, HTML,
+   the expected JavaScript entry and a 404 for `/metrics`. Inside the worker verify recent completions of
+   session purge, job purge and metric reconciliation. Demo writes run only in the isolated rehearsal.
+5. If migration, seed, rollout or smoke fails, restart the previous worker and API, including the candidate's
+   chunks. Repeat readiness and smoke checks. The workflow stays red even when rollback succeeds.
+   On first installation there is no fallback, so a failed application is stopped and removed.
+
+## After a failure
+
+Check for `Rollback verified` and compare the reported source digest. Leave the database in place.
+The rollback API may accept exactly the candidate's newer migration timestamp and hash while still
+requiring its own bundled migration. A normal release clears that exception. Ship the fix with the
+already applied migrations unchanged. Never run a down migration, edit the ledger or disable a guard.
+If rollback fails or execution is interrupted, keep traffic off unhealthy instances, preserve images
+and volumes, inspect the last successful stage privately and reconcile the running revisions and
+database journal before retrying. Automatic rollback covers application images, not host configuration,
+a database outage or a killed runner.
+
+## Rehearse locally
+
+Use a machine with npm dependencies, Chromium for the pinned Playwright version and Docker.
+Run from the root of a clean checkout in a POSIX shell. Choose an unused `APP_PORT` (default 33333).
+
+```sh
+docker build --build-arg APP_COMMIT=0000000000000000000000000000000000000000 -t ipx-smoke33:previous .
+docker build --build-arg APP_COMMIT="$(git rev-parse HEAD)" -t ipx-smoke33:candidate .
+node deploy/rehearse.mjs
+```
+
+The [rehearsal](rehearse.mjs) uses a unique project, random keys, a loopback Caddy listener and
+[an overlay](compose.ci.yml) with temporary PostgreSQL and inference stand-ins. It calls the same
+release function using local images. It verifies private ports, a seeded read, HTML caching, lazy
+navigation from existing tabs and exactly one reload on repeated chunk 404s. The final image adds a
+fixture-only migration and breaks the HTML root. Expect an intentional smoke failure, verified rollback
+and exit zero. The test removes its own containers and volumes. No live credentials are needed.

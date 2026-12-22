@@ -1,0 +1,11 @@
+{
+	log default {
+		# Do not log request URIs, client addresses or upstream request headers on errors.
+		exclude http.log.error
+	}
+}
+
+{$SITE} {
+	respond /metrics 404
+	reverse_proxy api:3000
+}

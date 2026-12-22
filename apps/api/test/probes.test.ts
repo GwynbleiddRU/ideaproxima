@@ -61,6 +61,33 @@ it("fails readiness when the runtime treats the Chinese sample as one word", asy
   }
 });
 
+it("allows only the specified newer migration on rollback and still requires the bundled head", async () => {
+  const database = await openTestDatabase();
+  try {
+    const { db } = database.handle;
+    const hash = "a".repeat(64);
+    const timestamp = 9999999999999;
+    const readiness = async (head?: string) => {
+      const settings = loadConfig({ NODE_ENV: "test", ROLLBACK_MIGRATION: head });
+      return (await createApp({ db, config: settings }).request("/readyz")).status;
+    };
+    const head = `${timestamp}:${hash}`;
+    expect(await readiness(head)).toBe(200);
+    await db.execute(
+      sql`insert into drizzle.__drizzle_migrations (hash, created_at) values (${hash}, ${timestamp})`,
+    );
+    expect(await readiness()).toBe(503);
+    expect(await readiness(`${timestamp}:${"b".repeat(64)}`)).toBe(503);
+    expect(await readiness(head)).toBe(200);
+    await db.execute(
+      sql`delete from drizzle.__drizzle_migrations where __drizzle_migrations.created_at < ${timestamp}`,
+    );
+    expect(await readiness(head)).toBe(503);
+  } finally {
+    await database.dispose();
+  }
+});
+
 it("requires the newest bundled migration and keeps public health independent of the ledger", async () => {
   const database = await openTestDatabase();
   try {

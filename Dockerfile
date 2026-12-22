@@ -2,11 +2,7 @@
 # The ideaproxima image: the API process serving the built web app and /v1 on one port. Build from the repository
 # root:
 #   docker build -t ideaproxima .
-# Release steps (run once per deploy, before starting new instances):
-#   docker run --rm -e DATABASE_URL=… ideaproxima node apps/api/dist/migrate.js
-#   docker run --rm -e DATABASE_URL=… ideaproxima node apps/api/dist/seed.js        # base topics, idempotent
-# First admin of a fresh deployment:
-#   docker run --rm -e DATABASE_URL=… ideaproxima node apps/api/dist/set-role.js <handle> admin
+# For release packaging, migration, worker and API rollout see deploy/README.md.
 # Locally, docker-compose.yml runs all of this for you: `docker compose up --build`.
 #
 # Install scripts are skipped (--ignore-scripts): the only packages that have one ship their binaries through
@@ -34,6 +30,7 @@ FROM node:22-alpine AS runtime
 ARG APP_COMMIT=unknown
 ENV NODE_ENV=production
 ENV APP_COMMIT=$APP_COMMIT
+LABEL org.opencontainers.image.revision=$APP_COMMIT
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/domain/package.json packages/domain/

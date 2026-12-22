@@ -1,0 +1,31 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Reviewed commit SHA or version tag
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ideaproxima-production
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    runs-on: [self-hosted, linux, ideaproxima-release]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Back up, migrate, roll worker and API, smoke test and roll back on failure
+        env:
+          TAG: ${{ inputs.tag }}
+          IMAGE_REPOSITORY: ${{ vars.IMAGE_REPOSITORY }}
+        run: node --env-file=/etc/ideaproxima/release.env deploy/release.mjs "${IMAGE_REPOSITORY:-ghcr.io/${GITHUB_REPOSITORY,,}}" "$TAG"

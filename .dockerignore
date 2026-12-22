@@ -2,6 +2,9 @@
 **/dist
 **/.data
 **/.env
+**/.env.*
+.agents
+deploy
 **/coverage
 **/*.log
 .git

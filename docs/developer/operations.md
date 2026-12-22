@@ -1,6 +1,8 @@
 # Operations guide
 
-How to configure, deploy, run and maintain the Ideaproxima API.
+For the one-host installation, start with [deployment and rollback](../../deploy/README.md).
+It covers prerequisites, the manual release workflow, recovery from a failed rollout and the local rehearsal.
+The procedures below cover configuration, operator commands and ongoing maintenance.
 
 ## Contents
 
@@ -18,12 +20,13 @@ How to configure, deploy, run and maintain the Ideaproxima API.
 
 ## What runs in production
 
-- **One stateless process** (Node.js ≥ 22.19): `apps/api/dist/main.js`. On `PORT` it serves the API at `/v1` and the
+- **One stateless API** (Node.js ≥ 22.19) runs `apps/api/dist/main.js`. On `PORT` it serves the API at `/v1` and the
   built web app (`apps/web/dist`) outside `/v1`. The web app's files are read once at startup and served from
   memory, brotli- or gzip-compressed: hashed assets (`/assets/*`) with `Cache-Control: immutable` for a year, the
   HTML shell with `no-cache` and a Content-Security-Policy. A CDN or reverse proxy in front may cache `/assets/*`
   indefinitely.
-- **One PostgreSQL database**, version 16 or newer, with UTF8 encoding and the ICU locale provider. PostgreSQL 17 also supports the built-in provider with locale `C.UTF-8`. CI tests on 17. Compose sets the required initdb flags for a fresh volume. For an existing database with an incompatible locale, provision a compatible database, restore a tested backup and verify readiness before switching traffic. Changing the Compose environment only affects new volumes.
+- **One dedicated worker** runs `apps/api/dist/worker.js` from the same image. It alone connects to both private inference servers. Caddy handles public HTTPS.
+- **One external PostgreSQL database**, version 17 in the reference deployment. The API supports 16 or newer with UTF8 encoding and the ICU locale provider. PostgreSQL 17 also supports the built-in provider with locale `C.UTF-8`. Compose sets the required initdb flags for a fresh local volume. For incompatible locales, provision a compatible database, restore a tested backup and verify readiness before switching traffic. Changing the Compose environment only affects new volumes.
 - **PGlite is for development and tests only.** Do not run production on `pglite:` URLs (single process, no
   replication or backup tooling). Readiness accepts the bundled PGlite database's fixed UTF8 encoding, libc provider, `C` collation and `C.UTF-8` character type.
 
@@ -44,6 +47,7 @@ Invalid settings stop startup with one error listing the affected variables. Boo
 | `INTERNAL_PORT`                      | unset                                           | Enables the private Prometheus listener on a port distinct from `PORT`.                                                                                                                                                          |
 | `NODE_ENV`                           | —                                               | Set `production` in production (makes cookies Secure by default).                                                                                                                                                                |
 | `APP_COMMIT`                         | `unknown`                                       | Short or full Git commit hash recorded at startup. Also a Docker build argument.                                                                                                                                                 |
+| `ROLLBACK_MIGRATION`                 | unset                                           | Release tooling only. Allow the candidate's exact newer timestamp:hash on rollback if the bundled migration is also present.                                                                                                     |
 | `DB_POOL_MAX`                        | `10`                                            | Maximum connections per API instance on PostgreSQL.                                                                                                                                                                              |
 | `DB_STATEMENT_TIMEOUT_MS`            | `5000`                                          | Maximum execution time per API statement. Zero disables it.                                                                                                                                                                      |
 | `DB_LOCK_TIMEOUT_MS`                 | `3000`                                          | Maximum wait per API database lock, including advisory locks. Zero disables it.                                                                                                                                                  |
@@ -190,40 +194,14 @@ GROUP BY f.language ORDER BY f.language;
 
 ## Deploying with Docker
 
-The image (`Dockerfile` at the repository root) contains the built web app, the bundled API and operator commands,
-the API's production dependencies and the SQL migrations. The web app's packages are build-time only and are not
-installed in it.
+Use the [release procedure](../../deploy/README.md#publish-and-release) for the external database,
+dedicated worker, Caddy and private inference services. The image contains the API, web build, worker,
+operator commands, production dependencies and migrations. It runs as the unprivileged `node` user.
+The API health check uses `/readyz`. The worker checks its private metrics listener.
 
-```bash
-docker build --build-arg APP_COMMIT="$(git rev-parse HEAD)" -t ideaproxima .
-```
-
-**Release steps** (once per deploy, before starting new instances):
-
-Export `DATABASE_URL`, `RATE_LIMIT_KEY_SECRET`, `CHALLENGE_SECRET` and `SECRETS_KEY` from your deployment secret store
-before running these commands.
-
-```bash
-docker run --rm -e DATABASE_URL -e RATE_LIMIT_KEY_SECRET -e CHALLENGE_SECRET -e SECRETS_KEY ideaproxima node apps/api/dist/migrate.js
-docker run --rm -e DATABASE_URL -e RATE_LIMIT_KEY_SECRET -e CHALLENGE_SECRET -e SECRETS_KEY ideaproxima node apps/api/dist/seed.js   # base topics; idempotent
-```
-
-**Run:**
-
-```bash
-docker run -d -p 3000:3000 \
-  -e DATABASE_URL -e RATE_LIMIT_KEY_SECRET -e CHALLENGE_SECRET -e SECRETS_KEY -e NODE_ENV=production \
-  ideaproxima
-```
-
-The image declares a `HEALTHCHECK` against `GET /readyz`, runs as the unprivileged `node` user and listens on 3000 by default.
-`CORS_ORIGINS` is needed only for a client hosted on another origin; the bundled web app is same-origin.
-
-**The same layout locally:** `docker compose up --build` runs PostgreSQL, then a one-off `migrate` service (the release
-steps above), then the app and worker once the migrations succeed. `--profile demo` adds the demo dataset. For production, the
-compose file is a template rather than a deployment: replace the fixed credentials, drop the published PostgreSQL
-port, put HTTPS in front of the API and remove the local `COOKIE_SECURE` and `ALLOW_INSECURE_COOKIES` overrides.
-Enable `REGISTRATION_CHALLENGE=pow` and provision the private challenge, rate-limit and encryption keys.
+For local development, `docker compose up --build` starts a local PostgreSQL instance, a one-off migration
+and base seed, the app and worker. The `demo` profile adds fictional content. Keep those local credentials,
+HTTP cookie overrides and host database port out of deployments.
 
 ## Deploying without Docker
 
@@ -319,7 +297,7 @@ Every 24 hours, `search.reconcile` samples up to five facts of each searchable k
 ## Monitoring
 
 - **Probes:** `GET /livez` returns 200 without querying PostgreSQL. `GET /readyz` returns 200 when the
-  database answers, its version, encoding and locale meet the requirements, its newest migration matches the bundle and ICU segments the startup Chinese sample. A 503 response names the failed check
+  database answers, its version, encoding and locale meet the requirements, the latest migration matches the bundle or the precise rollback exception described above, and ICU segments the startup Chinese sample. A 503 response names the failed check
   (`database`, `database_locale`, `migrations`, `segmenter` or `draining`). For `database_locale`, check the server version, encoding and locale provider against the requirements above. Use readiness for load balancers and container orchestration.
   The public `GET /v1/health` contract continues to report database connectivity only.
 - **Logs:** stdout carries one completion event per request when `LOG_REQUESTS=true`. The event records

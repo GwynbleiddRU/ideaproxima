@@ -78,7 +78,7 @@ export function createApp(deps: AppDeps) {
   app.use("*", ...identifyRequest);
   app.use("*", observeRequest(logger, config.log.requests, errorReporter));
   app.use("*", secureHeaders());
-  addProbes(app, deps.db, deps.isDraining ?? (() => false));
+  addProbes(app, deps.db, deps.isDraining ?? (() => false), config.rollbackMigration);
   // Keep the public endpoint absent even for browsers that would otherwise receive the SPA shell.
   app.use(METRICS_PATH, async (c) => c.notFound());
   const web = deps.webRoot

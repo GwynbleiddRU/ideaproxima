@@ -1,0 +1,26 @@
+# Only the disposable project uses this overlay. PostgreSQL has no host port.
+x-stub: &stub
+  image: node:22-alpine
+  volumes: !override ["./inference-stub.mjs:/stub.mjs:ro"]
+  entrypoint: ["node", "/stub.mjs"]
+  command: []
+  healthcheck:
+    test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/health"]
+services:
+  moderation-screen:
+    <<: *stub
+  moderation-judge:
+    <<: *stub
+  caddy:
+    ports: !override ["127.0.0.1:${APP_PORT:?required}:80"]
+    environment:
+      SITE: ":80"
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale-provider=builtin --builtin-locale=C.UTF-8
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      retries: 30

@@ -86,30 +86,55 @@ jobs:
           retention-days: 7
 
   stack:
-    name: Docker stack (image, migrations, app, worker)
+    name: Release rehearsal (Caddy, API, worker, private inference, PostgreSQL)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: echo "SECRETS_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
-      - run: docker compose up --build --detach --wait app worker
-        env:
-          APP_COMMIT: ${{ github.sha }}
-      - name: Smoke test
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Build distinct browser bundles and the publishable candidate
         run: |
-          curl -fsS http://localhost:3000/livez
-          curl -fsS http://localhost:3000/readyz
-          curl -fsS http://localhost:3000/v1/health
-          curl -fsS http://localhost:3000/v1 | grep -q '"apiVersion":"v1"'
-          curl -fsS -H 'accept: text/html' http://localhost:3000/ | grep -q '<div id="root">'
-          docker compose --profile demo run --rm demo-data
-          curl -fsS http://localhost:3000/v1/ideas | grep -q '"items":\[{'
-          for attempt in {1..30}; do
-            completed=$(docker compose exec -T postgres psql -U ideaproxima -Atc "select count(distinct jobs.kind) from jobs where jobs.kind in ('sessions.purge','jobs.purge','metrics.reconcile') and jobs.state = 'done'")
-            [ "$completed" = 3 ] && break
-            sleep 1
-          done
-          test "$completed" = 3
-      - if: failure()
-        run: docker compose --profile demo logs
-      - if: always()
-        run: docker compose --profile demo down -v
+          docker build --build-arg APP_COMMIT=0000000000000000000000000000000000000000 -t ipx-smoke33:previous .
+          docker build --build-arg APP_COMMIT="$GITHUB_SHA" -t ipx-smoke33:candidate .
+      - run: node deploy/rehearse.mjs
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker save ipx-smoke33:candidate | gzip > candidate.tar.gz
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: candidate
+          path: candidate.tar.gz
+          retention-days: 1
+
+  publish:
+    needs: [check, postgres, browser, stack]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/download-artifact@v4
+        with:
+          name: candidate
+      - name: Publish the tested image or alias an already published commit
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            docker load -i candidate.tar.gz
+            docker tag ipx-smoke33:candidate "$image:$GITHUB_SHA"
+            docker push "$image:$GITHUB_SHA"
+          else
+            [[ "$GITHUB_REF_NAME" =~ ^v[0-9][0-9A-Za-z._-]*$ ]]
+            docker pull "$image:$GITHUB_SHA"
+            docker tag "$image:$GITHUB_SHA" "$image:$GITHUB_REF_NAME"
+            docker push "$image:$GITHUB_REF_NAME"
+          fi
