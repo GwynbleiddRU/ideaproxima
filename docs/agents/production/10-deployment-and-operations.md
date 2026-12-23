@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/10-deployment-and-operations-prompt.md`.
 
-| Status     | Phase A done 2026-12-23 (Step 33). Phase B next (Step 34).                                                                                               |
+| Status     | Phases A and B done 2026-12-23 (Steps 33–34). Phase C next (Step 35).                                                                                    |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Depends on | Every application step before it (steps 1–32): it deploys, observes and stresses what plans 01–09 and 13 build; phase F also the translations of step 38 |
 | Unblocks   | The launch                                                                                                                                               |
@@ -285,3 +285,55 @@ the 160 KiB limit.
 **Next eligible step.** Step 34, plan 10 phase B, uses GPT-6.2 Sol at medium reasoning effort with
 `prompts/api/10-deployment-and-operations-prompt.md`. Confirm a planned test receiver with the owner
 before delivering an alert. Record delivery evidence. The operational on-call assignment remains open.
+
+### Step 34 · Phase B · 2026-12-23
+
+Started on local `main` at `1685c05791f9fc8685bf3d712d3decedd0e03905`. Verified that rows 1–33
+were Done and matched their phase commits in local history. Step 33's production layout, smoke and
+rollback code and readiness tests were present. The local plan 08 spacing edit and three local skill
+files were preserved outside this phase.
+
+**Decision 12.** The owner approved an isolated local webhook inbox for the test. The on-call assignment,
+production receiver and providers remain open. The 99.9% availability target remains the Step 33
+provisional target.
+
+**Delivery.** The [monitoring guide](../../../deploy/observability/README.md) links the Compose overlays,
+Grafana dashboard and alert rules and documents every trigger. The read burn threshold is 14.4× in
+both the five-minute and one-hour windows. Read, search and write p95 budgets come from plan 09.
+Mail counts retry and terminal failure attempts. The browser comparison uses an operator-maintained
+release pair and accepted report rates. Private moderation metrics reuse the breaker's last-50
+review calculation and expose the oldest undecided critical case. Database disk, replica lag and
+domain expiry come from provider inputs. The verified-backup alert expects the capture timestamp of a
+backup that passed its automated restore verification. Phase C supplies that writer.
+
+| Alert delivery evidence | Observation                                                                                  |
+| ----------------------- | -------------------------------------------------------------------------------------------- |
+| Scenario                | Isolated uptime project with home probe success `1` and health probe success `0` on HTTP 503 |
+| Alert                   | `PublicEndpointUnavailable`, `severity=page`, `environment=step34-test`, `status=firing`     |
+| Instance                | `http://fixture:8080/v1/health`                                                              |
+| Alertmanager receiver   | `on-call`, configured to the private test inbox                                              |
+| Firing start (UTC)      | `2026-12-23T14:56:52.960Z`                                                                   |
+| Webhook received (UTC)  | `2026-12-23T14:57:22.965Z`, HTTP `204`, fingerprint `18eace80335f3574`                       |
+
+The timestamp labeled `startsAt` in the received notification is Prometheus's firing start, after
+the two-minute hold. The rehearsal asserted exactly one alert in the payload. No ports were published
+by the probe, Prometheus, Alertmanager or inbox. This verified the webhook path in a local rehearsal.
+Production-provider reachability, paging a person and live certificate and registrar signals remain
+deployment and game-day checks.
+
+**Origin smoke.** The built candidate with PostgreSQL 17 and private inference stand-ins passed
+`node deploy/observability/verify-origin.mjs ipx-step34:candidate`. All seven scrape targets were up.
+API readiness and exporter database health each returned `1`. The least-privilege exporter reported a
+connection ratio of `0.08` on the final run, the provider fixture produced a disk ratio of `0.25`, and the empty critical
+queue produced an age of `0`. Public `/metrics` returned 404. The monitoring containers and internal
+processes had no port bindings. Promtool validated 26 origin rules (including seven recording rules) and
+two external rules. The two local rehearsals are stack job steps in CI. Hosted CI remains unverified.
+
+**Repository checks.** The unmodified check stopped at Prettier on the preserved plan 08 spacing edit.
+`npm run check` passed with that file temporarily excluded from Prettier, and the ignore file was
+restored byte-for-byte. PGlite passed 409 tests with six PostgreSQL-only skips. `npm run test:pg`
+passed all 415 tests against an isolated PostgreSQL 17 container. Both full runs exercised and
+contract-checked all 111 endpoints. There was no interface or contract change.
+
+**Next eligible step.** Step 35, plan 10 phase C, uses GPT-6.2 Astra at high reasoning effort with the
+same prompt. Confirm the recovery objectives and isolated backup and PITR test facilities with the owner.

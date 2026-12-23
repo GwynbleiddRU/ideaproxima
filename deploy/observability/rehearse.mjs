@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import console from "node:console";
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import process from "node:process";
+import { setTimeout as delay } from "node:timers/promises";
+import { docker } from "../release.mjs";
+
+const config = resolve("deploy");
+const directory = mkdtempSync(join(tmpdir(), "ipx-observability-"));
+const project = `ipx-uptime-test-${process.pid}`;
+const targets = ["http://fixture:8080/", "http://fixture:8080/v1/health"];
+const compose = (...args) =>
+  docker(
+    "compose",
+    "-p",
+    project,
+    "-f",
+    "deploy/compose.uptime.yml",
+    "-f",
+    "deploy/observability/uptime-test.yml",
+    ...args,
+  );
+const fromPrometheus = (url) => compose("exec", "-T", "prometheus", "wget", "-qO-", url);
+
+try {
+  process.env.COMPOSE_DISABLE_ENV_FILE = "1";
+  process.env.UPTIME_TARGET_DIR = directory;
+  process.env.ALERT_WEBHOOK_FILE = join(directory, "webhook");
+  writeFileSync(process.env.ALERT_WEBHOOK_FILE, "http://fixture:8080/inbox\n", { mode: 0o644 });
+  chmodSync(directory, 0o755);
+  writeFileSync(
+    join(directory, "public.json"),
+    JSON.stringify([{ targets, labels: { environment: "step34-test" } }]),
+  );
+  console.info(
+    docker(
+      "run",
+      "--rm",
+      "-v",
+      `${config}:/deploy:ro`,
+      "--entrypoint",
+      "/bin/promtool",
+      "prom/prometheus:v3.5.0",
+      "check",
+      "rules",
+      "/deploy/alerts/origin.yml",
+      "/deploy/alerts/external.yml",
+    ),
+  );
+  compose("up", "-d");
+  for (const service of ["prometheus", "alertmanager", "blackbox", "fixture"]) {
+    const id = compose("ps", "-q", service);
+    const bindings = JSON.parse(docker("inspect", "--format", "{{json .HostConfig.PortBindings}}", id));
+    assert.equal(Object.keys(bindings ?? {}).length, 0, service);
+  }
+
+  const deadline = Date.now() + 300_000;
+  let delivery;
+  while (Date.now() < deadline) {
+    try {
+      delivery = JSON.parse(fromPrometheus("http://fixture:8080/inbox"));
+      break;
+    } catch {
+      await delay(3000);
+    }
+  }
+  assert.ok(delivery, "Test inbox did not receive an alert");
+  const { receivedAt, payload } = delivery;
+  assert.equal(payload.receiver, "on-call");
+  assert.equal(payload.status, "firing");
+  assert.equal(payload.alerts.length, 1);
+  const [alert] = payload.alerts;
+  assert.equal(alert.labels.alertname, "PublicEndpointUnavailable");
+  assert.equal(alert.labels.environment, "step34-test");
+  assert.equal(alert.labels.instance, targets[1]);
+  const query = encodeURIComponent('probe_success{job="public"}');
+  const result = JSON.parse(fromPrometheus(`http://localhost:9090/api/v1/query?query=${query}`));
+  assert.deepEqual(
+    Object.fromEntries(result.data.result.map(({ metric, value }) => [metric.instance, value[1]])),
+    { [targets[0]]: "1", [targets[1]]: "0" },
+  );
+  console.info(
+    JSON.stringify({
+      receivedAt,
+      startsAt: alert.startsAt,
+      status: payload.status,
+      receiver: payload.receiver,
+      labels: alert.labels,
+      fingerprint: alert.fingerprint,
+      webhookStatus: 204,
+    }),
+  );
+} finally {
+  try {
+    compose("down", "-v", "--remove-orphans");
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}

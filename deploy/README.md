@@ -1,7 +1,8 @@
 # Release on one host
 
 [Operations guide](../docs/developer/operations.md) · [Production Compose](compose.production.yml) ·
-[Manual workflow](../.github/workflows/release.yml) · [CI](../.github/workflows/ci.yml)
+[Manual workflow](../.github/workflows/release.yml) · [CI](../.github/workflows/ci.yml) ·
+[Monitoring and uptime](observability/README.md)
 
 The reference host runs Caddy, one API, one dedicated worker and two private model servers.
 The database is external. Only Caddy publishes ports (TCP 80 and 443, UDP 443). Expect a short interruption

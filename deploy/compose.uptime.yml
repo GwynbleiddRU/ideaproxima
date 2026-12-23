@@ -1,0 +1,30 @@
+# Start separately on a probe host outside the application's hosting provider.
+services:
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus"]
+    volumes:
+      - ./observability/external-prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts/external.yml:/etc/prometheus/external.yml:ro
+      - ${UPTIME_TARGET_DIR:?required}:/targets:ro
+      - prometheus-data:/prometheus
+  blackbox:
+    image: prom/blackbox-exporter:v0.27.0
+    restart: unless-stopped
+    command: ["--config.file=/config/blackbox.yml"]
+    volumes:
+      - ./observability/blackbox.yml:/config/blackbox.yml:ro
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    restart: unless-stopped
+    volumes:
+      - ./observability/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/alertmanager
+    secrets: [alert_webhook]
+secrets:
+  alert_webhook:
+    file: ${ALERT_WEBHOOK_FILE:?required}
+volumes:
+  prometheus-data:
+  alertmanager-data:

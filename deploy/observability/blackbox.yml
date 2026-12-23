@@ -1,0 +1,6 @@
+modules:
+  http_ok:
+    prober: http
+    timeout: 5s
+    http:
+      follow_redirects: false

@@ -253,6 +253,9 @@ container can be added if contributors ever need a fully reproducible toolchain;
 
 The one-host reference runs Caddy in front of one API. The worker uses the same image with a different
 command and reaches two private inference servers. PostgreSQL is external. Only Caddy publishes ports.
+The [observability overlay](../../deploy/observability/README.md) scrapes private service endpoints and
+routes alerts without publishing monitoring ports. A separate probe and alert router run outside the
+origin provider.
 CI publishes a tested image by commit. The release host packages its assets with those of the deployed
 version, then takes a dump, migrates, seeds, rolls the worker and API and checks readiness and public reads.
 A failed rollout restores the previous binaries. Migrations follow expand, migrate, contract so the previous

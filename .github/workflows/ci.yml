@@ -101,6 +101,10 @@ jobs:
           docker build --build-arg APP_COMMIT=0000000000000000000000000000000000000000 -t ipx-smoke33:previous .
           docker build --build-arg APP_COMMIT="$GITHUB_SHA" -t ipx-smoke33:candidate .
       - run: node deploy/rehearse.mjs
+      - name: Check production metrics and private monitoring ports
+        run: node deploy/observability/verify-origin.mjs ipx-smoke33:candidate
+      - name: Check alert rules and deliver an isolated uptime alert
+        run: node deploy/observability/rehearse.mjs
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: docker save ipx-smoke33:candidate | gzip > candidate.tar.gz
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'

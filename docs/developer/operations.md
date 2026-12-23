@@ -1,6 +1,8 @@
 # Operations guide
 
 For the one-host installation, start with [deployment and rollback](../../deploy/README.md).
+Use the [monitoring guide](../../deploy/observability/README.md) to configure private scraping, import
+the dashboard, route alerts and run the external uptime probe. The collector retains JSON logs for 30 days.
 It covers prerequisites, the manual release workflow, recovery from a failed rollout and the local rehearsal.
 The procedures below cover configuration, operator commands and ongoing maintenance.
 

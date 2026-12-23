@@ -1,0 +1,16 @@
+groups:
+  - name: external-uptime
+    rules:
+      - alert: PublicEndpointUnavailable
+        expr: probe_success{job="public"} == 0 or up{job="public"} == 0 or absent(up{job="public"})
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: External check cannot reach {{ $labels.instance }}
+      - alert: CertificateExpiry
+        expr: probe_ssl_earliest_cert_expiry{job="public"} - time() < 14 * 86400
+        labels:
+          severity: ticket
+        annotations:
+          summary: TLS certificate expires within 14 days for {{ $labels.instance }}

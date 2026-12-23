@@ -83,5 +83,6 @@ prompts/             task briefs for agent work
 ## Status
 
 The [deployment guide](deploy/README.md) covers the reference stack, manual release workflow,
-automatic rollback and local rehearsal. Production rollout remains an owner decision.
+automatic rollback and local rehearsal. The [monitoring guide](deploy/observability/README.md)
+covers dashboards, alerts and independent uptime probes. Production rollout remains an owner decision.
 See the [roadmap](docs/agents/roadmap.md) for the remaining launch work.

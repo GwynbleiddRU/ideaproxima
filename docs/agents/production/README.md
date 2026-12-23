@@ -203,7 +203,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 31   | 13   | A     | Crawlable pages: real status codes, metadata, link previews, sitemap, robots                               | Decision 19 approved  | Done 2026-12-21 |
 | 32   | 13   | B     | Policy, help and contact pages; browser telemetry; Firefox and WebKit tests                                | Mock-up approved      | Done 2026-12-22 |
 | 33   | 10   | A     | Production compose file, image publishing, release workflow, release-safe web assets                       | Decision 12 interim   | Done 2026-12-23 |
-| 34   | 10   | B     | Dashboards, alerts, uptime probe                                                                           | —                     | Not started     |
+| 34   | 10   | B     | Dashboards, alerts, uptime probe                                                                           | Test inbox approved   | Done 2026-12-23 |
 | 35   | 10   | C     | Backups and the weekly automated restore drill                                                             | —                     | Not started     |
 | 36   | 10   | D     | Supply-chain and runtime hardening, edge settings                                                          | —                     | Not started     |
 | 37   | 10   | E     | Runbooks, retention jobs, compliance documents                                                             | —                     | Not started     |

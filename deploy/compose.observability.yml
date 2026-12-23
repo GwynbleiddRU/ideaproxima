@@ -1,0 +1,46 @@
+# Optional production overlay. Keep every monitoring listener on private networks.
+services:
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    networks: [default, inference]
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts/origin.yml:/etc/prometheus/origin.yml:ro
+      - prometheus-data:/prometheus
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    restart: unless-stopped
+    volumes:
+      - ./observability/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/alertmanager
+    secrets: [alert_webhook]
+  blackbox:
+    image: prom/blackbox-exporter:v0.27.0
+    restart: unless-stopped
+    volumes:
+      - ./observability/blackbox.yml:/config/blackbox.yml:ro
+    command: ["--config.file=/config/blackbox.yml"]
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.17.1
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_URI: ${METRICS_PG_URI:?required}
+      DATA_SOURCE_USER: ${METRICS_PG_USER:?required}
+      DATA_SOURCE_PASS_FILE: /run/secrets/metrics_pg_password
+    secrets: [metrics_pg_password]
+  operational-inputs:
+    image: prom/node-exporter:v1.9.1
+    restart: unless-stopped
+    command:
+      ["--collector.disable-defaults", "--collector.textfile.directory=/inputs", "--collector.textfile"]
+    volumes:
+      - ${METRICS_INPUT_DIR:?required}:/inputs:ro
+secrets:
+  alert_webhook:
+    file: ${ALERT_WEBHOOK_FILE:?required}
+  metrics_pg_password:
+    file: ${METRICS_PG_PASSWORD_FILE:?required}
+volumes:
+  prometheus-data:
+  alertmanager-data:

@@ -1,0 +1,6 @@
+services:
+  fixture:
+    image: node:22-alpine
+    volumes:
+      - ./observability/test-fixture.mjs:/fixture.mjs:ro
+    command: ["node", "/fixture.mjs"]

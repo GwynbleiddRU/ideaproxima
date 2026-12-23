@@ -79,8 +79,9 @@ below.
 1. **Auth completion.** Phase A delivered email verification, password recovery and confirmed email changes. Session listing and revocation follow in phase B, then OAuth and ORCID in phase C.
 2. **Content policy and reporting.** Delivered in plan 07. Members can report content, read notices and appeal. Moderators review private cases and record public decisions. Plan 08 adds automated assessment.
 3. **Production deployment.** Step 33 delivered the [one-host reference and release rehearsal](../../deploy/README.md),
-   with shared PostgreSQL endpoint limits, commit-tagged publishing and rollback. Monitoring, verified
-   recovery, hardening, runbooks and the game day remain in plan 10.
+   with shared PostgreSQL endpoint limits, commit-tagged publishing and rollback. Step 34 added
+   [private monitoring and external uptime checks](../../deploy/observability/README.md) and rehearsed alert
+   delivery. Verified recovery, hardening, runbooks and the game day remain in plan 10.
 4. **Licences.** The code licence (no LICENSE file yet) and the contribution licence (open question 12), shown at
    registration. Both are owner decisions.
 
