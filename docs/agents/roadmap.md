@@ -81,7 +81,9 @@ below.
 3. **Production deployment.** Step 33 delivered the [one-host reference and release rehearsal](../../deploy/README.md),
    with shared PostgreSQL endpoint limits, commit-tagged publishing and rollback. Step 34 added
    [private monitoring and external uptime checks](../../deploy/observability/README.md) and rehearsed alert
-   delivery. Verified recovery, hardening, runbooks and the game day remain in plan 10.
+   delivery. Step 35 verified [logical and point-in-time recovery](../../deploy/recovery/README.md)
+   locally with the primary unavailable. Provider evidence, three weekly passes, hardening, runbooks and
+   the game day remain open.
 4. **Licences.** The code licence (no LICENSE file yet) and the contribution licence (open question 12), shown at
    registration. Both are owner decisions.
 

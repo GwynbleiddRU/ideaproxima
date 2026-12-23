@@ -1,0 +1,3 @@
+# User crontab on the recovery host, UTC. Set PATH for Docker, flock and Node.
+15 1 * * * cd /opt/ideaproxima && flock -n /var/lib/ideaproxima/recovery.lock node --env-file=/etc/ideaproxima/backup.env deploy/recovery/job.mjs nightly
+15 7 * * 0 cd /opt/ideaproxima && flock -n /var/lib/ideaproxima/recovery.lock node --env-file=/etc/ideaproxima/restore.env deploy/recovery/job.mjs weekly

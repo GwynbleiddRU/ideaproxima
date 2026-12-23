@@ -255,11 +255,13 @@ with no actor.
   Use PostgreSQL to verify enforced database deadlines and contention.
 - **History guards:** migration `0001_history_guards.sql` installs triggers that make recorded facts
   append-only. They also stop accidental `UPDATE`/`DELETE` by operators. That is intended.
-- **Backups:** use standard PostgreSQL tooling, e.g. `pg_dump --format=custom "$DATABASE_URL" > ideaproxima.dump`
-  on a schedule, plus point-in-time recovery if your provider offers it. The archive is meant to outlive the
-  platform, so test restores regularly.
-- **Restore:** `pg_restore --clean --if-exists --no-owner -d "$DATABASE_URL" ideaproxima.dump`, then
-  `node apps/api/dist/rebuild-metrics.js` (derived data is recomputable from facts).
+- Require at least 14 days of managed PITR and a separate encrypted nightly dump in another region or
+  provider. Keep 30 daily and 12 monthly recovery points. Follow the [recovery guide](../../deploy/recovery/README.md)
+  for the scheduled jobs, storage credentials, erasure gate and restore verification. Only successful
+  verification updates the capture timestamp monitored by the 26-hour alert.
+- Restore to an isolated destination. Reconcile erasures, rebuild both metrics and search and verify
+  private API reads before traffic. Measure the loss window against five minutes and recovery against
+  four hours. Three consecutive weekly passes are a launch requirement.
 
 ## Security checklist
 
@@ -395,7 +397,11 @@ COMMIT;
 
 For account erasure, the self-service request revokes all sessions and queues the worker for fourteen days later. The same erasure transaction is available to an authorised operator through `node apps/api/dist/erase-account.js <person-uuid>`. It removes credentials, pending mailbox registrations, export data and private security history. The anonymised person still owns the original contributions. The public `person.deleted` entry contains no identifying payload.
 
-Restrict the pseudonymous `erasure_log` to operators and retain it through the longest restorable backup. Before reopening a restored database, replay each person ID erased since its backup using the operator command. Running it again for an already-erased account is safe. Plan 10 phase C supplies the separately recoverable journal and verifies its watermark.
+Restrict the pseudonymous `erasure_log` to operators and retain it through the longest restorable backup.
+Configure `ERASURE_JOURNAL_DIR`, `ERASURE_RECEIPT_DIR` and `ERASURE_JOURNAL_KEY` for the worker and manual
+operator. Use the worker environment for `erase-account.js`. Set `LOCAL_ERASURES_ONLY=true` only for
+local fixtures. Follow [journal provisioning and recovery](../../deploy/recovery/README.md) to import
+prior erasures, verify the watermark and replay idempotently. Keep the service isolated on any gap.
 
 Generate `SECRETS_KEY` once with a cryptographically secure generator (for example `openssl rand -base64 32`). Store it in the deployment secret store and protect its backup with the database backup. Every API instance must use the same key. Changing it without re-encrypting the seeds invalidates existing authenticator codes. The export worker needs the configured mail transport and stable mail-link key. It sends a one-time link in a URL fragment. A signed-in owner downloads the ZIP with an explicit request. The hourly purge removes expired exports.
 

@@ -25,6 +25,7 @@ const env = {
   COOKIE_SECURE: "false",
   ALLOW_INSECURE_COOKIES: "true",
   ALLOW_PGLITE_IN_PRODUCTION: "true",
+  LOCAL_ERASURES_ONLY: "true",
   LOG_REQUESTS: "false",
   RATE_LIMITS: "off",
   REGISTRATION_CHALLENGE: "none",

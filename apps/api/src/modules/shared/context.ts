@@ -4,6 +4,7 @@ import type { Actor, WeightPolicy } from "@ideaproxima/domain";
 import type { AppConfig } from "../../config";
 import type { Database } from "../../db/client";
 import type { MailSender } from "../mail/sender";
+import type { ErasureJournal } from "../identity/erasure-journal";
 import type { CachePurger } from "../moderation/cache-purge";
 import { isRetryableTransactionError, sqlState } from "../../db/errors";
 
@@ -14,6 +15,7 @@ const inTransactionScope = Symbol("inTransactionScope");
  * in-memory database and a chosen actor, and calls the same functions the HTTP layer calls.
  */
 export interface Ctx {
+  erasureJournal?: ErasureJournal;
   cachePurger?: CachePurger;
   db: Database;
   actor: Actor | null;
@@ -26,6 +28,10 @@ export interface Ctx {
   securityMetadata?: () => { networkKeyHash: string | null; userAgent: string | null };
   mail?: { baseUrl: string; key: string; sender: MailSender };
   [inTransactionScope]?: (() => void)[];
+}
+
+export function insideTransaction(ctx: Ctx) {
+  return !!ctx[inTransactionScope];
 }
 
 /** Publish process-local observations only after the outer transaction commits. */

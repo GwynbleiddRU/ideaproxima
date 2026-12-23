@@ -7,6 +7,8 @@ x-stub: &stub
   healthcheck:
     test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/health"]
 services:
+  worker:
+    volumes: !override []
   moderation-screen:
     <<: *stub
   moderation-judge:

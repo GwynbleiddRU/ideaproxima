@@ -96,7 +96,7 @@ What is missing is everything around it. The [audit](api-audit.md) records 58 fi
 | Moderation       | Private reports, appeals, named reviewer decisions and reversible actions. Worker screening can record assessments or flag cases under a language cap.                                                                                         |
 | Languages        | Localised API and interface, recorded content languages and Unicode idea URLs. Extension-free multilingual search covers five subject kinds.                                                                                                   |
 | Scale            | Ranked reads use immutable generations. Resource lists are bounded. Anonymous GETs declare shared freshness and validators. Member reads use a notification-invalidated session cache. The CDN adapter belongs to Step 36.                     |
-| Operations       | Private metrics, probes, drain, database deadlines and a dedicated worker. Local rehearsal covers release and rollback. Alert delivery and restore drills are pending.                                                                         |
+| Operations       | Private metrics, probes, drain, database deadlines and a dedicated worker. Local rehearsals cover release, rollback, alert delivery, encrypted dumps and PITR with erasure replay.                                                             |
 | Public web       | Five entity types have anonymous previews, real status codes and visible-only sitemaps. Policy and help pages, private browser telemetry and the Chromium, Firefox and WebKit audits are in place.                                             |
 
 ## Target state
@@ -204,7 +204,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 32   | 13   | B     | Policy, help and contact pages; browser telemetry; Firefox and WebKit tests                                | Mock-up approved      | Done 2026-12-22 |
 | 33   | 10   | A     | Production compose file, image publishing, release workflow, release-safe web assets                       | Decision 12 interim   | Done 2026-12-23 |
 | 34   | 10   | B     | Dashboards, alerts, uptime probe                                                                           | Test inbox approved   | Done 2026-12-23 |
-| 35   | 10   | C     | Backups and the weekly automated restore drill                                                             | —                     | Not started     |
+| 35   | 10   | C     | Backups and the weekly automated restore drill                                                             | Local drill approved  | Done 2026-12-23 |
 | 36   | 10   | D     | Supply-chain and runtime hardening, edge settings                                                          | —                     | Not started     |
 | 37   | 10   | E     | Runbooks, retention jobs, compliance documents                                                             | —                     | Not started     |
 | 38   | 05   | D     | Glossaries, drafts in eleven languages, `i18n:check`, pseudo-locale, audits in `de`, `ar`, `ja`            | Decision 3            | Not started     |
@@ -338,7 +338,7 @@ default.
 | 9   | Code licence (question 25)                                                  | Undecided                                                                    | Publication      |
 | 10  | Whether moderators are named in the public moderation log                   | Name the deciding moderator. Owner confirmed 2026-12-03                      | Step 19          |
 | 11  | Lenses default to the reader's languages or to all languages                | Reader's languages, one click to all. Owner confirmed 2026-11-29             | Step 18          |
-| 12  | Hosting, CDN and mail providers, recovery targets and on-call               | Step 33 defaults provisional. Providers and on-call remain open.             | Before rollout   |
+| 12  | Hosting, CDN and mail providers, recovery targets and on-call               | 5 min loss, 4 h recovery approved. Providers and on-call open.               | Before rollout   |
 | 13  | Sign-in providers beyond ORCID                                              | Google, GitHub and Yandex. ORCID awaits verified S256 support                | Step 26          |
 | 14  | The date of the `/v1` freeze                                                | Immediately before launch                                                    | Step 40          |
 | 15  | Minimum age for an account                                                  | 16 years, confirmed by the owner on 2026-11-26                               | Step 14          |

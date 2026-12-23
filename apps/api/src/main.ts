@@ -4,6 +4,7 @@ import { serve } from "@hono/node-server";
 import { uniformWeights } from "@ideaproxima/domain";
 import { startWorker } from "./modules/jobs/runner";
 import { workerMail } from "./modules/mail/sender";
+import { configuredJournal } from "./modules/identity/erasure-journal";
 import { version } from "../package.json";
 import { createApp } from "./app";
 import { loadConfig } from "./config";
@@ -77,7 +78,13 @@ try {
   const worker =
     config.jobs.mode === "inline"
       ? await startWorker(
-          { db: database.db, actor: null, weights: uniformWeights, mail: workerMail(config) },
+          {
+            db: database.db,
+            actor: null,
+            weights: uniformWeights,
+            mail: workerMail(config),
+            erasureJournal: configuredJournal(),
+          },
           config.jobs,
           logger,
         )

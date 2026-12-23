@@ -16,6 +16,9 @@ const broken = project + ":broken";
 Object.assign(process.env, {
   APP_PORT: port,
   MODEL_DIR: "/unused",
+  ERASURE_JOURNAL_KEY: randomBytes(32).toString("base64"),
+  ERASURE_JOURNAL_DIR: "/unused/journal",
+  ERASURE_RECEIPT_DIR: "/unused/receipts",
   RELEASE_IMAGE: previous,
   PUBLIC_BASE_URL: origin,
   POSTGRES_PASSWORD: password,

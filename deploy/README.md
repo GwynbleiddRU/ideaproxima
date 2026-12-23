@@ -2,7 +2,7 @@
 
 [Operations guide](../docs/developer/operations.md) · [Production Compose](compose.production.yml) ·
 [Manual workflow](../.github/workflows/release.yml) · [CI](../.github/workflows/ci.yml) ·
-[Monitoring and uptime](observability/README.md)
+[Monitoring and uptime](observability/README.md) · [Backups and recovery](recovery/README.md)
 
 The reference host runs Caddy, one API, one dedicated worker and two private model servers.
 The database is external. Only Caddy publishes ports (TCP 80 and 443, UDP 443). Expect a short interruption
@@ -14,7 +14,9 @@ load balancer that drains one instance at a time and waits for its replacement's
 1. Obtain owner approval for the providers, publication and deployment. Verify reachability from the target
    countries. Prepare a Linux host with Docker Engine, the integrated Docker builder, Compose supporting
    `--wait` and `!override`, Node ≥ 22.19, encrypted persistent Docker storage and space for dumps and images.
-   Provision managed PostgreSQL 17 with point-in-time recovery, UTF8 and ICU or built-in `C.UTF-8`.
+   Provision managed PostgreSQL 17 with at least 14 days of point-in-time recovery, UTF8 and ICU or built-in `C.UTF-8`.
+   Provision the [journal and backup jobs](recovery/README.md) before rollout. On first installation
+   apply the release migrations and initialise the journal before starting workers.
    Verify the database role can migrate, seed, dump all tables and run the application.
 2. Point the site's DNS to the host. Caddy terminates HTTPS and forwards one trusted hop. Keep the public
    origin reachable from the host for smoke tests. Leave shared HTML/API caching off. Adding a CDN requires
@@ -61,8 +63,8 @@ Never run two releases concurrently. [release.mjs](release.mjs) performs these s
    combined layer cannot add a third generation. Keep the active base image and its tag on the host.
 2. Run `pg_dump -Fc` to the project's private `dumps` volume and check the archive listing before renaming.
    Failure stops deployment. This is a local preflight copy. Listing does **not** prove recoverability.
-   Restrict access and manage retention with the backup operator. Phase C owns off-site encryption,
-   restore verification and erasure replay. Never restore this dump directly into a live service.
+   Restrict access and expire preflight copies within 30 days. Use the [verified off-site backups](recovery/README.md)
+   for recovery. Never restore a dump directly into a live service.
 3. Wait for the model servers. Run `migrate.js` then `seed.js` once. Roll the worker and wait for its
    private metrics check. Replace the API and wait for `/readyz`. Start or reconcile Caddy.
 4. Through the public origin check readiness, liveness, database health, API version, idea list, HTML,

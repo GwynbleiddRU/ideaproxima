@@ -54,7 +54,7 @@ fresh values. The last successful provider update is a Unix timestamp in seconds
 | `ipx_database_replication_lag_seconds`                    | Greatest lag reported for the required database replicas. Use zero only when the provider confirms zero lag or the approved topology has no replica |
 | `ipx_domain_expiry_timestamp_seconds`                     | Registrar expiration as Unix seconds                                                                                                                |
 | `ipx_operational_inputs_updated_timestamp_seconds`        | Timestamp of the last successful refresh of all three provider gauges. Refresh within an hour                                                       |
-| `ipx_last_verified_backup_timestamp_seconds`              | Backup capture time as Unix seconds, written only after a successful automated restore verification. Phase C supplies the writer                    |
+| `ipx_last_verified_backup_timestamp_seconds`              | [Recovery job](../recovery/README.md) capture time in Unix seconds, published only after a successful automated restore                             |
 | `ipx_browser_release{role="current",release="<commit>"}`  | Value `1` for the serving build's `APP_COMMIT`                                                                                                      |
 | `ipx_browser_release{role="previous",release="<commit>"}` | Value `1` for the immediately previous serving build, omitted on first deployment                                                                   |
 

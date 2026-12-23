@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/10-deployment-and-operations-prompt.md`.
 
-| Status     | Phases A and B done 2026-12-23 (Steps 33–34). Phase C next (Step 35).                                                                                    |
+| Status     | Phases A–C done 2026-12-23 (Steps 33–35). Phase D next (Step 36).                                                                                        |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Depends on | Every application step before it (steps 1–32): it deploys, observes and stresses what plans 01–09 and 13 build; phase F also the translations of step 38 |
 | Unblocks   | The launch                                                                                                                                               |
@@ -128,7 +128,7 @@ external), a `Caddyfile`, an example environment file listing every secret, and 
   checks it. The privacy notice states how long backups keep data of deleted accounts (at most the longest
   backup retention).
 - On an isolated staging restore with the primary unavailable, recover to a known recent transaction using point-in-time recovery. Record the latest recovered transaction and elapsed time through erasure replay, rebuilds and the smoke test. A nightly dump alone cannot establish a five-minute data-loss objective.
-- Recovery objectives to confirm with the owner: lose at most 5 minutes of data, be back within 4 hours.
+- Recovery objectives confirmed by the owner at Step 35: lose at most 5 minutes of data, be back within 4 hours.
 - The archive is meant to outlive the platform (roadmap P3-18): once a year, publish a snapshot of the public
   facts to a long-term archive. Planned with the open-data work in [12](12-public-api.md).
 
@@ -337,3 +337,80 @@ contract-checked all 111 endpoints. There was no interface or contract change.
 
 **Next eligible step.** Step 35, plan 10 phase C, uses GPT-6.2 Astra at high reasoning effort with the
 same prompt. Confirm the recovery objectives and isolated backup and PITR test facilities with the owner.
+
+### Step 35 · Phase C · 2026-12-23
+
+Started on local `main` at `2c248fd5a780263cd765a4bac310d2bd9c1657bc`. Confirmed rows 1–34 were Done
+and matched the phase history. Checked the Step 34 delivery notes, private monitoring overlay, textfile
+collector and 26-hour verified-capture alert. The unmodified baseline passed typechecking and lint and
+stopped at Prettier on the existing plan 08 spacing edit. Preserved that edit and all three local skill files.
+
+**Decision 12.** The owner confirmed a five-minute loss window and four-hour recovery objective and
+approved synthetic data on local Docker with PostgreSQL 17, MinIO, separate storage and removal of the
+disposable primary. No production service was contacted. The 99.9% availability target remains provisional.
+
+**Delivery.** [Recovery jobs and operator instructions](../../../deploy/recovery/README.md) include a nightly
+encrypted custom dump, 30 daily and 12 monthly retention, a weekly independent drill and the Step 34
+metric writer. Verification also runs every night because a weekly-only success would age past 26 hours.
+Only the verified object's original capture timestamp is published. The weekly job also runs the
+[CI outage rehearsal](../../../deploy/recovery/rehearse.mjs) so it always exercises a post-backup deletion.
+The [stack job](../../../.github/workflows/ci.yml) runs the retention check and rehearsal.
+
+The worker and operator reserve an encrypted record before the erasure transaction commits and acknowledge
+it after commit on independent storage. This is a retry-safe exception to the usual no-I/O transaction
+guidance. A savepoint cannot acknowledge a deletion. A retry can complete a missed receipt using the
+committed log. The [journal command](../../../apps/api/scripts/erasure-journal.ts) verifies the entire
+acknowledged set, including the restored database log, and reconciles active credentials in batches of 500.
+Unknown commit outcomes keep recovery closed. The production worker requires both mounts. Local Compose
+and the browser fixture opt into local-only erasure. ADR-19, P0-3, the deployment, monitoring and operations
+guides, root README and [privacy skeleton](../../user/privacy.md) record the change.
+
+**Measured recovery.** The final local `node deploy/recovery/rehearse.mjs ipx-step35:tools` used candidate
+`sha256:6487289222a31b09616c6659d398b72ed148a00dddfd24d1627cf014bb979925` and recovery tools
+`sha256:7a329feb7791c3a2b302d1ec2707ae644b662bc9aafea9879120ccc026e2fe53`. The rehearsal took
+`pg_basebackup`, confirmed archival through marker 896 in WAL file `000000010000000000000004`,
+then stopped and removed the source container and its data volume before either restore.
+
+| Observation                                    | Result                                                                                                                                                                                     |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Encrypted dump capture and metric              | 2026-12-23 15:17:17.896 UTC, `ipx_last_verified_backup_timestamp_seconds 1798039037`                                                                                                       |
+| Last recovered transaction                     | XID 894, committed 2026-12-23 15:17:18.413 UTC, matched by restored xmin and commit time                                                                                                   |
+| Primary stopped                                | 2026-12-23 15:17:22.249 UTC                                                                                                                                                                |
+| PITR loss window                               | 3.836 s to primary stop, within 300 s. Later marker 896 absent. The intervening account erasure was replayed                                                                               |
+| PITR elapsed                                   | 12.056 s from issuing stop through physical restore, replay, rebuilds, API smoke, final reconciliation and cleanup, within 14,400 s                                                        |
+| Independent logical restore                    | 16.067 s including fetch, verification, cleanup and retention. That capture was 4.353 s old at stop on this fixture                                                                        |
+| Both restores before replay                    | Exact counts of 6 people, 6 accounts, 7 ideas, 9 revisions, 105 activities, 67 evaluations and 0 erasure rows. All 31 migration hashes and timestamps and 23 enabled history guards passed |
+| Both restores after replay                     | 1 acknowledged, 1 replayed, 0 on retry. Account gone, person deactivated, exactly 1 deletion activity. Metrics for 7 ideas, search for 24 subjects, readiness and 3 idea details passed    |
+| Watermark before outage and on both recoveries | `45cdba854debfe9adb40905bfc5f3ad80030824dcd4f48a6773852ee323d270f`                                                                                                                         |
+| Negative drills                                | Corrupt encrypted download failed authentication. Missing journal entry failed reconciliation. Neither emitted a verified timestamp                                                        |
+
+These are forced point-in-time boundaries on the demo dataset. The operator chose a point before the
+deletion even though WAL included the later marker. The times exclude incident detection and switching
+traffic. The logical dump age in this rehearsal cannot establish the five-minute objective for nightly dumps.
+The first logical restore stopped before verification. Setting the scratch client role explicitly fixed it.
+
+**Checks.** With only plan 08 temporarily excluded from Prettier, `npm run check` passed. The ignore
+file was restored byte-for-byte. PGlite passed 410 tests with six PostgreSQL-only skips. `npm run test:pg`
+passed all 416 tests on a disposable PostgreSQL 17 instance. Both full runs exercised and contract-checked
+all 111 endpoints. No contract or schema changed. The new account test covers a failed reservation,
+rollback, acknowledgement retry and a nested transaction. `node deploy/recovery/retention.test.mjs`
+passed across a year boundary. The CI YAML parsed and the new stack commands passed locally.
+`node deploy/observability/verify-origin.mjs ipx-step35:candidate` passed with seven private targets up.
+The rehearsal containers, networks and volumes were removed.
+
+The privacy retention text ships in the web build. The initial browser server needed the local PGlite
+setting. After that fix, Firefox timed out navigating to confirm an email change and failed to navigate
+to the account after federated signup. The latter also failed on a separate Firefox run, as seen at
+Step 33. On fresh ports `npm run test:e2e -- --retries=2` exited 0 with 359 checks. Chromium passed 101,
+desktop WebKit 97 and phone WebKit 64. Firefox passed 96 on the first attempt and federated signup on
+the second retry. That intermittent navigation remains open.
+
+**Launch evidence still needed.** The host schedule is supplied for owner installation. This local run
+does not count as three consecutive weekly passes. Require evidence of those passes, managed PITR for
+at least 14 days, actual cross-provider or cross-region storage, protected current receipt listings,
+production-scale recovery and hosted CI. Providers, on-call, production receiver, legal text, licences,
+publication and deployment remain with the owner.
+
+**Next eligible step.** Step 36, plan 10 phase D, uses GPT-6.2 Sol at medium reasoning effort with
+`prompts/api/10-deployment-and-operations-prompt.md`. Confirm the owner’s CDN choice and isolated
+staging purge facilities or record missing provider evidence. Do not deploy to production.

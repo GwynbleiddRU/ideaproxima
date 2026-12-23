@@ -256,6 +256,11 @@ command and reaches two private inference servers. PostgreSQL is external. Only 
 The [observability overlay](../../deploy/observability/README.md) scrapes private service endpoints and
 routes alerts without publishing monitoring ports. A separate probe and alert router run outside the
 origin provider.
+The [recovery host](../../deploy/recovery/README.md) restores each encrypted nightly dump in isolation.
+Only a verified capture advances the backup gauge. Account erasure reserves an encrypted entry outside
+the database failure domain before commit and acknowledges it independently after commit. A restore
+must reconcile the complete receipt set before admitting traffic. The operator and worker share this
+protocol. Replay uses the existing erasure transaction with the external stores mounted read-only.
 CI publishes a tested image by commit. The release host packages its assets with those of the deployed
 version, then takes a dump, migrates, seeds, rolls the worker and API and checks readiness and public reads.
 A failed rollout restores the previous binaries. Migrations follow expand, migrate, contract so the previous

@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { strFromU8, unzipSync } from "fflate";
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { ACTIONS, authorize, can, type Actor } from "@ideaproxima/domain";
 import {
   accounts,
@@ -18,6 +18,8 @@ import {
   sessions,
 } from "../src/db/schema";
 import { eraseAccount } from "../src/modules/identity/erasure";
+import { ErasureJournal } from "../src/modules/identity/erasure-journal";
+import { inTransaction } from "../src/modules/shared/context";
 import { totp } from "../src/modules/identity/factors";
 import { sqlState } from "../src/db/errors";
 import { buildExport } from "../src/modules/identity/exports";
@@ -244,6 +246,32 @@ it("cancels only after a complete sign-in, then erases credentials once while fa
     .then(() => null, sqlState);
   expect(guard).toBe("23001");
   expect((await login()).status).toBe(401);
+});
+
+it("rolls back on journal failure and retries a missed acknowledgement after commit", async () => {
+  const owner = await h.user("journal-retry");
+  const journal = new ErasureJournal("entries", "receipts", randomBytes(32));
+  const prepare = vi
+    .spyOn(journal, "prepare")
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue(undefined);
+  const ack = vi
+    .spyOn(journal, "acknowledge")
+    .mockRejectedValueOnce(new Error("interrupted"))
+    .mockResolvedValue(undefined);
+  const erase = () => eraseAccount({ ...h.ctx, erasureJournal: journal }, owner.id, "operator");
+  await expect(
+    inTransaction({ ...h.ctx, erasureJournal: journal }, (tx) => eraseAccount(tx, owner.id, "operator")),
+  ).rejects.toThrow("savepoint");
+  await expect(erase()).rejects.toThrow("offline");
+  expect(ack).not.toHaveBeenCalled();
+  expect((await h.call("GET", "/me", { token: owner.token })).status).toBe(200);
+  await expect(erase()).rejects.toThrow("interrupted");
+  expect((await h.call("GET", "/me", { token: owner.token })).status).toBe(401);
+  await erase();
+  expect(prepare).toHaveBeenCalledTimes(2);
+  expect(ack).toHaveBeenCalledTimes(2);
+  expect(ack).toHaveBeenLastCalledWith(owner.id);
 });
 
 it("replays an independently restored erasure journal without replacing its original timestamp", async () => {

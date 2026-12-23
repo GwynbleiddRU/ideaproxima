@@ -3,7 +3,7 @@ import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { authorize, DomainError } from "@ideaproxima/domain";
 import { accounts, accountTokens, erasureLog, people, securityEvents, sessions } from "../../db/schema";
 import { recordActivity } from "../shared/activity";
-import { inTransaction, type Ctx } from "../shared/context";
+import { insideTransaction, inTransaction, type Ctx } from "../shared/context";
 import { lockKey } from "../shared/locks";
 import { indexSubject } from "../search/indexing";
 import { enqueue } from "../jobs/queue";
@@ -70,14 +70,22 @@ export async function cancelDeletionOnSignIn(tx: Ctx, personId: string) {
 }
 
 /** The operator restore path uses the same transaction, with a separately verified journal entry. */
-export function eraseAccount(ctx: Ctx, personId: string, mode: "scheduled" | "operator") {
-  return inTransaction(ctx, async (tx) => {
+export async function eraseAccount(ctx: Ctx, personId: string, mode: "scheduled" | "operator") {
+  const journal = ctx.erasureJournal;
+  if (journal && insideTransaction(ctx)) throw new Error("Cannot acknowledge a savepoint");
+  const committed = await inTransaction(ctx, async (tx) => {
     await lockKey(tx, "account", personId);
     const [account] = await tx.db
       .select({ due: sql<boolean>`${deadline} <= clock_timestamp()`, email: accounts.email })
       .from(accounts)
       .where(eq(accounts.personId, personId));
-    if (!account || (mode === "scheduled" && !account.due)) return;
+    if (!account) {
+      // Retry after a crash between database commit and remote acknowledgement.
+      if (!journal) return false;
+      const [logged] = await tx.db.select().from(erasureLog).where(eq(erasureLog.personId, personId));
+      return !!logged;
+    }
+    if (mode === "scheduled" && !account.due) return false;
     await tx.db
       .delete(accountTokens)
       .where(
@@ -117,5 +125,9 @@ export function eraseAccount(ctx: Ctx, personId: string, mode: "scheduled" | "op
       action: "person.deleted",
       subject: { kind: "person", id: personId },
     });
+    // Retry-safe reservation only. Its existence alone never authorises replay.
+    await journal?.prepare(personId);
+    return true;
   });
+  if (committed) await journal?.acknowledge(personId);
 }

@@ -12,6 +12,7 @@ export default defineConfig({
     seed: "scripts/seed.ts",
     "set-role": "scripts/set-role.ts",
     "erase-account": "scripts/erase-account.ts",
+    "erasure-journal": "scripts/erasure-journal.ts",
     "rebuild-search": "scripts/rebuild-search.ts",
     "rebuild-metrics": "scripts/rebuild-metrics.ts",
   },

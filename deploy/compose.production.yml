@@ -63,6 +63,14 @@ services:
 
   worker:
     <<: *app
+    environment:
+      <<: *runtime
+      ERASURE_JOURNAL_KEY: ${ERASURE_JOURNAL_KEY:?required}
+      ERASURE_JOURNAL_DIR: /journal
+      ERASURE_RECEIPT_DIR: /receipts
+    volumes:
+      - ${ERASURE_JOURNAL_DIR:?required}:/journal
+      - ${ERASURE_RECEIPT_DIR:?required}:/receipts
     networks: [default, inference]
     command: ["node", "apps/api/dist/worker.js"]
     healthcheck:
