@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/10-deployment-and-operations-prompt.md`.
 
-| Status     | Phases A–C done 2026-12-23 (Steps 33–35). Phase D next (Step 36).                                                                                        |
+| Status     | Phases A–D done 2026-12-23 (Steps 33–36). Phase E next (Step 37).                                                                                        |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Depends on | Every application step before it (steps 1–32): it deploys, observes and stresses what plans 01–09 and 13 build; phase F also the translations of step 38 |
 | Unblocks   | The launch                                                                                                                                               |
@@ -414,3 +414,55 @@ publication and deployment remain with the owner.
 **Next eligible step.** Step 36, plan 10 phase D, uses GPT-6.2 Sol at medium reasoning effort with
 `prompts/api/10-deployment-and-operations-prompt.md`. Confirm the owner’s CDN choice and isolated
 staging purge facilities or record missing provider evidence. Do not deploy to production.
+
+### Step 36 · Phase D · 2026-12-23
+
+Started on local `main` at `5588a67ef0c58b8e6b223e1f8a1ef7b89e151082`. Matched steps 1–35
+against the sequence and local history. Step 35's independent restore and erasure replay are recorded
+above and present in the checkout. The baseline and final live-tree `npm run check` passed typechecking
+and lint and stopped at Prettier on the existing plan 08 spacing edit. That edit and the local skills
+stayed outside the commit.
+
+**Supply chain.** Weekly grouped Dependabot updates preserve the TypeScript, PGlite and Playwright
+constraints. GitHub Action pins were checked against their upstream tag refs. CI gates on npm audit,
+tracked-source and candidate-image secret scans, and high or critical candidate-image findings.
+The Tuesday job rescans the published default-branch image with refreshed advisories. The publish
+job attaches the candidate's CycloneDX SBOM by OCI subject. Version tags point at the same manifest.
+
+`npm audit --audit-level=high` initially found a critical transitive `cross-spawn` advisory. Updating
+the lockfile entry to 7.1.2 cleared the gate with one moderate and two low findings remaining. Trivy
+found high or critical findings in the base image's unused npm toolchain and Alpine BusyBox packages.
+Removing the runtime package managers and refreshing Alpine packages cleared the image gate. The source
+and image secret scans passed. The final candidate, local image ID
+`sha256:d2b501abf42c41a9befb54c7ea33d0f0aa112d6d5f365bdc8561d294a9baa8b1`, produced a
+CycloneDX 1.6 SBOM with 136 components. A disposable loopback OCI registry confirmed attachment
+and discovery through both the candidate and version alias at the same digest. Actionlint passed
+with the existing custom runner label allowed.
+
+**Runtime.** The reference services have read-only roots, resource limits and dropped capabilities.
+Caddy keeps the bind capability needed by its upstream binary. Only Caddy publishes ports. The edge
+network contains Caddy and the API, and inference is on a separate internal network. The local release
+rehearsal passed port and running-container hardening assertions, warmed-tab asset continuity, the
+guarded reload and rollback after the synthetic failed release. The origin monitoring check found all
+seven private targets up. A loopback Caddy fixture served `security.txt` over TLS 1.2 and 1.3 with a
+one-year HTTPS HSTS header. The reporting address and expiry are configured per deployment. The
+[secret rotation procedure](../../../deploy/secret-rotation.md) covers the stable TOTP key and operational credentials.
+
+**Edge and owner evidence.** The owner confirmed no selected CDN or isolated staging purge facility.
+The [edge requirements](../../../deploy/edge.md) specify L0 controls, trusted origin access, the
+credential bypass rules and the staging timing procedure. The worker's provider-neutral HTTPS
+adapter was exercised through the existing visibility job against a warmed cache stub. The job
+cleared ID, slug and sitemap entries. Member and moderator requests bypassed anonymous cache entries
+in both cache-fill orders. Unconfirmed acknowledgement and transport errors remained retryable with
+redacted messages. A real provider's WAF rules, client-address forwarding, cache header handling and
+hide-to-purge latency remain unverified. Shared HTML and API caching stay disabled pending that evidence.
+
+**Application checks.** Full `npm run check` passed on a clean export of the staged implementation.
+PGlite passed 412 tests with six PostgreSQL-only skips and exercised and contract-checked all 111
+endpoints. The phase changes
+no schema, SQL or endpoint contract. Hosted CI and GHCR issuance remain unverified on this local-only
+handoff. No publication or production deployment was performed.
+
+**Next eligible step.** Step 37, plan 10 phase E, uses GPT-6.2 Sol at medium reasoning effort with
+`prompts/api/10-deployment-and-operations-prompt.md`. Trace retained data to its purge job, owner and
+runbook. Preserve the owner decision markers and the CDN launch evidence recorded here.

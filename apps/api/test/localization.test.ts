@@ -161,12 +161,13 @@ it.each([
     const moderator = await h.user("cache-mod-" + n, "moderator");
     await h.call("PATCH", "/me", { token: member.token, body: { locale: "de" } });
     await h.call("PATCH", "/me", { token: moderator.token, body: { locale: "ja" } });
-    for (const [credentials, locale] of [
+    const credentialsAndLocales = [
       [{ authorization: "Bearer " + member.token }, "de"],
       [{ cookie: "ip_session=" + moderator.token }, "ja"],
       [{ authorization: "Bearer expired" }, "en"],
       [{ cookie: "other=1" }, "en"],
-    ] as const) {
+    ] as const;
+    for (const [credentials, locale] of credentialsAndLocales) {
       const res = await cached({ ...english, ...credentials });
       expect(res.body.locale).toBe(locale);
       expect(res.headers.get("cache-control")).toBe("private, no-store");
@@ -175,6 +176,18 @@ it.each([
     expect((await cached(english)).body.locale).toBe("en");
     expect(hits).toBe(4);
     expect(cache).toHaveLength(3);
+
+    cache.length = 0;
+    for (const [credentials, locale] of credentialsAndLocales) {
+      const res = await cached({ ...english, ...credentials });
+      expect(res.body.locale).toBe(locale);
+      expect(res.headers.get("cache-control")).toBe("private, no-store");
+    }
+    expect(cache).toHaveLength(0);
+    expect((await cached(english)).body.locale).toBe("en");
+    expect((await cached(english)).body.locale).toBe("en");
+    expect(misses).toBe(12);
+    expect(hits).toBe(5);
   },
 );
 

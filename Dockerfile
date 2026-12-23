@@ -39,7 +39,12 @@ COPY packages/i18n/package.json packages/i18n/
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 # Production dependencies of the API only: the web app is bundled, so its packages are all dev dependencies.
-RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --ignore-scripts
+RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --ignore-scripts \
+    && apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+    && rm -f /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+    && rm -rf /opt/yarn-*
 COPY --from=build /app/apps/api/dist apps/api/dist
 COPY --from=build /app/apps/web/dist apps/web/dist
 COPY apps/api/drizzle apps/api/drizzle

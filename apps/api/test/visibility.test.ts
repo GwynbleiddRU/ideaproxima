@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { and, eq, getTableName, sql } from "drizzle-orm";
 import { MODERATABLE_KINDS, type ModeratableKind } from "@ideaproxima/contracts";
 import { sqlState } from "../src/db/errors";
@@ -6,6 +6,7 @@ import { queryRows } from "../src/db/client";
 import { activities, contentVisibility, jobs } from "../src/db/schema";
 import { loadSurface, surfaces } from "../src/modules/moderation/surfaces";
 import { moderate as moderateSubject } from "../src/modules/moderation/service";
+import { configuredCachePurger } from "../src/modules/moderation/http-cache-purger";
 import { drainJobs } from "../src/modules/jobs/runner";
 import { inTransaction } from "../src/modules/shared/context";
 import { createHarness, type Harness } from "./harness";
@@ -285,16 +286,31 @@ it("purges a warmed idea by slug and ID while moderator reads bypass the proxy",
   }
   expect((await moderate("idea", id, "", "hide")).status).toBe(200);
   const purged = new Set<string>();
-  const cachePurger = {
-    async purge(urls: string[]) {
-      await edge.purge(urls);
-      for (const url of urls) {
-        purged.add(url);
-        if (url.startsWith("/v1/")) shared.delete(url.slice(3));
-      }
-    },
-  };
-  await drainJobs({ ...h.ctx, cachePurger });
+  const endpoint = "https://edge.example.test/purge";
+  const cachePurger = configuredCachePurger({
+    CACHE_PURGE_URL: endpoint,
+    CACHE_PURGE_TOKEN: "fixture-purge-token",
+  })!;
+  const transport = vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
+    expect(String(url)).toBe(endpoint);
+    expect(init).toMatchObject({
+      method: "POST",
+      headers: { authorization: "Bearer fixture-purge-token", "content-type": "application/json" },
+      redirect: "error",
+    });
+    const { paths: urls } = JSON.parse(String(init?.body)) as { paths: string[] };
+    await edge.purge(urls);
+    for (const url of urls) {
+      purged.add(url);
+      if (url.startsWith("/v1/")) shared.delete(url.slice(3));
+    }
+    return new Response(null, { status: 204 });
+  });
+  try {
+    await drainJobs({ ...h.ctx, cachePurger });
+  } finally {
+    transport.mockRestore();
+  }
   for (const path of [...paths, shard]) {
     expect(edge.stored.has(path)).toBe(false);
     expect(await edge.read(path)).not.toContain(slug);

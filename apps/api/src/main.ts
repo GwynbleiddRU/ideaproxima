@@ -5,6 +5,7 @@ import { uniformWeights } from "@ideaproxima/domain";
 import { startWorker } from "./modules/jobs/runner";
 import { workerMail } from "./modules/mail/sender";
 import { configuredJournal } from "./modules/identity/erasure-journal";
+import { configuredCachePurger } from "./modules/moderation/http-cache-purger";
 import { version } from "../package.json";
 import { createApp } from "./app";
 import { loadConfig } from "./config";
@@ -84,6 +85,7 @@ try {
             weights: uniformWeights,
             mail: workerMail(config),
             erasureJournal: configuredJournal(),
+            cachePurger: configuredCachePurger(),
           },
           config.jobs,
           logger,

@@ -10,6 +10,7 @@ import { Qwen3Guard } from "./modules/moderation/classifiers/qwen3guard";
 import { rules } from "./modules/moderation/classifiers/rules";
 import { workerMail } from "./modules/mail/sender";
 import { configuredJournal } from "./modules/identity/erasure-journal";
+import { configuredCachePurger } from "./modules/moderation/http-cache-purger";
 import { createErrorReporter } from "./observability/errors";
 import { startMetricsServer } from "./observability/internal-server";
 import { createLifecycle } from "./observability/lifecycle";
@@ -66,6 +67,7 @@ if (config.jobs.mode === "worker") {
         weights: uniformWeights,
         mail: workerMail(config),
         erasureJournal: configuredJournal(),
+        cachePurger: configuredCachePurger(),
         requireVerifiedEmail: config.rateLimits.requireVerifiedEmail,
       },
       config.jobs,

@@ -265,6 +265,11 @@ with no actor.
 
 ## Security checklist
 
+Use the [edge requirements](../../deploy/edge.md) before configuring a CDN and the
+[rotation procedure](../../deploy/secret-rotation.md) before replacing deployment credentials.
+CI gates releases on high-severity dependency findings, source and image secret scans, and candidate
+image vulnerability scans. Look up the CycloneDX SBOM by the published image digest.
+
 Production registration uses a five-minute, network-bound proof of work. Provision a separate random
 `CHALLENGE_SECRET` on every API instance and keep their clocks synchronized with PostgreSQL.
 Rotating the secret invalidates outstanding challenges. The minute maintenance job purges expired replay receipts.

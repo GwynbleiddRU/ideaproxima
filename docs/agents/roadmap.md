@@ -82,7 +82,8 @@ below.
    with shared PostgreSQL endpoint limits, commit-tagged publishing and rollback. Step 34 added
    [private monitoring and external uptime checks](../../deploy/observability/README.md) and rehearsed alert
    delivery. Step 35 verified [logical and point-in-time recovery](../../deploy/recovery/README.md)
-   locally with the primary unavailable. Provider evidence, three weekly passes, hardening, runbooks and
+   locally with the primary unavailable. Step 36 adds supply-chain and runtime controls and specifies
+   the [edge requirements](../../deploy/edge.md). Provider evidence, three weekly passes, runbooks and
    the game day remain open.
 4. **Licences.** The code licence (no LICENSE file yet) and the contribution licence (open question 12), shown at
    registration. Both are owner decisions.

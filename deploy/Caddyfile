@@ -1,4 +1,6 @@
 {
+	admin off
+	persist_config off
 	log default {
 		# Do not log request URIs, client addresses or upstream request headers on errors.
 		exclude http.log.error
@@ -6,6 +8,31 @@
 }
 
 {$SITE} {
+	# Caddy's TLS defaults require TLS 1.2 or newer.
+	@https protocol https
+	header @https Strict-Transport-Security "max-age=31536000"
+
+	@security {
+		path /.well-known/security.txt
+		expression `{env.SECURITY_CONTACT} != "" && {env.SECURITY_EXPIRES} != ""`
+	}
+	handle @security {
+		header Content-Type "text/plain; charset=utf-8"
+		header Cache-Control "no-store"
+		respond <<TEXT
+			Contact: {env.SECURITY_CONTACT}
+			Expires: {env.SECURITY_EXPIRES}
+			Policy: {$SITE}/.well-known/security-policy.txt
+
+			TEXT
+	}
+	respond /.well-known/security.txt 404
+	handle /.well-known/security-policy.txt {
+		header Content-Type "text/plain; charset=utf-8"
+		respond "Report suspected vulnerabilities privately using security.txt. Include affected URLs and enough detail to verify the issue. Use your own accounts and data, avoid disruption, and allow time for a fix before publishing details."
+	}
 	respond /metrics 404
-	reverse_proxy api:3000
+	reverse_proxy api:3000 {
+		header_up X-Ideaproxima-Client-IP {remote_host}
+	}
 }

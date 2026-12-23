@@ -28,6 +28,8 @@ Object.assign(process.env, {
   RATE_LIMIT_KEY_SECRET: randomBytes(32).toString("hex"),
   SMTP_URL: "smtp://mail.invalid",
   MAIL_FROM: "test@example.invalid",
+  SECURITY_CONTACT: "mailto:security@example.invalid",
+  SECURITY_EXPIRES: "2027-01-01T00:00:00Z",
 });
 for (const key of [
   "SENTRY_DSN",
@@ -39,6 +41,8 @@ for (const key of [
   "GITHUB_CLIENT_SECRET",
   "YANDEX_CLIENT_ID",
   "YANDEX_CLIENT_SECRET",
+  "CACHE_PURGE_URL",
+  "CACHE_PURGE_TOKEN",
 ])
   delete process.env[key];
 const compose = stack(project, "deploy/compose.ci.yml");
@@ -48,7 +52,21 @@ const reference = JSON.parse(stack(project)("config", "--format", "json"));
 for (const [service, config] of Object.entries(reference.services)) {
   const targets = (config.ports ?? []).map((port) => port.target).sort((a, b) => a - b);
   assert.deepEqual(targets, service === "caddy" ? [80, 443, 443] : []);
+  assert.equal(config.read_only, true, service);
+  assert.deepEqual(config.cap_drop, ["ALL"], service);
+  assert.deepEqual(config.cap_add ?? [], service === "caddy" ? ["NET_BIND_SERVICE"] : [], service);
+  assert.ok(config.cpus > 0 && config.mem_limit > 0, service);
+  assert.ok(config.security_opt.includes("no-new-privileges:true"), service);
 }
+assert.equal(reference.networks.inference.internal, true);
+assert.deepEqual(
+  Object.entries(reference.services)
+    .filter(([, service]) => service.networks.edge !== undefined)
+    .map(([name]) => name)
+    .sort(),
+  ["api", "caddy"],
+);
+assert.deepEqual(Object.keys(reference.services.caddy.networks), ["edge"]);
 const { fetch } = globalThis;
 const query = (sql) => compose("exec", "-T", "postgres", "psql", "-X", "-U", "postgres", "-Atc", sql);
 const chunk = (image) =>
@@ -110,6 +128,14 @@ async function verifyStack() {
     const id = compose("ps", "-q", name);
     const ports = JSON.parse(docker("inspect", "--format", "{{json .HostConfig.PortBindings}}", id));
     assert.deepEqual(Object.keys(ports ?? {}), name === "caddy" ? ["80/tcp"] : []);
+    if (name !== "postgres") {
+      const { ReadonlyRootfs, CapDrop, SecurityOpt, NanoCpus, Memory } = JSON.parse(
+        docker("inspect", "--format", "{{json .HostConfig}}", id),
+      );
+      assert.equal(ReadonlyRootfs, true, name);
+      assert.deepEqual(CapDrop, ["ALL"], name);
+      assert.ok(SecurityOpt.includes("no-new-privileges:true") && NanoCpus > 0 && Memory > 0, name);
+    }
   }
   for (const name of ["worker", "api"])
     compose("exec", "-T", name, "wget", "-qO", "/dev/null", "http://127.0.0.1:9100/metrics");
@@ -122,6 +148,15 @@ async function verifyStack() {
   assert.equal(preview.status, 200);
   assert.match(preview.headers.get("cache-control"), /s-maxage=30/);
   assert.match((await fetch(origin + "/index.html")).headers.get("cache-control"), /no-cache/);
+  const disclosure = await fetch(origin + "/.well-known/security.txt");
+  assert.equal(disclosure.status, 200);
+  assert.match(disclosure.headers.get("content-type"), /^text\/plain/);
+  assert.match(
+    await disclosure.text(),
+    /^Contact: mailto:security@example\.invalid\nExpires: 2027-01-01T00:00:00Z/m,
+  );
+  assert.equal((await fetch(origin + "/.well-known/security-policy.txt")).status, 200);
+  assert.equal((await fetch(origin + "/metrics")).status, 404);
   console.info("Private ports, model stand-ins, demo reads and HTML caching passed");
 }
 

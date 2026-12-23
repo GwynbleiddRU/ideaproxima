@@ -37,6 +37,8 @@ docker compose up --build                  # the same, without demo data
 Demo login: `demo-mira@demo.ideaproxima.invalid` / `demo-password-123`. Other ways to run it (production build
 locally, against a real PostgreSQL) are in the [developer guide](docs/developer/developer-guide.md#ways-to-run-it).
 
+For the production reference, see the [release guide](deploy/README.md) and [edge requirements](deploy/edge.md).
+
 ## Documentation
 
 | Folder                                      | For                       | Contents                                                                                                                                                                                                           |

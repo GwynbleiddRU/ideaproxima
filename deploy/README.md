@@ -2,7 +2,8 @@
 
 [Operations guide](../docs/developer/operations.md) · [Production Compose](compose.production.yml) ·
 [Manual workflow](../.github/workflows/release.yml) · [CI](../.github/workflows/ci.yml) ·
-[Monitoring and uptime](observability/README.md) · [Backups and recovery](recovery/README.md)
+[Monitoring and uptime](observability/README.md) · [Backups and recovery](recovery/README.md) ·
+[Edge and shared cache](edge.md) · [Secret rotation](secret-rotation.md)
 
 The reference host runs Caddy, one API, one dedicated worker and two private model servers.
 The database is external. Only Caddy publishes ports (TCP 80 and 443, UDP 443). Expect a short interruption
@@ -18,12 +19,13 @@ load balancer that drains one instance at a time and waits for its replacement's
    Provision the [journal and backup jobs](recovery/README.md) before rollout. On first installation
    apply the release migrations and initialise the journal before starting workers.
    Verify the database role can migrate, seed, dump all tables and run the application.
-2. Point the site's DNS to the host. Caddy terminates HTTPS and forwards one trusted hop. Keep the public
-   origin reachable from the host for smoke tests. Leave shared HTML/API caching off. Adding a CDN requires
-   restricted origin access, verified client address handling and the purge and bypass checks in phase D.
+2. Point the site's DNS to the host. Caddy terminates HTTPS and replaces the API's client address header
+   with the socket peer. Keep the public origin reachable from the host for smoke tests. Follow the
+   [edge requirements](edge.md) before enabling a CDN or shared HTML/API caching.
+   Recreate Caddy after changing its mounted Caddyfile. The admin listener is disabled.
 3. Put the approved models in an absolute directory on the host. Verify both files against
    [the manifest](../models/manifest.json) with `npm run models:verify` before provisioning.
-   Each server also verifies its file on startup. Only the worker joins their private network.
+   Each server also verifies its file on startup. Of the application processes, only the worker joins their network.
    Both application processes use shadow mode. No automatic hiding is enabled.
 4. Materialize [the environment template](.env.example) from the secret store at
    `/etc/ideaproxima/release.env`, readable only by the release identity. Omit unused keys, quote values

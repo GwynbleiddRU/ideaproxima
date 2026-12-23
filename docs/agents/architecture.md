@@ -253,6 +253,11 @@ container can be added if contributors ever need a fully reproducible toolchain;
 
 The one-host reference runs Caddy in front of one API. The worker uses the same image with a different
 command and reaches two private inference servers. PostgreSQL is external. Only Caddy publishes ports.
+The edge network joins Caddy and the API. The worker reaches the model servers on an internal network
+that Prometheus joins when the observability overlay is enabled.
+The reference containers use read-only roots, resource ceilings and a reduced capability set. Caddy
+replaces the client address header at ingress. See the [edge requirements](../../deploy/edge.md) for
+CDN admission, shared-cache bypass and the worker's HTTPS purge bridge.
 The [observability overlay](../../deploy/observability/README.md) scrapes private service endpoints and
 routes alerts without publishing monitoring ports. A separate probe and alert router run outside the
 origin provider.

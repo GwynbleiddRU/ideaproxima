@@ -6,6 +6,11 @@ x-app: &app
   restart: unless-stopped
   init: true
   stop_grace_period: 40s
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  cpus: 1.5
+  mem_limit: 768m
   environment: &runtime
     DATABASE_URL: ${DATABASE_URL:?required}
     PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?required}
@@ -24,7 +29,7 @@ x-app: &app
     YANDEX_CLIENT_ID:
     YANDEX_CLIENT_SECRET:
     RATE_LIMIT_STORE: postgres
-    TRUST_PROXY_HOPS: "1"
+    CLIENT_IP_HEADER: X-Ideaproxima-Client-IP
     INTERNAL_PORT: "9100"
     JOBS_MODE: worker
     MODERATION_AI_MODE: shadow
@@ -32,6 +37,11 @@ x-app: &app
 x-model: &model
   image: ghcr.io/ggml-org/llama.cpp@sha256:274fd90110965ee3c3bf519894745d139eb537c2ea045225c86a9fec8601a21c
   restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  cpus: 2
+  mem_limit: 2g
   networks: [inference]
   volumes: ["${MODEL_DIR:?required}:/models:ro"]
   healthcheck:
@@ -52,6 +62,7 @@ x-model: &model
 services:
   api:
     <<: *app
+    networks: [default, edge]
     environment:
       <<: *runtime
       ROLLBACK_MIGRATION:
@@ -68,6 +79,8 @@ services:
       ERASURE_JOURNAL_KEY: ${ERASURE_JOURNAL_KEY:?required}
       ERASURE_JOURNAL_DIR: /journal
       ERASURE_RECEIPT_DIR: /receipts
+      CACHE_PURGE_URL:
+      CACHE_PURGE_TOKEN:
     volumes:
       - ${ERASURE_JOURNAL_DIR:?required}:/journal
       - ${ERASURE_RECEIPT_DIR:?required}:/receipts
@@ -85,15 +98,26 @@ services:
       ["a5108bc29824fbe805d4674cf8af438bb7221186c2fa940175a8dfdda4a8d2cc", "Qwen3Guard-Gen-0.6B.Q8_0.gguf"]
   moderation-judge:
     <<: *model
+    mem_limit: 5g
     command:
       ["8e2075466e521717cef974503c44ffe5b6b90a5fb7b3120a1ea3bb6840baaeac", "Qwen3Guard-Gen-4B.Q4_K_M.gguf"]
 
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    # The upstream Caddy binary carries this file capability.
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    cpus: 0.5
+    mem_limit: 256m
+    networks: [edge]
     ports: ["80:80", "443:443", "443:443/udp"]
     environment:
       SITE: ${PUBLIC_BASE_URL}
+      SECURITY_CONTACT:
+      SECURITY_EXPIRES:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - certificates:/data
@@ -101,6 +125,11 @@ services:
   backup:
     profiles: [release]
     image: postgres:17-alpine
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 1
+    mem_limit: 512m
     environment:
       DATABASE_URL: ${DATABASE_URL}
     volumes: ["dumps:/dumps"]
@@ -116,6 +145,7 @@ services:
         echo "$$file.dump"
 
 networks:
+  edge:
   inference:
     internal: true
 volumes:

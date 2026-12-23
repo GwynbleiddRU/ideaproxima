@@ -4,7 +4,30 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: npm audit --audit-level=high
+      - name: Scan the tracked checkout for secrets
+        run: |
+          mkdir "$RUNNER_TEMP/source"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/source"
+          if ! docker run --rm -v "$RUNNER_TEMP/source:/source:ro" \
+            aquasec/trivy@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c \
+            fs --scanners secret --exit-code 1 --quiet /source >/dev/null; then
+            echo "Source secret scan failed" >&2
+            exit 1
+          fi
   check:
     name: Check (Node ${{ matrix.node }}, PGlite)
     runs-on: ubuntu-latest
@@ -12,8 +35,8 @@ jobs:
       matrix:
         node: ["22.19.0", "24"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ matrix.node }}
           cache: npm
@@ -43,8 +66,8 @@ jobs:
           --health-timeout 3s
           --health-retries 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -69,8 +92,8 @@ jobs:
           - engine: webkit
             project: webkit-phone
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -79,7 +102,7 @@ jobs:
       - run: npm run build
       - run: npx playwright test -c audit/playwright.config.ts --project=${{ matrix.project }}
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: browser-audit-${{ matrix.project }}
           path: audit/artifacts
@@ -89,8 +112,8 @@ jobs:
     name: Release rehearsal (Caddy, API, worker, private inference, PostgreSQL)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -110,17 +133,19 @@ jobs:
           node deploy/recovery/retention.test.mjs
           docker build --build-arg CANDIDATE=ipx-smoke33:candidate -t ipx-smoke35:tools deploy/recovery
           node deploy/recovery/rehearse.mjs ipx-smoke35:tools
+      - name: Scan the candidate and generate its SBOM
+        run: bash deploy/scan-image.sh ipx-smoke33:candidate "$RUNNER_TEMP/scan"
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: docker save ipx-smoke33:candidate | gzip > candidate.tar.gz
-      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: candidate
-          path: candidate.tar.gz
+          path: |
+            ${{ runner.temp }}/scan/candidate.tar
+            ${{ runner.temp }}/scan/sbom.cdx.json
           retention-days: 1
 
   publish:
-    needs: [check, postgres, browser, stack]
+    needs: [security, check, postgres, browser, stack]
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     permissions:
@@ -128,22 +153,29 @@ jobs:
       packages: write
     steps:
       - if: github.ref == 'refs/heads/main'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: candidate
       - name: Publish the tested image or alias an already published commit
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          export DOCKER_CONFIG="$RUNNER_TEMP/registry-config"
+          mkdir -m 700 "$DOCKER_CONFIG"
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          oras() {
+            docker run --rm -v "$DOCKER_CONFIG:/auth:ro" -v "$PWD:/work:ro" -w /work \
+              ghcr.io/oras-project/oras@sha256:46c55ba0eac848ade573594ef23fa5b1784227f151dab6eac38de2afd0b9c382 \
+              "$@" --registry-config /auth/config.json
+          }
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
           if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-            docker load -i candidate.tar.gz
+            docker load -i candidate.tar
             docker tag ipx-smoke33:candidate "$image:$GITHUB_SHA"
             docker push "$image:$GITHUB_SHA"
+            oras attach --artifact-type application/vnd.cyclonedx+json \
+              "$image:$GITHUB_SHA" sbom.cdx.json:application/vnd.cyclonedx+json
           else
             [[ "$GITHUB_REF_NAME" =~ ^v[0-9][0-9A-Za-z._-]*$ ]]
-            docker pull "$image:$GITHUB_SHA"
-            docker tag "$image:$GITHUB_SHA" "$image:$GITHUB_REF_NAME"
-            docker push "$image:$GITHUB_REF_NAME"
+            oras tag "$image:$GITHUB_SHA" "$GITHUB_REF_NAME"
           fi
