@@ -255,6 +255,9 @@ The one-host reference runs Caddy in front of one API. The worker uses the same 
 command and reaches two private inference servers. PostgreSQL is external. Only Caddy publishes ports.
 The edge network joins Caddy and the API. The worker reaches the model servers on an internal network
 that Prometheus joins when the observability overlay is enabled.
+Database retention runs through worker schedules. An independent host job expires preflight dumps
+between releases using only the existing dump volume. See the [data map](../developer/operations.md#data-map-and-retention)
+for ownership and enforcement.
 The reference containers use read-only roots, resource ceilings and a reduced capability set. Caddy
 replaces the client address header at ingress. See the [edge requirements](../../deploy/edge.md) for
 CDN admission, shared-cache bypass and the worker's HTTPS purge bridge.

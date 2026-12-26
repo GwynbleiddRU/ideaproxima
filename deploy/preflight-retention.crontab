@@ -1,0 +1,3 @@
+# Install on the release host under the release identity once the dumps volume exists.
+# Route cron errors and monitor successful runs. Set PATH for Docker and the Compose plugin.
+17 * * * * cd /opt/ideaproxima && docker compose -p ideaproxima-retention -f deploy/compose.preflight-retention.yml run --rm preflight-retention

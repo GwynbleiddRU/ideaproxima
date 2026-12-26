@@ -1,0 +1,16 @@
+# Use the existing release volume. This job never opens a database connection.
+services:
+  preflight-retention:
+    image: postgres:17-alpine
+    entrypoint: ["/bin/sh", "/preflight-retention.sh", "/dumps"]
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ./preflight-retention.sh:/preflight-retention.sh:ro
+      - dumps:/dumps
+volumes:
+  dumps:
+    external: true
+    name: ${PREFLIGHT_DUMPS_VOLUME:-ideaproxima_dumps}

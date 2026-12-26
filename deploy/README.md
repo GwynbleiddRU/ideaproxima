@@ -65,7 +65,10 @@ Never run two releases concurrently. [release.mjs](release.mjs) performs these s
    combined layer cannot add a third generation. Keep the active base image and its tag on the host.
 2. Run `pg_dump -Fc` to the project's private `dumps` volume and check the archive listing before renaming.
    Failure stops deployment. This is a local preflight copy. Listing does **not** prove recoverability.
-   Restrict access and expire preflight copies within 30 days. Use the [verified off-site backups](recovery/README.md)
+   Restrict access and install the [hourly preflight retention job](preflight-retention.crontab)
+   on the release host once the dump volume exists. It removes release files after 30 days, including abandoned
+   partial files. Use the [retention runbook](../docs/developer/runbooks/retention.md) to verify it.
+   Use the [verified off-site backups](recovery/README.md)
    for recovery. Never restore a dump directly into a live service.
 3. Wait for the model servers. Run `migrate.js` then `seed.js` once. Roll the worker and wait for its
    private metrics check. Replace the API and wait for `/readyz`. Start or reconcile Caddy.

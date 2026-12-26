@@ -88,4 +88,5 @@ The [deployment guide](deploy/README.md) covers the reference stack, manual rele
 automatic rollback and local rehearsal. The [monitoring guide](deploy/observability/README.md)
 covers dashboards, alerts and independent uptime probes. The [recovery guide](deploy/recovery/README.md)
 describes encrypted backups, erasure replay and restore drills. Production rollout remains an owner decision.
+The [operator runbooks](docs/developer/operations.md#runbooks) cover incident response and data expiry.
 See the [roadmap](docs/agents/roadmap.md) for the remaining launch work.

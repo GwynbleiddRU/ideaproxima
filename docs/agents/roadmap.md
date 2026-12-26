@@ -70,6 +70,8 @@ program is newer.
 | P1-6, completed: crawlable pages, link previews and policy pages                            | [13 — The public web](production/13-public-web.md)                                                                                           |
 | New: proof that the platform can launch                                                     | [14 — Launch readiness](production/14-launch-readiness.md)                                                                                   |
 
+P0-3 has [operator runbooks](../developer/operations.md#runbooks) and a [data map](../developer/operations.md#data-map-and-retention).
+
 Start with step 1 of the program's sequence. Items not covered by the program (the rest of the web follow-ups,
 follows and notifications, lenses for funders, scoring, predictions, organisation accounts) keep their place
 below.

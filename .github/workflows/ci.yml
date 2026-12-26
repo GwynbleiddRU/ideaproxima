@@ -118,6 +118,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: node deploy/preflight-retention.test.mjs
       - run: npx playwright install --with-deps chromium
       - name: Build distinct browser bundles and the publishable candidate
         run: |

@@ -4,8 +4,9 @@ import { createInterface } from "node:readline";
 import { expect, it } from "vitest";
 import { createMailSender } from "../src/modules/mail/sender";
 
-it("delivers a multipart message over SMTP with a retry-stable Message-ID", async () => {
+it("recovers from a temporary SMTP rejection and preserves Message-ID on retries", async () => {
   const messages: string[] = [];
+  let accepting = false;
   const server = createServer((socket) => {
     socket.write("220 localhost test mailbox\r\n");
     const lines = createInterface({ input: socket });
@@ -19,6 +20,10 @@ it("delivers a multipart message over SMTP with a retry-stable Message-ID", asyn
         messages.push(data.join("\n"));
         data = undefined;
       } else if (line === "DATA") {
+        if (!accepting) {
+          socket.write("451 Temporary fixture outage\r\n");
+          return;
+        }
         data = [];
         socket.write("354 End with a dot\r\n");
         return;
@@ -45,6 +50,9 @@ it("delivers a multipart message over SMTP with a retry-stable Message-ID", asyn
       text: "Plain message",
       html: "<p>HTML message</p>",
     };
+    await expect(smtp.send(message)).rejects.toThrow(/^SMTP delivery failed$/);
+    expect(messages).toEqual([]);
+    accepting = true;
     await smtp.send(message);
     await smtp.send(message);
     expect(messages).toHaveLength(2);

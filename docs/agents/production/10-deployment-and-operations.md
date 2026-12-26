@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/10-deployment-and-operations-prompt.md`.
 
-| Status     | Phases A–D done 2026-12-23 (Steps 33–36). Phase E next (Step 37).                                                                                        |
+| Status     | Phases A–E done (Steps 33–37). Phase E completed 2026-12-26. Phase F follows Step 38.                                                                    |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Depends on | Every application step before it (steps 1–32): it deploys, observes and stresses what plans 01–09 and 13 build; phase F also the translations of step 38 |
 | Unblocks   | The launch                                                                                                                                               |
@@ -466,3 +466,58 @@ handoff. No publication or production deployment was performed.
 **Next eligible step.** Step 37, plan 10 phase E, uses GPT-6.2 Sol at medium reasoning effort with
 `prompts/api/10-deployment-and-operations-prompt.md`. Trace retained data to its purge job, owner and
 runbook. Preserve the owner decision markers and the CDN launch evidence recorded here.
+
+### Step 37 · Phase E · 2026-12-26
+
+Verified the sequence and local history for Steps 1–36 from
+`bcd3a81983b520f77a269c20109bb90d812e289c` on `main`. The unfiltered baseline passed typechecking and
+lint, then stopped at Prettier on the existing plan 08 spacing edit. No code change was needed for
+that baseline issue.
+
+**Data map and expiry.** The [operations guide](../../developer/operations.md#data-map-and-retention)
+accounts for all 48 schema tables, including four administrative tables without account fields. It lists
+the current expiry or archive rule, responsible operator role and runbook for each class. It also covers
+browser and memory data, diagnostics, provider copies, inference, edge caches, and the independent recovery
+stores. The [privacy skeleton](../../user/privacy.md) describes the classes in user terms and retains the
+existing owner marker. Private moderation evidence has no scheduled purge. The owner still needs to
+approve its retention policy and a procedure that preserves the history guarantees.
+
+The existing worker schedules cover operational database expiry. Release preflight copies had a
+documented limit with no scheduled expiry between releases. The new hourly [host job](../../../deploy/preflight-retention.crontab)
+mounts only the named, existing dump volume and has no network or database credentials. It removes
+matching dumps and abandoned partials after 30 days. The local fixture removed both expired file types
+on its first pass and preserved fresh and unrelated files across two passes. The backup pruning test
+passed separately. Compose accepted the new job configuration. The Docker Linux engine was unavailable
+for a fresh container run.
+
+**Runbook rehearsal evidence.**
+
+| Procedure                         | Evidence                                                                                                                                                                                      |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Release and rollback              | Step 36's disposable release rehearsal verified the failed candidate, previous digest and existing browser tab.                                                                               |
+| Database recovery                 | Step 35's isolated PostgreSQL restore, negative journal and dump drills and measured recovery boundary. Managed-provider failover remains for the selected provider.                          |
+| Abuse wave                        | Existing registration and endpoint-limit fixtures exercised throttling, active budgets and expiry with synthetic accounts.                                                                    |
+| Inference outage and misbehaviour | The assessment and enforcement suites verified publication during outage, redelivery, release on expiry and the breaker reset.                                                                |
+| Legal removal and erasure         | Visibility tests exercised warmed-cache removal through a stub. Account tests exercised erasure and acknowledgement retry. Step 35 demonstrated post-backup replay.                           |
+| Compromise                        | Security and session-cache tests exercised session revocation and invalidation.                                                                                                               |
+| Rotate secrets                    | An isolated bridge fixture accepted the old and then replacement bearer credential during overlap, rejected the revoked credential and accepted the replacement again. This is stub evidence. |
+| Mail delivery                     | The loopback SMTP fixture rejected DATA with 451, then accepted retries with the same Message-ID. The account mail tests cover verification link consumption.                                 |
+| Data expiry                       | Worker tests verified expired sessions, rate-limit debt and job rows disappear and current rows survive repeated delivery. The host fixtures covered preflight dumps and backup generations.  |
+
+**Checks.** `npm run check` passed typechecking, lint, formatting, documentation links, tests and build
+with only the pre-existing plan 08 spacing edit temporarily excluded from formatting. The ignore file
+was restored byte-for-byte. The suite passed 413 tests with six PostgreSQL-only skips and exercised and
+contract-checked all 111 endpoints. The four targeted SMTP and bridge tests passed separately.
+A direct Chromium check on the isolated audit server verified the rendered privacy heading, six data
+classes and the owner marker. No application SQL, transaction, schema or endpoint contract changed.
+The full browser audit `npm run test:e2e -- --retries=2` exited 0 on isolated ports with 359 checks.
+Chromium passed 101, desktop WebKit 97 and phone WebKit 64. Firefox passed 95 on the first attempt.
+Confirm-email-change accessibility in dark mode and federated signup both passed on the first retry.
+
+Hosted CI, operator assignments, approved legal text and processor policies remain open. Install the
+host expiry schedule and confirm provider and collector lifecycles at rollout. The real CDN evidence
+and shared-cache gate from Step 36 still apply. No publication or production deployment was performed.
+
+**Next numbered step.** Step 38, plan 05 phase D, uses GPT-6.2 Sol at medium reasoning effort with
+`prompts/api/05-localization-prompt.md`. Confirm Decision 3 on native reviewers. Draft catalogues
+remain beta pending native sign-off. Step 39 follows Step 38.

@@ -27,3 +27,24 @@ it("rejects incomplete purges and transport failures without logging provider de
     transport.mockRestore();
   }
 });
+
+it("accepts a replacement bridge credential and rejects the revoked credential", async () => {
+  const endpoint = "https://edge.test/purge";
+  const previous = configuredCachePurger({ CACHE_PURGE_URL: endpoint, CACHE_PURGE_TOKEN: "previous" })!;
+  const next = configuredCachePurger({ CACHE_PURGE_URL: endpoint, CACHE_PURGE_TOKEN: "next" })!;
+  const acceptedTokens = new Set(["Bearer previous"]);
+  const transport = vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+    const token = new Headers(init?.headers).get("authorization");
+    return new Response(null, { status: token && acceptedTokens.has(token) ? 204 : 401 });
+  });
+  try {
+    await expect(previous.purge(["/ideas/fixture"])).resolves.toBeUndefined();
+    acceptedTokens.add("Bearer next");
+    await expect(next.purge(["/ideas/fixture"])).resolves.toBeUndefined();
+    acceptedTokens.delete("Bearer previous");
+    await expect(previous.purge(["/ideas/fixture"])).rejects.toThrow(/^Cache purge returned HTTP 401$/);
+    await expect(next.purge(["/ideas/fixture"])).resolves.toBeUndefined();
+  } finally {
+    transport.mockRestore();
+  }
+});
