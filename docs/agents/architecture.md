@@ -264,6 +264,8 @@ CDN admission, shared-cache bypass and the worker's HTTPS purge bridge.
 The [observability overlay](../../deploy/observability/README.md) scrapes private service endpoints and
 routes alerts without publishing monitoring ports. A separate probe and alert router run outside the
 origin provider.
+The [game-day measurements](production/game-day.md) show the availability cost of one API.
+Caddy returns 502 while that instance is down, so origin request counters alone miss the outage.
 The [recovery host](../../deploy/recovery/README.md) restores each encrypted nightly dump in isolation.
 Only a verified capture advances the backup gauge. Account erasure reserves an encrypted entry outside
 the database failure domain before commit and acknowledges it independently after commit. A restore

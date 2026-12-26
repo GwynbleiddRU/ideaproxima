@@ -93,4 +93,5 @@ labels and set the prior-window samples before raising a rate that has a histori
 | `MonitoringInputUnavailable`                                             | Remove a required provider metric or stop an exporter for five minutes                                                                |
 
 The API read budget uses origin observations. The independent public probes cover failures before a request
-can reach the API. Phase F owns the production-layout failure drills and records their operator outcomes.
+can reach the API. See the [game-day report](../../docs/agents/production/game-day.md) for the
+production-layout failure drills and operator outcomes.

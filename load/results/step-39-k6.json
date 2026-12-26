@@ -1,0 +1,193 @@
+[
+  {
+    "start": "2026-12-26T16:48:49.523Z",
+    "end": "2026-12-26T16:49:49.566Z",
+    "scenario": "browse",
+    "elapsedMs": 59124.797928,
+    "metrics": {
+      "http_reqs": {
+        "count": 324,
+        "rate": 5.479934162219975
+      },
+      "http_req_failed": {
+        "rate": 0.07407407407407407,
+        "passes": 24,
+        "fails": 300
+      },
+      "http_req_duration": {
+        "med": 16.316647,
+        "p(95)": 5008.314133299999,
+        "p(99)": 5010.93734842,
+        "max": 5014.565823
+      },
+      "http_req_duration{kind:read}": {
+        "max": 5014.565823,
+        "med": 16.316647,
+        "p(95)": 5008.314133299999,
+        "p(99)": 5010.93734842
+      },
+      "http_req_duration{expected_response:true}": {
+        "med": 15.6934075,
+        "p(95)": 187.037579450007,
+        "p(99)": 4621.54486995,
+        "max": 4925.245752
+      },
+      "iterations": {
+        "rate": 0.6088815735799973,
+        "count": 36
+      }
+    },
+    "originAtClientExit": {
+      "200 /v1/ideas": 36,
+      "200 /v1/ideas/:idea/arguments": 36,
+      "200 /v1/ideas/:idea/involvements": 36,
+      "200 /v1/ideas/:idea/comments": 36,
+      "200 /v1/ideas/:idea/revisions": 36,
+      "200 /v1/ideas/:idea/claims": 36,
+      "200 /v1/ideas/:idea": 36,
+      "200 /v1/ideas/:idea/timeline": 12,
+      "200 /v1/topics": 36,
+      "503 /v1/ideas/:idea/timeline": 24
+    }
+  },
+  {
+    "start": "2026-12-26T16:49:49.942Z",
+    "end": "2026-12-26T16:50:28.803Z",
+    "scenario": "search",
+    "elapsedMs": 37878.408111,
+    "metrics": {
+      "http_req_duration": {
+        "med": 2637.4518040000003,
+        "p(95)": 4939.33628935,
+        "p(99)": 5307.844695589999,
+        "max": 5480.350901
+      },
+      "http_reqs": {
+        "rate": 1.5840158811366687,
+        "count": 60
+      },
+      "iterations": {
+        "count": 60,
+        "rate": 1.5840158811366687
+      },
+      "http_req_duration{expected_response:true}": {
+        "med": 2637.4518040000003,
+        "p(95)": 4939.33628935,
+        "p(99)": 5307.844695589999,
+        "max": 5480.350901
+      },
+      "http_req_duration{kind:search}": {
+        "med": 2637.4518040000003,
+        "p(95)": 4939.33628935,
+        "p(99)": 5307.844695589999,
+        "max": 5480.350901
+      },
+      "http_req_failed": {
+        "fails": 60,
+        "rate": 0,
+        "passes": 0
+      }
+    },
+    "originAtClientExit": {
+      "200 /v1/search": 60
+    }
+  },
+  {
+    "start": "2026-12-26T16:50:29.182Z",
+    "end": "2026-12-26T16:51:23.330Z",
+    "scenario": "signed-in",
+    "elapsedMs": 53235.715026,
+    "metrics": {
+      "http_req_failed": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 80
+      },
+      "http_req_duration{kind:read}": {
+        "med": 75.6259475,
+        "p(95)": 92.13642225000001,
+        "p(99)": 106.55753244999997,
+        "max": 110.16281
+      },
+      "http_req_duration": {
+        "med": 1688.833977,
+        "p(95)": 1902.5231979999999,
+        "p(99)": 2294.61103464,
+        "max": 2299.359159
+      },
+      "http_req_duration{kind:write}": {
+        "med": 1725.305907,
+        "p(95)": 1960.4229917,
+        "p(99)": 2295.81309144,
+        "max": 2299.359159
+      },
+      "http_reqs": {
+        "rate": 1.5027505493432085,
+        "count": 80
+      },
+      "iterations": {
+        "count": 20,
+        "rate": 0.3756876373358021
+      },
+      "http_req_duration{expected_response:true}": {
+        "p(99)": 2294.61103464,
+        "max": 2299.359159,
+        "med": 1688.833977,
+        "p(95)": 1902.5231979999999
+      }
+    },
+    "originAtClientExit": {
+      "200 /v1/ideas/:idea": 20,
+      "200 /v1/ideas/:idea/stances/:kind": 20,
+      "200 /v1/evaluations": 20,
+      "201 /v1/ideas/:idea/comments": 20
+    }
+  },
+  {
+    "start": "2026-12-26T16:51:23.694Z",
+    "end": "2026-12-26T16:52:24.776Z",
+    "scenario": "viral",
+    "elapsedMs": 60067.766465,
+    "metrics": {
+      "http_req_duration{kind:write}": {
+        "p(95)": 59997.25799970001,
+        "p(99)": 59998.12674483,
+        "max": 59998.181769,
+        "med": 37424.9837655
+      },
+      "http_req_failed": {
+        "rate": 0.89,
+        "passes": 178,
+        "fails": 22
+      },
+      "iterations": {
+        "count": 200,
+        "rate": 3.3295727770489862
+      },
+      "http_reqs": {
+        "rate": 3.3295727770489862,
+        "count": 200
+      },
+      "http_req_duration": {
+        "med": 37424.9837655,
+        "p(95)": 59997.25799970001,
+        "p(99)": 59998.12674483,
+        "max": 59998.181769
+      },
+      "http_req_duration{expected_response:true}": {
+        "p(99)": 56534.34267101,
+        "max": 56766.21596,
+        "med": 39916.1696895,
+        "p(95)": 55400.00426054999
+      }
+    },
+    "originAtClientExit": {
+      "503 /v1/ideas/:idea/stances/:kind": 152,
+      "200 /v1/ideas/:idea/stances/:kind": 22
+    },
+    "originAfterDrain": {
+      "200 /v1/ideas/:idea/stances/:kind": 40,
+      "503 /v1/ideas/:idea/stances/:kind": 160
+    }
+  }
+]

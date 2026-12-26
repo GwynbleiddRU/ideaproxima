@@ -208,7 +208,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 36   | 10   | D     | Supply-chain and runtime hardening, edge settings                                                          | —                     | Done 2026-12-23 |
 | 37   | 10   | E     | Runbooks, retention jobs, compliance documents                                                             | —                     | Done 2026-12-26 |
 | 38   | 05   | D     | Glossaries, drafts in eleven languages, `i18n:check`, pseudo-locale, audits in `de`, `ar`, `ja`            | Decision 3 confirmed  | Done 2026-12-26 |
-| 39   | 10   | F     | Game day on the production layout                                                                          | —                     | Not started     |
+| 39   | 10   | F     | Game day on the production layout                                                                          | —                     | Done 2026-12-26 |
 | 40   | 12   | A     | Contract freeze: checklist, baseline, compatibility test, deprecation mechanism                            | Decision 14           | Not started     |
 | 41   | 14   | —     | Launch-readiness review and report                                                                         | The launch decision   | Not started     |
 |      |      |       | **Launch** (the owner's decision, on the report of step 41)                                                |                       |                 |

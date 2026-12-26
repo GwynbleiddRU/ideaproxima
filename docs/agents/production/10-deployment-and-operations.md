@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/10-deployment-and-operations-prompt.md`.
 
-| Status     | Phases A–E done (Steps 33–37). Phase E completed 2026-12-26. Phase F follows Step 38.                                                                    |
+| Status     | Phases A–F done. Step 39 completed 2026-12-26. Growth budgets missed. See [open game-day issues](game-day.md#open-issues).                               |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Depends on | Every application step before it (steps 1–32): it deploys, observes and stresses what plans 01–09 and 13 build; phase F also the translations of step 38 |
 | Unblocks   | The launch                                                                                                                                               |
@@ -521,3 +521,45 @@ and shared-cache gate from Step 36 still apply. No publication or production dep
 **Next numbered step.** Step 38, plan 05 phase D, uses GPT-6.2 Sol at medium reasoning effort with
 `prompts/api/05-localization-prompt.md`. Confirm Decision 3 on native reviewers. Draft catalogues
 remain beta pending native sign-off. Step 39 follows Step 38.
+
+### Step 39 · Phase F · 2026-12-26
+
+Verified rows 1–38 against the sequence and local history on `main` at
+`d2fbc1713e6b9f3e8e6f2ef4db7f04e088fcd4fa`. Read Step 38's handoff and reproduced all
+twelve catalogues' coverage with `npm run i18n:status`. Native approval remains outstanding.
+The [game-day report](game-day.md) records the image IDs, fixture sizes, alert receipts,
+runbook results and nine local issues. [k6 summaries](../../../load/results/step-39-k6.json)
+retain failed requests. The root README, ADR-19, P0-3 and the monitoring and operations guides
+link the evidence. No application, contract or deployed configuration changed.
+
+| Test                                                 | Result                                                                                                                                                                                                                                                                         |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Production layout, 100,000 ideas                     | All four `k6 run /load/scenarios.js` workloads finished and missed thresholds. Browse p95 5,008 ms, search 4,939 ms, signed-in reads 92 ms and writes 1,960 ms, viral 59,997 ms. Browse failed 24/324 and viral 178/200                                                        |
+| Continuous browse, initially 200 ideas               | API and worker SIGKILL, stopped screen, PostgreSQL promotion and isolated encrypted restore each fired an alert delivered to the local webhook. Manual API recovery took 6.622 s after the hold. The worker reclaimed the lease. Five exhausted assessments completed on retry |
+| Standby promotion                                    | Last confirmed transaction matched, boundary age 1.292 s. Fencing through readmission 34.404 s. Fresh logical restore 17.293 s with one post-capture erasure replayed and zero on retry                                                                                        |
+| `node deploy/recovery/rehearse.mjs ipx-step39:tools` | Independent seven-idea PITR recovered XID 894, loss window 3.872 s, elapsed 12.518 s. Logical recovery 14.310 s. Corruption and a missing journal both blocked verification                                                                                                    |
+
+**Scope and limits.** Used the real pinned models in shadow, internal HTTP and one scaled
+load client. Reused the Step 28 synthetic archive through a read-only source mount. The
+failure drills used the smaller fixture so both rebuilds and replay could be checked.
+The five test jobs had a three-attempt cap for exhaustion. The replica lag input came from
+a delayed marker. A private inbox stood in for the on-call channel. The assessment age alert
+only fired after the worker returned. These results leave the growth objectives, target-host
+sizing, provider failover and the provisional 99.9% availability target open.
+
+**Checks.** The working-tree baseline passed typechecking and lint and stopped at Prettier
+on the existing plan 08 spacing edit. `npm run check` passed on a clean export with the
+Step 39 files, including 415 PGlite suite passes and six PostgreSQL-only skips. The first
+isolated test container omitted the root ESLint config, failing two web tests. With the
+file mounted, `npm run test:pg -- --maxWorkers=4` passed all 421 on PostgreSQL 17.
+Both full suites exercised and contract-checked all 111 endpoints. Recovery retention
+and both negative tests passed. No hosted CI or production action was attempted.
+
+**Owner and launch gates.** Keep the approved five-minute loss and four-hour recovery
+objectives. Require three consecutive weekly passes, actual provider and CDN evidence,
+on-call assignment and delivery to a person. Hosting, CDN and mail selection, legal
+texts, contact details, licences, publication, rollout and risk acceptance remain with the owner.
+
+**Next numbered step.** Step 40, plan 12 phase A, uses GPT-6.2 Astra at high reasoning
+effort with `prompts/api/12-public-api-prompt.md`. Review the checklist and obtain the
+owner's Decision 14 before committing a frozen `/v1` baseline.

@@ -414,6 +414,10 @@ Generate `SECRETS_KEY` once with a cryptographically secure generator (for examp
 
 ## Runbooks
 
+The [game-day report](../agents/production/game-day.md) records the local alert deliveries, recovery
+boundaries and outstanding failures. During a single-instance outage check the public probe as well
+as origin metrics. Caddy can return 502 before a request reaches the API.
+
 - [Deploy and roll back](runbooks/release.md)
 - [Database failover and restore](runbooks/database-recovery.md)
 - [Spam or abuse wave](runbooks/abuse.md)

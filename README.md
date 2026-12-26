@@ -89,4 +89,5 @@ automatic rollback and local rehearsal. The [monitoring guide](deploy/observabil
 covers dashboards, alerts and independent uptime probes. The [recovery guide](deploy/recovery/README.md)
 describes encrypted backups, erasure replay and restore drills. Production rollout remains an owner decision.
 The [operator runbooks](docs/developer/operations.md#runbooks) cover incident response and data expiry.
+The [game-day report](docs/agents/production/game-day.md) records the local failure drills and missed growth budgets.
 See the [roadmap](docs/agents/roadmap.md) for the remaining launch work.
