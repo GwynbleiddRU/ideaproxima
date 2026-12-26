@@ -1,6 +1,6 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { GraphDto } from "@ideaproxima/contracts";
-import { ApiError, errorMessage } from "@/api/http";
+import { ApiError, errorMessage, http } from "@/api/http";
 import { parseExploreSearch, parseGraphSearch, parseRedirectSearch } from "@/app/search-params";
 import type { ActivityDto } from "@ideaproxima/contracts";
 import { foldActivity } from "@/lib/activity";
@@ -10,6 +10,16 @@ import { resolveLocale } from "@/locales/preferences";
 import { activateLocale } from "@/locales/runtime";
 import { layoutGraph } from "@/lib/graph-layout";
 import { renderMarkdown } from "@/lib/markdown";
+
+it("the original web reader accepts an extended response even when an exact decoder would fail", async () => {
+  const body = { ok: true, extra: 1 };
+  vi.stubGlobal("fetch", async () => Response.json(body));
+  try {
+    expect(await http.post<{ ok: true }>("/telemetry", {})).toEqual(body);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 describe("diffLines", () => {
   it("marks added and removed lines and keeps common ones", () => {

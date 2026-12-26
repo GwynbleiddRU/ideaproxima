@@ -3,7 +3,14 @@
  * deterministic: the API serves it at /v1/openapi.json and `npm run docs:api` writes it to docs/developer/api/.
  */
 import { z } from "zod";
-import { ENDPOINTS, PATH_PARAMS, TAGS, type EndpointSpec } from "./endpoints";
+import {
+  ENDPOINTS,
+  PATH_PARAMS,
+  TAGS,
+  deprecatedField,
+  type Deprecation,
+  type EndpointSpec,
+} from "./endpoints";
 import { requestRegistry } from "./requests";
 import { responseRegistry } from "./responses";
 
@@ -131,6 +138,7 @@ function operation(name: string, spec: EndpointSpec): Json {
     .join("\n\n");
   return {
     operationId: name,
+    ...(spec.deprecated ? deprecatedField(spec.deprecated) : {}),
     tags: [spec.tag],
     summary: spec.summary,
     "x-rate-limits": ["net.requests", ...spec.limits],
@@ -157,12 +165,57 @@ function operation(name: string, spec: EndpointSpec): Json {
   };
 }
 
-export function buildOpenApiDocument(options: { version?: string; serverUrl?: string } = {}): Json {
+export type FieldNotice = Deprecation & { field: string };
+
+// Follow references once per operation, including inline arrays, unions and request parameters.
+function fieldNotices(op: Json, schemas: Record<string, Json>) {
+  const notices: FieldNotice[] = [];
+  const seen = new Set<string>();
+  function visit(value: unknown, path: string) {
+    if (!value || typeof value !== "object") return;
+    const node = value as Json;
+    if (typeof node.$ref === "string" && !seen.has(node.$ref)) {
+      seen.add(node.$ref);
+      const name = node.$ref.split("/").pop()!;
+      visit(schemas[name], name);
+    }
+    if (node !== op && node["x-deprecation"]) {
+      const notice = node["x-deprecation"] as Deprecation;
+      notices.push({ ...notice, field: path });
+    }
+    for (const [key, child] of Object.entries(node)) {
+      if (key === "properties") {
+        for (const [name, prop] of Object.entries(child as Json)) visit(prop, path + "." + name);
+      } else if (key === "parameters") {
+        for (const param of child as Json[]) visit(param.schema, String(param.in) + " " + String(param.name));
+      } else if (key !== "x-deprecation") {
+        visit(
+          child,
+          key === "schema" || key === "content" || key === "application/json"
+            ? path
+            : key === "items"
+              ? path + "[]"
+              : [path, key].filter(Boolean).join("."),
+        );
+      }
+    }
+  }
+  visit(op, "");
+  return notices;
+}
+
+export function buildOpenApiDocument(
+  options: { version?: string; serverUrl?: string; endpoints?: Record<string, EndpointSpec> } = {},
+): Json {
   const paths: Record<string, Json> = {};
-  for (const [name, spec] of Object.entries(ENDPOINTS) as [string, EndpointSpec][]) {
+  const schemas = componentSchemas();
+  for (const [name, spec] of Object.entries(options.endpoints ?? ENDPOINTS) as [string, EndpointSpec][]) {
     const path = spec.path.replace(/:([A-Za-z]+)/g, "{$1}");
     paths[path] ??= {};
-    paths[path][spec.method.toLowerCase()] = operation(name, spec);
+    const op = operation(name, spec);
+    const notices = fieldNotices(op, schemas);
+    if (notices.length) op["x-deprecated-fields"] = notices;
+    paths[path][spec.method.toLowerCase()] = op;
   }
   return {
     openapi: "3.1.0",
@@ -196,7 +249,7 @@ export function buildOpenApiDocument(options: { version?: string; serverUrl?: st
           content: { "application/json": { schema: ref("RateLimited") } },
         },
       },
-      schemas: componentSchemas(),
+      schemas,
     },
   };
 }

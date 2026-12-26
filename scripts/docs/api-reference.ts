@@ -8,11 +8,17 @@ import {
   TAGS,
   buildOpenApiDocument,
   cacheControl,
+  type Deprecation,
+  type FieldNotice,
   type EndpointSpec,
   type Tag,
 } from "@ideaproxima/contracts";
 
-type Schema = {
+export type Schema = {
+  "x-deprecation"?: Deprecation;
+  pattern?: string;
+  exclusiveMinimum?: number;
+  exclusiveMaximum?: number;
   $ref?: string;
   type?: string | string[];
   format?: string;
@@ -36,19 +42,32 @@ type Schema = {
   maxItems?: number;
 };
 
-type OpenApi = {
+export type OpenApi = {
   paths: Record<
     string,
     Record<
       string,
       {
-        requestBody?: { content: Record<string, { schema: Schema }> };
-        responses: Record<string, { content?: Record<string, { schema: Schema }> }>;
+        operationId: string;
+        security?: unknown;
+        "x-deprecation"?: Deprecation;
+        "x-deprecated-fields"?: FieldNotice[];
+        "x-cache"?: unknown;
+        "x-mutates"?: boolean;
+        "x-rate-limits"?: string[];
+        requestBody?: { required?: boolean; content: Record<string, { schema: Schema }> };
+        responses: Record<
+          string,
+          {
+            headers?: Record<string, { required?: boolean; schema: Schema }>;
+            content?: Record<string, { schema: Schema }>;
+          }
+        >;
         parameters: { name: string; in: string; required: boolean; description?: string; schema: Schema }[];
       }
     >
   >;
-  components: { schemas: Record<string, Schema> };
+  components: { schemas: Record<string, Schema>; securitySchemes?: unknown };
 };
 
 const anchor = (name: string) => `schema-${name.toLowerCase()}`;
@@ -93,9 +112,16 @@ function typeOf(s: Schema | undefined): string {
   }
 }
 
+function noticeText(notice: Deprecation) {
+  return (
+    "Deprecated since " + notice.since + ". Sunset " + notice.sunset + ". Use " + notice.replacement + "."
+  );
+}
+
 function constraints(s: Schema): string {
   const target = s.anyOf?.find((x) => x.type !== "null") ?? s;
   const parts: string[] = [];
+  if (s["x-deprecation"]) parts.push(noticeText(s["x-deprecation"]));
   if (target.minLength !== undefined || target.maxLength !== undefined)
     parts.push(`length ${target.minLength ?? 0}–${target.maxLength ?? "∞"}`);
   if (target.minimum !== undefined || target.maximum !== undefined)
@@ -138,6 +164,9 @@ function endpointSection(name: string, spec: EndpointSpec, doc: OpenApi): string
   const op = doc.paths[spec.path.replace(/:([A-Za-z]+)/g, "{$1}")]![spec.method.toLowerCase()]!;
   const out: string[] = [];
   out.push(`### \`${spec.method} ${spec.path}\``, "", `**${spec.summary}** · \`${name}\``, "");
+  if (spec.deprecated) out.push(noticeText(spec.deprecated), "");
+  for (const notice of op["x-deprecated-fields"] ?? [])
+    out.push("Field `" + notice.field + "` — " + noticeText(notice), "");
   out.push(
     `**Access:** ${spec.auth === "public" ? "public" : "signed in"}${spec.who ? ` — ${spec.who}` : ""}`,
     "",
@@ -188,12 +217,13 @@ function endpointSection(name: string, spec: EndpointSpec, doc: OpenApi): string
 /** Where the generated files live, relative to the repository root. */
 export const API_DOCS_PATHS = {
   markdown: "docs/developer/api-reference.md",
+  changelog: "docs/developer/api-changelog.md",
   openapi: "docs/developer/api/openapi.json",
 } as const;
 
-export function renderApiDocs(): { openapi: string; markdown: string } {
-  const doc = buildOpenApiDocument() as unknown as OpenApi;
-  const endpoints = Object.entries(ENDPOINTS) as [string, EndpointSpec][];
+export function renderApiDocs(catalogue: Record<string, EndpointSpec> = ENDPOINTS) {
+  const doc = buildOpenApiDocument({ endpoints: catalogue }) as unknown as OpenApi;
+  const endpoints = Object.entries(catalogue);
   const md: string[] = [
     "# API reference",
     "",
@@ -201,7 +231,7 @@ export function renderApiDocs(): { openapi: string; markdown: string } {
     "",
     "Every endpoint, request and response of the Ideaproxima API, generated from the same schemas the server",
     "validates against and the test suite checks every response with. The machine-readable form is",
-    "[`api/openapi.json`](api/openapi.json) (also served live at `GET /v1/openapi.json`). Conventions —",
+    "[`api/openapi.json`](api/openapi.json) (also served live at `GET /v1/openapi.json`). See the [API changelog](api-changelog.md). Conventions —",
     "authentication, errors, pagination, idempotency — are explained in the [developer guide](developer-guide.md#api-conventions).",
     "",
     `**${endpoints.length} endpoints.** Access “signed in” means a session (Bearer token or \`ip_session\` cookie) is required; further restrictions are listed per endpoint.`,
@@ -237,6 +267,7 @@ export function renderApiDocs(): { openapi: string; markdown: string } {
     md.push(fieldsTable(schema));
   }
   return {
+    doc,
     openapi: JSON.stringify(doc, null, 2) + "\n",
     markdown: md.join("\n").replace(/\n{3,}/g, "\n\n") + "\n",
   };

@@ -106,7 +106,7 @@ apps/web/                      the web app (see "The web app" below)
 audit/                         browser audit: Playwright e2e, axe accessibility, performance budgets, screenshots
 scripts/                       repo tooling: dev runner, test runner, API docs generator, doc link checker
 docs/user/                     documentation for users
-docs/developer/                documentation for developers (this folder); api-reference.md and api/ are generated
+docs/developer/                developer docs, generated API reference, changelog and OpenAPI
 docs/agents/                   documentation for AI agents: decisions, domain reasoning, open questions, roadmap
 prompts/                       task briefs for agent work
 Dockerfile                     the production image: web app + API in one process
@@ -298,7 +298,8 @@ is [`api/openapi.json`](api/openapi.json) and is also served live at `GET /v1/op
   The web client's GET requests use Fetch's `no-cache` mode so a refetch validates the browser's stored representation with current credentials. TanStack Query controls when the client refetches.
 - **Idempotency.** `PUT`/`DELETE` of stances and involvements are idempotent, even under concurrent double
   submission. Repeating an identical evaluation is a no-op (`changed: []`). Registering a source whose DOI/URL
-  already exists returns it (200 rather than 201).
+  already exists returns it (200 rather than 201). Event submissions can duplicate on retry.
+  There is no idempotency key or scoped API key support yet.
 - **Registration.** Fetch `GET /v1/auth/challenge` when opening the form. A JSON null means the client can
   omit `challenge`. Otherwise find the integer specified in the endpoint reference, add it as `number` to
   the returned object, and send the whole object as `challenge` with the registration. Fetch fresh work
@@ -307,8 +308,25 @@ is [`api/openapi.json`](api/openapi.json) and is also served live at `GET /v1/op
   Otherwise the response is 409.
 - **Derived values** live under `signals` / `derived`, carry `algorithm`, and are `null`/absent when there is no
   data. Never present them as recorded facts.
-- **Versioning.** Additive changes (new fields, endpoints) stay in v1, and clients must ignore unknown fields.
-  Breaking changes would be served as `/v2` alongside v1.
+- **Versioning.** The owner froze [v1](../../packages/contracts/baseline/v1.json) on 2026-12-27.
+  Existing requests must still work. Old decoders must accept every new response. New endpoints,
+  optional inputs and wider request enums can be compatible. Removing a status, adding null to a
+  response, extending a closed response enum or adding a property to a closed object breaks clients.
+  Prefer a separate endpoint. Breaking changes require an owner-approved parallel `/v2`.
+- **Deprecation.** Use a notice such as
+  `{ since: "2027-01-01", sunset: "2028-01-01", replacement: "GET /v1/example" }`.
+  Set `deprecated: notice` on an endpoint or append `.meta(deprecatedField(notice))` to a field's
+  final Zod schema. The reference lists affected operations, fields and replacements. OpenAPI
+  includes `deprecated: true` and `x-deprecation`. All responses on the affected operation carry
+  `Deprecation` (an `@` followed by Unix seconds) and `Sunset` (HTTP date), both at midnight UTC.
+  An endpoint notice takes precedence. Otherwise the field with the earliest sunset supplies both dates,
+  even when omitted from a particular request or response. Sunset is a migration target. Keep the
+  old contract throughout v1.
+- **Release history.** Never edit `packages/contracts/baseline/v1.json`. For each subsequent contract
+  release, copy that release's generated OpenAPI to `packages/contracts/baseline/v1.YYYY-MM-DD.json`
+  and rerun `npm run docs:api`. The [changelog](api-changelog.md) compares adjacent snapshots and
+  the current catalogue. Tests compare against every snapshot. They cover the schema subset emitted
+  by the builder. Review changes in semantics, Zod refinements, authorization and defaults separately.
 
 ### Logging
 
@@ -372,7 +390,7 @@ so replaying a callback only repeats work that PostgreSQL rolled back.
 | `npm run audit:screenshots`                             | Build, then every page in desktop/mobile × light/dark (`audit/artifacts`)           |
 | `npm test -- apps/api/test/ideas.test.ts`               | A subset                                                                            |
 | `npm run typecheck` / `npm run lint` / `npm run format` | Static checks / auto-format                                                         |
-| `npm run docs:api`                                      | Regenerate `docs/developer/api-reference.md` and `docs/developer/api/openapi.json`  |
+| `npm run docs:api`                                      | Regenerate the API reference, OpenAPI and changelog                                 |
 | `npm run docs:check`                                    | Verify every relative link and `#anchor` in the Markdown documentation              |
 | `npm run db:generate`                                   | Generate a migration after changing `apps/api/src/db/schema`                        |
 | `npm run db:migrate`                                    | Apply migrations to `DATABASE_URL`                                                  |

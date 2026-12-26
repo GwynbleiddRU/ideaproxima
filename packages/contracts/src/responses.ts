@@ -12,7 +12,7 @@
  *  - Anything computed rather than recorded lives under `signals` / `derived` and names the `algorithm` that
  *    produced it. Clients must never present derived values as recorded facts.
  *  - A rating summary is `null` (or absent) when nobody has rated — absence of data is not a low score.
- *  - Schemas are non-strict for clients: unknown fields are ignored, so additive API changes never break them.
+ *  - Some readers ignore extra properties. Closed OpenAPI objects and strict decoders forbid them.
  */
 import { z } from "zod";
 import { ContentLanguage, FederationProvider, LocaleTag, ModerationTarget } from "./requests";

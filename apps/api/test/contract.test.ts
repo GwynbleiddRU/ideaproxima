@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { RATE_LIMIT_POLICIES } from "@ideaproxima/domain";
 import { ENDPOINTS, defineEndpoint, buildOpenApiDocument, type EndpointSpec } from "@ideaproxima/contracts";
 import { API_DOCS_PATHS, renderApiDocs } from "../../../scripts/docs/api-reference";
+import { renderChangelog } from "../../../scripts/docs/api-changelog";
 import { createApp } from "../src/app";
 import { loadConfig } from "../src/config";
 import { assertContract, createHarness, type Harness } from "./harness";
@@ -132,7 +133,8 @@ describe("the endpoint catalogue is the API", () => {
   it("has an up-to-date generated reference in docs/developer (run `npm run docs:api` if this fails)", () => {
     const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
     const read = (p: string) => readFileSync(join(root, p), "utf8").replace(/\r\n/g, "\n");
-    const { openapi, markdown } = renderApiDocs();
+    const { doc, openapi, markdown } = renderApiDocs();
+    expect(read(API_DOCS_PATHS.changelog)).toBe(renderChangelog(doc));
     expect(read(API_DOCS_PATHS.openapi) === openapi, `${API_DOCS_PATHS.openapi} is stale`).toBe(true);
     expect(read(API_DOCS_PATHS.markdown) === markdown, `${API_DOCS_PATHS.markdown} is stale`).toBe(true);
   });

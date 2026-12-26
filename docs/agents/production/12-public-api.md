@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/12-public-api-prompt.md`.
 
-| Status     | Not started. Phase A before launch; the rest after                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Status     | Phase A done 2026-12-27. Phases B–D await the owner's recorded launch.                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Depends on | Phase A: every step that changes a response shape (steps 1–39, in particular plans [03](03-rate-limiting.md), [04](04-accounts-and-trust.md), [05](05-localization.md), [06](06-multilingual-content-and-search.md), [07](07-moderation-core.md), [08](08-ai-moderation.md), [09](09-read-scalability.md), [13](13-public-web.md)); later phases: [02](02-background-jobs.md), [03](03-rate-limiting.md), [09](09-read-scalability.md) C (session cache for revocation) |
 | Unblocks   | The launch (phase A); integrations and research use (phases B–D)                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -18,9 +18,8 @@ duplicate; and the public facts of the archive are downloadable under a stated l
 
 ## Phase A — The freeze
 
-The API's own rule is "additive evolution within `/v1`; breaking changes mean `/v2`". Today the only client is
-the bundled web app, so breaking changes cost one coordinated change. After launch they cost a second API
-version maintained for years. Every shape change this program needs must therefore land first.
+The owner froze `/v1` on 2026-12-27. The [implementation notes](#implementation-notes) record
+the checklist review and the interpretation of visibility markers. Keep every released client working.
 
 **The freeze checklist.** `/v1` is declared frozen when all of these are merged:
 
@@ -139,6 +138,88 @@ Webhooks and OAuth for third-party applications are deliberately out of scope un
 
 ## Decisions for the owner
 
-1. The date of the freeze (it is the launch gate).
+1. Decision 14 approved the 2026-12-27 freeze. The launch decision remains separate.
 2. The contribution licence, before any export.
 3. Whether API keys are self-service (default) or granted on request at first.
+
+## Implementation notes
+
+### Step 40 · Phase A · 2026-12-27
+
+Local `main` began at `128ba86372a9df7ffcb306978514ee380b622f29`. Verified all 39 Done rows
+against their commits with `git blame` and `git log`. Checked Step 39's handoff, [game-day report](game-day.md)
+and [k6 results](../../../load/results/step-39-k6.json), including 24 failures in 324 browse requests.
+
+**Decision 14.** The owner approved freezing all 111 existing operations on 2026-12-27 with the
+existing visibility flags, including operations outside the web interface. [ADR-31](../architecture.md#adr-31-the-frozen-v1-contract)
+records the promise. The [snapshot](../../../packages/contracts/baseline/v1.json) matches the generated
+OpenAPI at the starting commit byte for byte. SHA-256
+`e2c0a19dd5afb3b5f67dc04c440560745c1d03bd234c8cee69f04aa53cea8974`.
+
+| Checklist item          | Status                          | Evidence on main                                                                                                                                                                                                                                                                  |
+| ----------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Activity                | Merged                          | `Activity.subject.hidden` and nullable `label` resolve at read time. The shared `activityPayload` allow-list filters new and legacy payloads. Visibility and upgrade tests cover hidden prose.                                                                                    |
+| Errors                  | Merged                          | `Error` declares optional `requestId`, required `details.reason` and coded issues with path, message and params. The HTTP mapper supplies the request ID.                                                                                                                         |
+| Rate limits             | Merged                          | Shared 429 response with typed details and required `Retry-After`. The two rate-limit headers are optional. Catalogue policies resolve against the domain table.                                                                                                                  |
+| Registration            | Merged                          | Challenge, versioned terms, age confirmation and locale are represented. Required proof and confirmations depend on configuration.                                                                                                                                                |
+| Language and moderation | Merged with owner clarification | Content carries language. Hidden subjects use `hidden` or omission, redacted fields use `redacted` and decisions have separate records. Plan 07 shipped no literal `moderation` property. The owner accepted this mapping.                                                        |
+| Catalogue and telemetry | Merged                          | Each operation declares limits and resolves `mutates`. The public telemetry POST is non-mutating and has its own budget.                                                                                                                                                          |
+| Pagination and graph    | Merged                          | Seven idea collections (claims, arguments, relations, involvements, initiatives, revisions and stages), claim evidence and arguments, argument replies and profile involvements page with cursors. Topics remain a cached array by design. Graphs report truncation at 500 nodes. |
+| Viewer                  | Merged                          | Public idea detail excludes the viewer. Member `GET /v1/ideas/:idea/viewer` is private and no-store.                                                                                                                                                                              |
+| Search                  | Merged                          | `SearchQuery` supports kind and language and requires kind for continuation. `SearchResults.nextCursors` covers idea, claim, argument, source and person.                                                                                                                         |
+
+**Catalogue review.** Compared all 111 operations across the eight tags with the hand-written API
+modules, page and component calls, account download, links, provider redirects and telemetry beacon.
+The review included uses beyond direct web calls.
+
+| Area       | Operations reviewed | Web and independent client uses                                                                                                                       |
+| ---------- | ------------------: | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Catalog    |                  12 | Index and health for discovery and probes. Locales and vocabulary for clients without the bundled dictionaries. Topic translation for administration. |
+| Identity   |                  39 | The identity provider returns through the callback. Session tokens support non-browser clients.                                                       |
+| Ideas      |                  13 | Detail and private viewer are fetched separately.                                                                                                     |
+| Knowledge  |                  14 | Standalone source registration supports reuse. The web can embed a source with evidence.                                                              |
+| Signals    |                   8 | The web uses state writes and reads. An identical evaluation is a no-op.                                                                              |
+| Graph      |                   4 | Relation lists and traversal serve different navigation needs.                                                                                        |
+| Practice   |                   5 | Direct initiative lookup complements the web's paged idea view.                                                                                       |
+| Discussion |                  16 | External notices support staff intake. Aggregate moderation statistics support transparency.                                                          |
+
+Compared the 325 distinct schema property names against TypeScript and TSX source tokens as a
+cross-check. A name match alone cannot establish usage. The 29 absent names include indirect
+values such as the challenge signature, audit and lifecycle metadata, statistics, vocabulary
+metadata, quota periods and per-kind cursors. The web uses only the first grouped search page.
+Retained these fields for protocol, history and independent readers. No removal was proposed.
+
+**Implementation.** The compatibility check resolves local references on each side and compares
+requests from old to new and responses from new to old. Fixtures cover removed or renamed
+operations, required inputs, changed types, enum direction, nullability, missing fields, status
+and header removal, and additive routes and optional inputs. The existing web HTTP reader
+accepted `{ ok: true, extra: 1 }`. The strict telemetry decoder from the starting revision rejected
+it. Closed responses reject added properties. Open responses allow compatible fields. The check
+is specific to the builder's schema vocabulary. Review semantic changes and custom refinements manually.
+
+`packages/contracts/src` supplies endpoint and field notices. The API indexes them once at startup,
+including references, and exposes both date headers through CORS. No live operation is deprecated.
+`scripts/docs` and `scripts/generate-api-docs.ts` produce the reference and [release deltas](../../developer/api-changelog.md).
+API tests cover compatibility, freshness, headers and CORS. The web reader fixture is in `apps/web/test/lib.test.ts`.
+Updated the repository rules, agent guides, roadmap, developer and user guides.
+
+**Checks.** The initial working-tree check passed typechecking and lint and stopped at Prettier on
+the pre-existing plan 08 spacing edit. Kept that edit and the untracked local skills out of the
+staged export. `npm run docs:api` reproduced the approved OpenAPI. After correcting the changelog
+fixture's shared array and the CORS header expectation, `npm run test:pg -- --maxWorkers=4` passed
+445 tests on isolated PostgreSQL 17.12. On the clean index export, `npm run check` passed typechecking,
+lint, formatting, documentation links, locale checks, tests and both builds. PGlite passed 439 tests
+with six PostgreSQL-only skips. Each full suite exercised and contract-checked all 111 endpoints.
+
+**For Step 43.** The frozen 429 response has a closed `error.details.policy` enum. It currently
+comes from all domain policy names. Adding internal key budgets must preserve the response vocabulary
+for existing clients. Review the wire representation before adding those policies.
+
+**Launch blockers and next step.** API-1 has no remaining freeze blocker. API-2 and SEC-13
+remain for Steps 42 and 43. All nine [game-day issues](game-day.md#open-issues) carry forward.
+Step 39's missed growth budgets, consecutive weekly restore evidence,
+provider and CDN verification, on-call assignment and human alert delivery still need review.
+Legal text, contact details, licence and publication decisions remain with the owner. Native sign-off
+remains outstanding for beta translations. This freeze grants no launch or rollout approval.
+Next is Step 41, plan 14, the single launch-readiness review with `prompts/api/14-launch-readiness-prompt.md`.
+The owner decides whether to launch after the report. Steps 42–47 require a recorded launch date.

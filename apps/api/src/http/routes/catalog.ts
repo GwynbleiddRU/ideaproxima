@@ -18,7 +18,7 @@ import { recordDatabaseError } from "../errors";
 import { localizedResponseHeaders, requestLocale } from "../locale";
 import { jsonBody, queryOf } from "../input";
 
-let openApiDocument: ReturnType<typeof buildOpenApiDocument> | null = null;
+export const openApiDocument = buildOpenApiDocument();
 
 const API_INDEX: ApiIndexResponse = {
   name: "Ideaproxima API",
@@ -38,7 +38,7 @@ const API_INDEX: ApiIndexResponse = {
 
 export const catalogRoutes = new Hono<AppEnv>()
   .get("/", (c) => c.json(API_INDEX))
-  .get("/openapi.json", (c) => c.json((openApiDocument ??= buildOpenApiDocument())))
+  .get("/openapi.json", (c) => c.json(openApiDocument))
   // Public contract: this endpoint reports database connectivity only.
   .get("/health", async (c) => {
     try {

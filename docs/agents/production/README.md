@@ -209,7 +209,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 37   | 10   | E     | Runbooks, retention jobs, compliance documents                                                             | —                     | Done 2026-12-26 |
 | 38   | 05   | D     | Glossaries, drafts in eleven languages, `i18n:check`, pseudo-locale, audits in `de`, `ar`, `ja`            | Decision 3 confirmed  | Done 2026-12-26 |
 | 39   | 10   | F     | Game day on the production layout                                                                          | —                     | Done 2026-12-26 |
-| 40   | 12   | A     | Contract freeze: checklist, baseline, compatibility test, deprecation mechanism                            | Decision 14           | Not started     |
+| 40   | 12   | A     | Contract freeze: checklist, baseline, compatibility test, deprecation mechanism                            | Decision 14 approved  | Done 2026-12-27 |
 | 41   | 14   | —     | Launch-readiness review and report                                                                         | The launch decision   | Not started     |
 |      |      |       | **Launch** (the owner's decision, on the report of step 41)                                                |                       |                 |
 | 42   | 12   | B     | Idempotency keys                                                                                           | —                     | Not started     |
@@ -340,7 +340,7 @@ default.
 | 11  | Lenses default to the reader's languages or to all languages                | Reader's languages, one click to all. Owner confirmed 2026-11-29             | Step 18          |
 | 12  | Hosting, CDN and mail providers, recovery targets and on-call               | 5 min loss, 4 h recovery approved. Providers and on-call open.               | Before rollout   |
 | 13  | Sign-in providers beyond ORCID                                              | Google, GitHub and Yandex. ORCID awaits verified S256 support                | Step 26          |
-| 14  | The date of the `/v1` freeze                                                | Immediately before launch                                                    | Step 40          |
+| 14  | The date of the `/v1` freeze                                                | Owner approved 2026-12-27 with existing visibility flags.                    | Step 40          |
 | 15  | Minimum age for an account                                                  | 16 years, confirmed by the owner on 2026-11-26                               | Step 14          |
 | 16  | The operator's contact details for users, legal notices and the authorities | Owner confirmed placeholders on 2026-12-22. Launch is blocked until filled.  | Launch           |
 | 17  | AI moderation at launch                                                     | Every language starts in `shadow`. Owner confirmed 2026-12-06                | Step 41; step 47 |

@@ -15,7 +15,8 @@ import { errorResponse, handleError } from "./http/errors";
 import { rateLimitMiddleware } from "./http/rate-limit";
 import { setRequestLocale } from "./http/locale";
 import { addProbes } from "./http/probes";
-import { catalogRoutes } from "./http/routes/catalog";
+import { catalogRoutes, openApiDocument } from "./http/routes/catalog";
+import { deprecationHeaders } from "./http/deprecation";
 import { telemetryRoutes } from "./http/routes/telemetry";
 import { identityRoutes } from "./http/routes/identity";
 import { federationRoutes } from "./http/routes/federation";
@@ -31,6 +32,8 @@ import { createLogger } from "./observability/logger";
 import { identifyRequest, observeRequest } from "./observability/request";
 import { METRICS_PATH } from "./observability/metrics";
 import { createErrorReporter, type ErrorReporter } from "./observability/errors";
+
+const deprecations = deprecationHeaders(openApiDocument);
 
 export interface AppDeps {
   sessionCache?: SessionCache;
@@ -53,8 +56,7 @@ export interface AppDeps {
  *
  * Middleware order matters: request identity → observability → security headers → web app files → CORS → body size limit → network
  * limit → anonymous documents → session and locale resolution → auth and write limits → API routes.
- * Versioning: additive changes (new fields, endpoints) stay in
- * v1; breaking changes get /v2 alongside, sharing the same services.
+ * Versioning: only changes compatible with the frozen clients stay in v1.
  */
 export function createApp(deps: AppDeps) {
   const { config } = deps;
@@ -90,6 +92,7 @@ export function createApp(deps: AppDeps) {
       })
     : undefined;
   if (web) app.use("*", web.assets);
+  if (deprecations) app.use("/v1/*", deprecations);
   app.use("/v1/*", apiCache);
   if (http.corsOrigins.length) {
     app.use(
@@ -98,7 +101,14 @@ export function createApp(deps: AppDeps) {
         origin: http.corsOrigins,
         credentials: true,
         allowHeaders: ["Content-Type", "Authorization", "X-Request-Id"],
-        exposeHeaders: ["X-Request-Id", "Retry-After", "RateLimit-Policy", "RateLimit"],
+        exposeHeaders: [
+          "X-Request-Id",
+          "Retry-After",
+          "RateLimit-Policy",
+          "RateLimit",
+          "Deprecation",
+          "Sunset",
+        ],
       }),
     );
   }

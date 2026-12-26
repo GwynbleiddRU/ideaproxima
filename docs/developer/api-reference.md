@@ -4,7 +4,7 @@
 
 Every endpoint, request and response of the Ideaproxima API, generated from the same schemas the server
 validates against and the test suite checks every response with. The machine-readable form is
-[`api/openapi.json`](api/openapi.json) (also served live at `GET /v1/openapi.json`). Conventions —
+[`api/openapi.json`](api/openapi.json) (also served live at `GET /v1/openapi.json`). See the [API changelog](api-changelog.md). Conventions —
 authentication, errors, pagination, idempotency — are explained in the [developer guide](developer-guide.md#api-conventions).
 
 **111 endpoints.** Access “signed in” means a session (Bearer token or `ip_session` cookie) is required; further restrictions are listed per endpoint.

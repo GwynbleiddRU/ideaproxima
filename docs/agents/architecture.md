@@ -416,6 +416,22 @@ ICU overrides so the formatter can render the English fallback. The web loads th
 defers reading and account sections until their screens open. A native reviewer signs off each translation
 before its locale can be released. Draft generation runs offline from the product.
 
+### ADR-31 The frozen v1 contract
+
+On 2026-12-27 the owner approved Decision 14 for the [111-operation contract](../../packages/contracts/baseline/v1.json).
+The [review](production/12-public-api.md#implementation-notes) retains the existing visibility flags and
+the operations used outside the web interface. This decision covers compatibility only. Launch requires
+its own review and owner decision.
+
+An old client must still be able to send every documented request and decode every result. The browser
+accepts extra properties, but a strict telemetry reader rejects them and many published response objects
+are closed. Use a new resource for additional data in those cases. Keep deprecated shapes in service for
+the lifetime of v1. A breaking change requires an owner decision and a parallel v2.
+
+The suite checks the original snapshot and subsequent releases independently of today's catalogue and
+response tests. The [changelog](../developer/api-changelog.md) compares adjacent snapshots. Release
+instructions and the limits of automated comparison are in the [developer guide](../developer/developer-guide.md#api-conventions).
+
 ## How to extend safely
 
 - **New vocabulary value** (stage, relation type, stance kind, …): add it in `packages/domain/src/vocabulary/*`,

@@ -29,8 +29,11 @@ when changing the API, and why.
    Public idea resources carry no viewer state. The signed-in reader retrieves their stances, ratings, stewardship and involvements from the private, no-store viewer sub-resource.
    Declare cache scope on every GET. Shared responses require an explicitly public anonymous success. Credentials, errors and responses setting a cookie receive `private, no-store`. Keep negotiated locale and encoding variants distinct at the proxy.
 8. **Visibility follows the subject.** Moderation hides whole subjects or redacts registered fields. Public readers and authors see the same placeholders. Moderator reads can retrieve the recorded text. DTO builders batch field redactions, including nested references. Feeds resolve current subject labels and strip free text from historical payloads by action. The moderation log publishes the deciding moderator, statement, policy code and decision ID even for hidden subjects. Public statements can themselves be redacted. Both the inbox and the mail worker apply that redaction when reading a decision.
-9. **Additive evolution.** New fields and endpoints are additive within `/v1`, and clients ignore unknown fields.
-   Breaking changes mean `/v2` mounted beside `/v1`, reusing the same services.
+9. **Additive evolution.** [ADR-31](architecture.md#adr-31-the-frozen-v1-contract) protects `/v1`. Accept
+   old requests and keep new responses readable by old clients. Extra fields break closed objects. Prefer
+   a new endpoint there. Mark an operation with `deprecated` or a field with `.meta(deprecatedField(notice))`.
+   Publish the dates and replacement in the reference and send `Deprecation` and `Sunset` headers.
+   Keep serving deprecated shapes in v1. Removal requires an owner-approved parallel `/v2`.
 10. **The contract leads.** Change `packages/contracts` first (schema + `ENDPOINTS`), then the service and route,
     then tests, then `npm run docs:api`. The suite enforces all four stay consistent (see ADR-14).
 
@@ -41,7 +44,8 @@ when changing the API, and why.
 | Request validation      | `apps/api/src/http/input.ts` (`jsonBody`, `queryOf`) | A request does not match its zod schema (400).                                                                                                                |
 | Response contract check | `apps/api/test/harness.ts` (`assertContract`)        | A successful response does not deep-equal its schema-parsed form, has an undocumented status, or the route is not catalogued; or an error lacks the envelope. |
 | Catalogue ↔ routes      | `apps/api/test/contract.test.ts`                     | A route exists without a catalogue entry, or vice versa.                                                                                                      |
-| Docs freshness          | `apps/api/test/contract.test.ts`                     | `docs/developer/api-reference.md` or `docs/developer/api/openapi.json` differ from what `npm run docs:api` would generate.                                    |
+| Docs freshness          | `apps/api/test/contract.test.ts`                     | The reference, changelog or OpenAPI differ from what `npm run docs:api` would generate.                                                                       |
+| Released contracts      | `apps/api/test/compatibility.test.ts`                | The original snapshot changes or an operation breaks a released contract.                                                                                     |
 | Endpoint coverage       | `scripts/run-tests.ts`                               | A full test run never exercised some catalogued endpoint.                                                                                                     |
 
 ## Known gaps

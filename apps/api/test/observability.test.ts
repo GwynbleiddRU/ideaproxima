@@ -227,7 +227,7 @@ it("includes IDs on early exits and uses documented codes for Hono exceptions", 
   });
   expect(oversized.status).toBe(413);
   expect(oversized.headers.get("Access-Control-Expose-Headers")).toBe(
-    "X-Request-Id,Retry-After,RateLimit-Policy,RateLimit",
+    "X-Request-Id,Retry-After,RateLimit-Policy,RateLimit,Deprecation,Sunset",
   );
   expect(await oversized.json()).toMatchObject({
     error: { code: "payload_too_large", requestId: "early-exit-id" },

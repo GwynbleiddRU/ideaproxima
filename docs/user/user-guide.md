@@ -478,6 +478,14 @@ has no translation yet, it opens in English with a note in your display language
 Researchers and integrators can use the API without any interface. The base path is `/v1`. The complete list of
 endpoints with every field is available from the OpenAPI link in the footer.
 
+Public reads need no key. For account actions, keep your session token private. It carries your account
+permissions. Scoped API keys and bulk public downloads are unavailable. You can still request your own
+account export. Retrying a submission such as a comment can create a second copy.
+
+Existing v1 requests and response shapes remain supported. If a response includes `Deprecation` and
+`Sunset` headers, check the operation in the API reference for the affected field or endpoint and its
+replacement. The date gives you a migration target. The original operation stays available in v1.
+
 Use `GET /v1/locales` to find supported product languages. To preview one, add `?locale=ru` to vocabulary or
 topic requests, or send an `Accept-Language` header. Accounts can save a preference through `PATCH /v1/me`.
 Available translations appear in the requested language. Vocabulary and errors use English for missing

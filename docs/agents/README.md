@@ -75,6 +75,8 @@ is a product decision, not a refactor. Discuss it, then update the docs.
 10. **The contract is executable.** Every route is declared in `packages/contracts/src/endpoints.ts` with its request
     and response schemas. Tests reject any response that does not exactly match its schema, any route missing from
     the catalogue, stale generated docs, and any catalogued endpoint left untested. Change the contract first.
+    [ADR-31](architecture.md#adr-31-the-frozen-v1-contract) freezes `/v1` from 2026-12-27. Preserve valid
+    requests and every old response decoder, including closed objects. Never regenerate the baseline.
 11. **Check-then-write needs a lock.** Any write that reads before it inserts (idempotent operations, find-or-create,
     derived refreshes) takes an advisory lock per logical key (`lockKey`/`lockKeys`). Verify with `npm run test:pg`:
     PGlite cannot reveal races.

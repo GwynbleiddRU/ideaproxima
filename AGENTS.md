@@ -43,7 +43,7 @@ apps/web             React 19 single-page app (Vite, TanStack Router and Query, 
 | `npm test -- apps/api/test/ideas.test.ts` | One file (endpoint coverage is only enforced on full runs)                                                |
 | `npm run test:pg`                         | The same suite on PostgreSQL 17 (`npm run db:up` first); needed after SQL, locking or transaction changes |
 | `npm run test:e2e`                        | Build, then the browser audit; needed after interface changes                                             |
-| `npm run docs:api`                        | Regenerate the API reference and OpenAPI after any contract change                                        |
+| `npm run docs:api`                        | Regenerate the API reference, changelog and OpenAPI after any contract change                             |
 | `npm run db:generate`                     | Generate a migration after editing `apps/api/src/db/schema`                                               |
 | `npm run format`                          | Prettier, which also checks Markdown                                                                      |
 
@@ -65,7 +65,8 @@ PGlite runs on one connection, so races only show under `npm run test:pg`.
   withdraw, retract or hide instead. A new fact table gets a guard in a hand-written migration.
 - **The contract leads.** Every route is declared once in `packages/contracts/src/endpoints.ts`. Responses must
   match their schemas exactly, every endpoint must be exercised by a test, and the generated reference must be
-  fresh. Change the contract first, then the service, the route and the test.
+  fresh. Change the contract first, then the service, the route and the test. Preserve the frozen
+  [v1 contract](docs/agents/architecture.md#adr-31-the-frozen-v1-contract) and every released client.
 - **A domain write follows one shape:** `authorize()` → `inTransaction()` → domain rules → the fact →
   `recordActivity()` → `refreshIdeaMetrics()` when signals change. A check followed by a write needs `lockKey()`.
 - **Derived data has one writer and is rebuildable.** `modules/metrics` owns `idea_metrics`. `modules/search` owns `search_documents`.
@@ -121,8 +122,9 @@ it depends on already in place. Never run two steps at once.
 - `npm run docs:check` verifies every relative link and `#anchor` in every Markdown file, this one included.
   In documents outside `prompts/`, name files under `prompts/` as inline code, not as links, so the check
   passes whether or not the folder is published.
-- Generated files are never edited by hand: `docs/developer/api-reference.md`, `docs/developer/api/openapi.json`
-  and the migrations Drizzle generated. Applied migrations are never edited at all.
+- Generated files are never edited by hand: `docs/developer/api-reference.md`, `docs/developer/api-changelog.md`,
+  `docs/developer/api/openapi.json` and the migrations Drizzle generated. Applied migrations and snapshots
+  under `packages/contracts/baseline/` are never edited at all.
 - In raw SQL, qualify every column with its table. Drizzle renders a single-table select's column bare, and
   inside a correlated subquery it silently binds to the inner table.
 - Dependencies are pinned for reasons (TypeScript `~5.9`, PGlite `^0.3.16`, Playwright `1.63.0`, Node ≥ 22.19).

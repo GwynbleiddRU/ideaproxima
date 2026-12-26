@@ -97,8 +97,8 @@ below.
    a global "Future Atlas" (needs a whole-graph endpoint, e.g. `GET /v1/graph?topic=`); a steward inbox across
    ideas (needs `GET /v1/me/pending`); "useful" state per viewer for comments and
    arguments (needs viewer state on those DTOs).
-7. **Typed API client** generated from `ENDPOINTS` (the web app's `src/api/*` modules are hand-written today, typed
-   by `@ideaproxima/contracts`; generation would remove that duplication of paths).
+7. **Typed API client.** [Step 40](production/12-public-api.md#implementation-notes) froze the contract and
+   added compatibility checks. The web modules remain hand-written until client generation in Step 43.
 8. **Follows, bookmarks, notifications** (personal state: `follows`, `bookmarks` tables; digest jobs from the
    ledger).
 9. **Duplicate handling** — similar-idea and similar-claim suggestions at creation, and moderator merges (open
@@ -117,7 +117,8 @@ below.
 ## P3 — the archive as a public good
 
 16. **Semantic search** (pgvector) across ideas, claims and sources.
-17. **Open data:** periodic dumps of facts (not derived data) under the chosen licence; API keys and quotas.
+17. **Open data.** The frozen API supports public reads. Scoped keys and quotas await Step 43.
+    Public fact downloads await Step 44 and the owner's contribution licence.
 18. **Durability:** yearly archival snapshots (e.g. Zenodo DOIs) so the collective memory outlives the platform.
 19. **Organisation accounts.**
 

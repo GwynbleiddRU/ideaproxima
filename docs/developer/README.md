@@ -9,5 +9,7 @@ For people who change, test, deploy or integrate with Ideaproxima.
 | [API reference](api-reference.md)      | Every endpoint, parameter, request and response field. **Generated** by `npm run docs:api`; never edit by hand.                                                                                                                            |
 | [`api/openapi.json`](api/openapi.json) | The same as an OpenAPI 3.1 document (also served at `GET /v1/openapi.json`). **Generated.**                                                                                                                                                |
 
+[API changelog](api-changelog.md) tracks changes since the v1 freeze. Regenerate it with `npm run docs:api`.
+
 The _reasons_ behind the architecture (decision records, domain and data-model reasoning) are in
 [`../agents/`](../agents/README.md). They are written for agents, and they are equally useful to human maintainers.

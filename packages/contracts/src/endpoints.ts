@@ -29,7 +29,23 @@ export function cacheControl(rule?: CacheRule): string {
   return rule?.scope === "private" ? "private, no-store" : "no-store";
 }
 
+export interface Deprecation {
+  /** Calendar dates in UTC, YYYY-MM-DD. */
+  since: string;
+  sunset: string;
+  replacement: string;
+}
+
+/** Pass to .meta() on the final field schema, including any optional/nullable wrapper. */
+export function deprecatedField(notice: Deprecation) {
+  for (const date of [notice.since, notice.sunset]) z.iso.date().parse(date);
+  if (notice.sunset <= notice.since || !notice.replacement.trim())
+    throw new Error("Deprecation needs a later sunset and a replacement");
+  return { deprecated: true, "x-deprecation": notice };
+}
+
 export interface EndpointSpec {
+  deprecated?: Deprecation;
   cache?: CacheRule;
   method: HttpMethod;
   /** Path with `:param` placeholders, including the /v1 prefix. */
