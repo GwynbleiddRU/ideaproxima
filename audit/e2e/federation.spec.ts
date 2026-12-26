@@ -71,6 +71,9 @@ test("register with Google, link GitHub, then return to the same account with Gi
     await page.getByRole("checkbox").check();
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(page).toHaveURL(origin + "/");
+    await expect(
+      page.getByRole("heading", { name: "What could humanity become?", exact: true }),
+    ).toBeVisible();
     await page.goto(origin + "/account");
     await page.getByRole("button", { name: "Link GitHub" }).click();
     await expect(page.getByRole("button", { name: "GitHub linked" })).toBeDisabled();

@@ -207,7 +207,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 35   | 10   | C     | Backups and the weekly automated restore drill                                                             | Local drill approved  | Done 2026-12-23 |
 | 36   | 10   | D     | Supply-chain and runtime hardening, edge settings                                                          | —                     | Done 2026-12-23 |
 | 37   | 10   | E     | Runbooks, retention jobs, compliance documents                                                             | —                     | Done 2026-12-26 |
-| 38   | 05   | D     | Glossaries, drafts in eleven languages, `i18n:check`, pseudo-locale, audits in `de`, `ar`, `ja`            | Decision 3            | Not started     |
+| 38   | 05   | D     | Glossaries, drafts in eleven languages, `i18n:check`, pseudo-locale, audits in `de`, `ar`, `ja`            | Decision 3 confirmed  | Done 2026-12-26 |
 | 39   | 10   | F     | Game day on the production layout                                                                          | —                     | Not started     |
 | 40   | 12   | A     | Contract freeze: checklist, baseline, compatibility test, deprecation mechanism                            | Decision 14           | Not started     |
 | 41   | 14   | —     | Launch-readiness review and report                                                                         | The launch decision   | Not started     |
@@ -329,7 +329,7 @@ default.
 | --- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------- |
 | 1   | Download the moderation models                                              | Done 2026-11-17 (sources above)                                              | —                |
 | 2   | The twelve languages, and which must be `released` at launch                | en, zh-Hans, es, ar, pt-BR, id, fr, ja, ru, de, hi, ko; all `beta`           | Step 6           |
-| 3   | Native reviewers for each language                                          | None yet: languages ship as `beta` until reviewed                            | Step 38          |
+| 3   | Native reviewers for each language                                          | Owner confirmed beta until native sign-off on 2026-12-26. Reviewers pending. | Step 38          |
 | 4   | The content policy and its reason codes                                     | Plan 07 policy, twelve codes and severities approved 2026-12-03              | Step 19          |
 | 5   | Which reasons may hide content automatically                                | Owner selects narrow, high-precision reasons per language after phase E      | Step 47          |
 | 6   | Hold new accounts' content for the seconds an assessment takes              | Only during active enforcement, with a strict timeout and fail-open release  | Step 47          |

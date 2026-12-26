@@ -2,8 +2,93 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { ClaimDetailDto, IdeaClaimDto, IdeaDetail } from "@ideaproxima/contracts";
 import { DEMO, IDEA, settle, signIn, watchErrors } from "./helpers";
+import { UI_DRAFTS } from "../../apps/web/src/locales/drafts";
+import { englishMessages, type MessageId } from "../../apps/web/src/locales/messages";
 
 const ideaPath = `/ideas/${IDEA.slug}`;
+
+for (const locale of ["de", "ar", "ja"] as const) {
+  test(`the ${locale} draft renders reading, account, moderation and policy screens`, async ({
+    page,
+  }, info) => {
+    test.setTimeout(150_000);
+    const errors = watchErrors(page);
+    const width = locale === "de" ? 1280 : 390;
+    await page.setViewportSize({ width, height: 844 });
+    await page.addInitScript((tag) => localStorage.setItem("ip-locale", tag), locale);
+    const copy = (id: MessageId) => {
+      const line = UI_DRAFTS[locale]?.[id];
+      expect(line, id).toBeTruthy();
+      expect(line, id).not.toBe(englishMessages[id]);
+      return line!;
+    };
+    async function visit(path: string, id: MessageId) {
+      expect((await page.goto(path))?.ok()).toBe(true);
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
+      await expect(page.getByRole("main").getByText(copy(id), { exact: true }).first()).toBeVisible();
+      await settle(page);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(
+        width + 1,
+      );
+    }
+
+    await visit("/forgot-password", "auth.forgot");
+    await page.screenshot({ path: info.outputPath("account-recovery.png"), fullPage: true });
+    await visit("/join", "auth.join");
+    await visit("/", "home.domains.title");
+    await visit("/explore", "explore.title");
+    await page.screenshot({ path: info.outputPath("explore.png"), fullPage: true });
+    await visit(ideaPath, "idea.overview.lifecycle");
+    await expect(page.getByRole("heading", { name: IDEA.title, exact: true })).toHaveAttribute("lang", "en");
+    await page.screenshot({ path: info.outputPath("idea.png"), fullPage: true });
+    for (const [tab, id] of [
+      ["evidence", "idea.evidence.eyebrow"],
+      ["discussion", "idea.discussion.arguments"],
+      ["connections", "idea.connections.directionsHelp"],
+      ["practice", "idea.practice.initiatives"],
+      ["history", "idea.history.stages"],
+    ] as const) {
+      await visit(ideaPath + "/" + tab, id);
+    }
+    await visit("/topics", "nav.topics");
+    await visit("/about", "about.title");
+    await visit("/policies/content", "policy.fallback");
+    await expect(
+      page.locator("article[lang=en]").getByRole("heading", { name: "Content policy" }),
+    ).toBeVisible();
+    await page.screenshot({ path: info.outputPath("content-policy.png"), fullPage: true });
+
+    await signIn(page, { email: "demo-idris@demo.ideaproxima.invalid", password: DEMO.password });
+    await visit("/new", "editor.new.title");
+    await visit("/account", "nav.account");
+    await page.screenshot({ path: info.outputPath("account.png"), fullPage: true });
+    await visit("/account/moderation", "nav.moderationNotices");
+    await visit("/moderation/cases", "nav.moderatorQueue");
+    await page.screenshot({ path: info.outputPath("moderation-queue.png"), fullPage: true });
+    if (locale === "ar") {
+      for (const colorScheme of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme });
+        const { violations } = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze();
+        expect(violations.filter(({ impact }) => impact === "serious" || impact === "critical")).toEqual([]);
+      }
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test("the pseudo-locale expands interface text and preserves contributed text", async ({ page }, info) => {
+  test.skip(process.env.AUDIT_PSEUDO !== "1", "Requires the locale-audit web build");
+  await page.goto(ideaPath + "?hl=en-XA");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en-XA");
+  const heading = page.getByRole("heading", { name: IDEA.title, exact: true });
+  await expect(heading).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("heading", { name: /^［.+~.+］$/ }).first()).toBeVisible();
+  await settle(page);
+  await page.screenshot({ path: info.outputPath("en-XA-idea.png"), fullPage: true });
+});
 
 test("an anonymous reader can switch language on a canonical idea URL", async ({ page }) => {
   const errors = watchErrors(page);
@@ -38,7 +123,7 @@ test("an anonymous reader can switch language on a canonical idea URL", async ({
   await expect(page.getByText("Замысел", { exact: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "Язык интерфейса" }).click();
   await picker.getByRole("radio", { name: /日本語/ }).check();
-  await picker.getByRole("button", { name: "Apply language" }).click();
+  await picker.getByRole("button", { name: "Применить язык" }).click();
   await expect(page).toHaveURL(/\?hl=ja$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
   expect(errors).toEqual([]);
@@ -142,7 +227,10 @@ test("the account picker saves its preference and an explicit URL overrides it",
   expect(response.ok()).toBeTruthy();
   await page.goto("/account");
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
-  await page.getByRole("button", { name: "Язык интерфейса" }).last().click();
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: /^Язык интерфейса / })
+    .click();
   const picker = page.getByRole("dialog");
   await picker.getByRole("radio", { name: /हिन्दी/ }).check();
   await page.route("**/v1/me", (route) =>
@@ -150,21 +238,26 @@ test("the account picker saves its preference and an explicit URL overrides it",
       ? route.fulfill({ status: 503, json: { error: { code: "unavailable", message: "Try again." } } })
       : route.continue(),
   );
-  await picker.getByRole("button", { name: "Apply language" }).click();
-  await expect(picker.getByRole("alert")).toHaveText("Could not change the display language. Try again.");
+  await picker.getByRole("button", { name: "Применить язык" }).click();
+  await expect(picker.getByRole("alert")).toHaveText(
+    "Не удалось изменить язык интерфейса. Попробуйте ещё раз.",
+  );
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
   await page.unroute("**/v1/me");
-  await picker.getByRole("button", { name: "Apply language" }).click();
+  await picker.getByRole("button", { name: "Применить язык" }).click();
   await expect(picker).toHaveCount(0);
   await expect(page.locator("html")).toHaveAttribute("lang", "hi");
-  await expect(page.getByRole("heading", { name: "Profile", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "प्रोफ़ाइल", exact: true })).toBeVisible();
   const me = await (await page.request.get("/v1/me")).json();
   expect(me.preferences.locale).toBe("hi");
   await page.goto("/account?hl=ja");
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
-  await page.getByRole("button", { name: "表示言語" }).last().click();
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: /^表示言語 / })
+    .click();
   await picker.getByRole("radio", { name: /العربية/ }).check();
-  await picker.getByRole("button", { name: "Apply language" }).click();
+  await picker.getByRole("button", { name: "言語を適用" }).click();
   await expect(picker).toHaveCount(0);
   await expect(page).toHaveURL(/\/account\?hl=ar$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
@@ -190,7 +283,7 @@ test("the Arabic fixture reaches discovery, the idea layout and each idea tab", 
   await expect(page.getByRole("heading", { name: "استكشف الأفكار" })).toBeVisible();
   await page.getByRole("button", { name: "عوامل التصفية" }).click();
   const filters = page.getByRole("dialog", { name: "عوامل التصفية" });
-  await expect(filters.getByPlaceholder("Filter by words in title or text")).toBeVisible();
+  await expect(filters.getByPlaceholder("صفِّ حسب الكلمات في العنوان أو النص")).toBeVisible();
   await page.keyboard.press("Escape");
   await settle(page);
   await page.screenshot({ path: info.outputPath("explore.png"), fullPage: true });
@@ -260,7 +353,7 @@ test("the Arabic fixture reaches the remaining reading and editor screens", asyn
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     if (name === "editor") {
       await expect(page.getByPlaceholder("سم الفكرة")).toBeVisible();
-      await expect(page.getByLabel("In two or three sentences")).toBeVisible();
+      await expect(page.getByLabel("في جملتين أو ثلاث")).toBeVisible();
     }
     if (name === "activity") {
       const row = page.getByRole("listitem").filter({ hasText: IDEA.title });
@@ -288,7 +381,7 @@ test("the Arabic fixture renders dialogs, mutation toasts and error feedback", a
   expect(user.ok()).toBeTruthy();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/account");
-  await expect(page.getByRole("heading", { name: "حسابك" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "حسابك", exact: true })).toBeVisible();
   await settle(page);
   await page.screenshot({ path: info.outputPath("account.png"), fullPage: true });
 
@@ -312,7 +405,7 @@ test("the Arabic fixture renders dialogs, mutation toasts and error feedback", a
   await page.unroute(profileUrl);
 
   await page.goto(ideaPath);
-  await page.getByRole("button", { name: "Evaluate", exact: true }).click();
+  await page.getByRole("button", { name: "قيّم", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "قيّم «" + IDEA.title + "»" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: "إغلاق" })).toBeVisible();

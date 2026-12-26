@@ -9,8 +9,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createQueryClient } from "./app/query-client";
 import { createAppRouter } from "./app/router";
-import { readLocalePreference, resolveLocale } from "./locales/preferences";
-import { activateLocale } from "./locales/runtime";
+import { readLocalePreference } from "./locales/preferences";
+import { activateLocale, resolveDisplayLocale } from "./locales/runtime";
 import { startBrowserTelemetry } from "./lib/browser-telemetry";
 
 // Handle missing chunks before locale or route imports. Suppress Vite's rethrow
@@ -36,7 +36,7 @@ startBrowserTelemetry(
 );
 
 const explicit = new URLSearchParams(location.search).get("hl") ?? undefined;
-const locale = resolveLocale(explicit, readLocalePreference(), undefined, navigator.languages);
+const locale = resolveDisplayLocale(explicit, readLocalePreference(), undefined, navigator.languages);
 try {
   await activateLocale(locale);
 } catch (error) {

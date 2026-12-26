@@ -1,10 +1,10 @@
 import { Suspense, createContext, lazy, use, useState, type MouseEvent, type ReactNode } from "react";
 import type { IdeaDetail } from "@ideaproxima/contracts";
 import { useAuthGate } from "@/components/auth";
-import { loadExtendedEnglish } from "@/locales/runtime";
+import { loadRouteCatalogue } from "@/locales/runtime";
 
 const IdeaActionDialogs = lazy(async () => {
-  const [dialog] = await Promise.all([import("./IdeaActionDialogs"), loadExtendedEnglish()]);
+  const [dialog] = await Promise.all([import("./IdeaActionDialogs"), loadRouteCatalogue()]);
   return dialog;
 });
 

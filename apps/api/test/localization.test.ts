@@ -58,7 +58,8 @@ it("lists the twelve beta locales and negotiates explicit, anonymous and default
   expect(en.headers.get("content-language")).toBe("en");
   expect(ru.body.stages[0]).toMatchObject({ key: "imagined", label: "Замысел" });
   expect(en.body.stages[0]).toMatchObject({ key: "imagined", label: "Imagined" });
-  expect(ru.body.stages[0]!.description).toBe(en.body.stages[0]!.description);
+  expect(ru.body.stages[0]!.description).not.toBe(en.body.stages[0]!.description);
+  expect(alias.body.stages[0]).toMatchObject({ key: "imagined", label: "构想阶段" });
 });
 
 it("persists, overrides and clears account preferences without changing the public profile", async () => {
@@ -215,8 +216,10 @@ it("serves seeded and admin translations with canonical fallback and keeps idea 
   await ensureBaseTopics(h.db);
   const listed = await h.call<TopicDetailDto[]>("GET", "/topics", { headers: russian });
   expect(listed.body.find(({ slug }) => slug === "energy")!.name).toBe(body.name);
-  expect(listed.body.find(({ slug }) => slug === "technology")!.name).toBe("Technology");
+  expect(listed.body.find(({ slug }) => slug === "technology")!.name).not.toBe("Technology");
   expect(listed.headers.get("content-language")).toBe("ru");
+  const german = await h.call<TopicDetailDto>("GET", "/topics/energy?locale=de");
+  expect(german.body).toMatchObject({ slug: en.body.slug, id: en.body.id, name: "Energie" });
 
   const idea = await h.idea(member.token, { topics: ["energy"] });
   const detail = await h.call("GET", `/ideas/${idea.slug}?locale=ru`);

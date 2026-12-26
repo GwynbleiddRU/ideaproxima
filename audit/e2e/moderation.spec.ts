@@ -151,12 +151,13 @@ for (const scheme of ["light", "dark"] as const) {
         ),
       );
       const path = `/ideas/${IDEA.slug}/discussion`;
-      const body = "The field office publishes its telephone number in the directory. " + randomUUID();
-      const note = "Private reporter observation " + scheme;
-      const internal = "Private reviewer evidence " + scheme;
-      const statement = "The published number appeared to be personal. " + scheme;
-      const appeal = "The field office has listed this number in its public directory. " + scheme;
-      const reversed = "The reviewer verified the public directory listing. " + scheme;
+      const scenario = scheme + " " + randomUUID();
+      const body = "The field office publishes its telephone number in the directory. " + scenario;
+      const note = "Private reporter observation " + scenario;
+      const internal = "Private reviewer evidence " + scenario;
+      const statement = "The published number appeared to be personal. " + scenario;
+      const appeal = "The field office has listed this number in its public directory. " + scenario;
+      const reversed = "The reviewer verified the public directory listing. " + scenario;
       const comment = await author.request.post(`/v1/ideas/${IDEA.slug}/comments`, {
         data: { kind: "comment", body },
       });

@@ -11,8 +11,12 @@ const proxy = { "/v1": { target: apiTarget, changeOrigin: false } };
 // refuse. Browsers opening http://localhost:3000 fall back to 127.0.0.1 transparently.
 const host = "127.0.0.1";
 
-export default defineConfig({
-  plugins: [react(), localizationPlugin()],
+// Keep the shell and overview icons together. Route-only icons follow their own feature chunks.
+const entryIcons =
+  /node_modules[\\/]lucide-react[\\/].*[\\/]icons[\\/](?:arrow-right|check|chevron-right|circle-check|circle-dashed|circle-question-mark|flag|flask-conical|gauge|globe|hand-helping|info|languages|link|log-out|menu|moon|pen-line|plus|rotate-cw|scale|search|settings|shield|star|sun|triangle-exclamation-point|user|x)\.mjs$/;
+
+export default defineConfig(({ command, mode }) => ({
+  plugins: [react(), localizationPlugin(command === "serve" || mode === "locale-audit")],
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
@@ -39,7 +43,11 @@ export default defineConfig({
             { name: "react", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
             { name: "tanstack", test: /node_modules[\\/]@tanstack[\\/]/ },
             // One compressed response avoids dozens of tiny icon chunks on the busiest routes.
-            { name: "icons", test: /node_modules[\\/]lucide-react[\\/].*[\\/]icons[\\/]/ },
+            { name: "icons", test: entryIcons },
+            {
+              name: "idea-layout",
+              test: /apps[\\/]web[\\/]src[\\/]pages[\\/]idea[\\/](?:IdeaLayout\.tsx|actions\.tsx|use-idea\.ts)$/,
+            },
             // Shared shell, API and UI code is present on most routes. Compress it together while route bodies stay lazy.
             {
               name: "application",
@@ -50,4 +58,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

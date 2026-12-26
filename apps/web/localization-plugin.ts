@@ -1,37 +1,61 @@
 import { compileMessageOrThrow } from "@lingui/message-utils/compileMessage";
-import { DEFAULT_LOCALE, LOCALES } from "@ideaproxima/i18n/locales";
-import { vocabulary as russianVocabulary } from "../../packages/i18n/catalogs/ru/vocabulary.ts";
+import { DEFAULT_LOCALE, LOCALES, localeInfo, type Locale } from "@ideaproxima/i18n/locales";
+import { PRODUCT_DRAFTS } from "../../packages/i18n/src/drafts.ts";
+import vocabulary from "../../packages/i18n/catalogs/en/vocabulary.json" with { type: "json" };
+import { compileOverrides, type Catalogue } from "../../packages/i18n/build/catalogue-quality.ts";
 import type { Plugin } from "vite";
-import { englishMessages, translatedMessages } from "./src/locales/messages.ts";
+import { englishMessages } from "./src/locales/messages.ts";
+import { UI_DRAFTS } from "./src/locales/drafts.ts";
+import { expandText, PSEUDO_LOCALE } from "./src/locales/pseudo.ts";
 import { LOCALE_STORAGE_KEY, localeDirections } from "./src/locales/bootstrap.ts";
 
 const catalogueModule = "virtual:web-catalogues";
 const cataloguePrefix = "virtual:web-catalogue/";
-const extendedEnglishModule = "virtual:web-extended-english";
-const homeEnglishModule = "virtual:web-home-english";
-const compile = (entries: Record<string, string>) =>
-  Object.fromEntries(Object.entries(entries).map(([id, source]) => [id, compileMessageOrThrow(source)]));
 // Dedicated pages load these before rendering. Keep the shell's sign-in label and HTTP errors eager.
 const extendedNamespace =
-  /^(?:auth\.(?!(?:signIn|network|rateLimit)$)|factor\.(?!verifyAction$)|idea\.(?:(?:argument|claim|connections|discussion|graph|history|practice)\.|evidence\.(?!partial$))|(?:about|account|activity|activityPage|addClaim|addEvidence|claimPage|editor|evaluate|federation|home|involve|person|review|search|sourcePage|stageDialog|topic|topics)\.)/;
+  /^(?:auth\.(?!(?:signIn|network|rateLimit)$)|factor\.(?!verifyAction$)|idea\.(?:(?:argument|claim|connections|discussion|graph|history|practice)\.|evidence\.(?!partial$))|explore\.(?!(?:title|topic|more|allTopics|lenses)$)|(?:about|account|activity|activityPage|addClaim|addEvidence|claimPage|editor|evaluate|federation|home|involve|person|review|search|sourcePage|stageDialog|topic|topics)\.)/;
 const englishEntries = Object.entries(englishMessages);
-const homeNamespace = /^(?:home|activity|activityPage)\./;
-const english = JSON.stringify(
-  compile(Object.fromEntries(englishEntries.filter(([id]) => !extendedNamespace.test(id)))),
-);
-const extendedEnglish = JSON.stringify(
-  compile(
-    Object.fromEntries(
-      englishEntries.filter(([id]) => extendedNamespace.test(id) && !id.startsWith("home.")),
-    ),
-  ),
-);
-const homeEnglish = JSON.stringify(
-  compile(Object.fromEntries(englishEntries.filter(([id]) => homeNamespace.test(id)))),
-);
-const vocabularyDrafts: Readonly<Record<string, Record<string, string>>> = { ru: russianVocabulary };
+const homeNamespace =
+  /^(?:home\.|activity\.|activityPage\.|explore\.(?!(?:title|topic|more|allTopics|lenses)$))/;
+// These fields appear in the initial idea view or in cards shared by the entry pages.
+const mainVocabulary =
+  /^(?:(?:stages|stanceKinds|claimStatuses)\.|(?:sections|capacities)\.[^.]+\.label$|dimensions\.[^.]+\.(?:label$|scale\.anchors\.))/;
+const scopes = {
+  main: englishEntries.filter(([id]) => !extendedNamespace.test(id)),
+  home: englishEntries.filter(([id]) => homeNamespace.test(id)),
+  extended: englishEntries.filter(([id]) => extendedNamespace.test(id) && !id.startsWith("home.")),
+};
 
-export function localizationPlugin(): Plugin {
+function catalogue(locale: Locale | typeof PSEUDO_LOCALE, scope: keyof typeof scopes) {
+  const source = Object.fromEntries(scopes[scope]);
+  const intl = locale === PSEUDO_LOCALE ? DEFAULT_LOCALE : localeInfo(locale).intl;
+  const draft: Catalogue = locale === PSEUDO_LOCALE ? {} : (UI_DRAFTS[locale] ?? {});
+  const translated =
+    locale === PSEUDO_LOCALE
+      ? Object.fromEntries(
+          scopes[scope].map(([id, text]) => [id, ["［", ...compileMessageOrThrow(text, expandText), "］"]]),
+        )
+      : compileOverrides(source, draft, intl);
+  const english = Object.fromEntries(
+    scopes[scope]
+      .filter(([id]) => !Object.hasOwn(translated, id))
+      .map(([id, text]) => [id, compileMessageOrThrow(text)]),
+  );
+  if (locale !== DEFAULT_LOCALE) {
+    const terms = locale === PSEUDO_LOCALE ? vocabulary : PRODUCT_DRAFTS[locale]?.vocabulary;
+    for (const [id, text] of Object.entries(terms ?? {})) {
+      const eager = mainVocabulary.test(id);
+      const belongs = scope === "main" ? eager : scope === "home" ? id.startsWith("lenses.") : !eager;
+      if (belongs && text.trim() && Object.hasOwn(vocabulary, id)) {
+        translated[id] = [locale === PSEUDO_LOCALE ? "［" + expandText(text) + "］" : text];
+      }
+    }
+  }
+  return `export const english = ${JSON.stringify(english)};
+export const translated = ${JSON.stringify(translated)};`;
+}
+
+export function localizationPlugin(pseudo: boolean): Plugin {
   return {
     name: "web-localization",
     transformIndexHtml: {
@@ -51,27 +75,25 @@ export function localizationPlugin(): Plugin {
           ),
     },
     resolveId(id) {
-      return id === catalogueModule ||
-        id === extendedEnglishModule ||
-        id === homeEnglishModule ||
-        id.startsWith(cataloguePrefix)
-        ? `\0${id}`
-        : undefined;
+      return id === catalogueModule || id.startsWith(cataloguePrefix) ? `\0${id}` : undefined;
     },
     load(id) {
-      if (id === `\0${extendedEnglishModule}`) return `export default ${extendedEnglish};`;
-      if (id === `\0${homeEnglishModule}`) return `export default ${homeEnglish};`;
       if (id === `\0${catalogueModule}`) {
-        const loaders = LOCALES.map(
-          ({ tag }) => `${JSON.stringify(tag)}: () => import(${JSON.stringify(cataloguePrefix + tag)})`,
-        );
-        return `const loaders = {${loaders.join(",")}}; export const loadCatalogue = (locale) => loaders[locale]();`;
+        const tags = LOCALES.map(({ tag }) => tag as Locale | typeof PSEUDO_LOCALE);
+        if (pseudo) tags.push(PSEUDO_LOCALE);
+        const loaders = tags.map((tag) => {
+          const parts = Object.keys(scopes).map(
+            (scope) => `${scope}: () => import(${JSON.stringify(cataloguePrefix + tag + "/" + scope)})`,
+          );
+          return `${JSON.stringify(tag)}: {${parts.join(",")}}`;
+        });
+        return `const loaders = {${loaders.join(",")}};
+export const pseudoAvailable = ${pseudo};
+export const loadCatalogue = (locale, scope) => loaders[locale][scope]();`;
       }
       if (!id.startsWith(`\0${cataloguePrefix}`)) return;
-      const locale = id.slice(cataloguePrefix.length + 1);
-      const drafts: Readonly<Record<string, Record<string, string>>> = translatedMessages;
-      return `export const english = ${english};
-export const translated = ${JSON.stringify(compile({ ...vocabularyDrafts[locale], ...drafts[locale] }))};`;
+      const [locale, scope] = id.slice(cataloguePrefix.length + 1).split("/");
+      return catalogue(locale as Locale | typeof PSEUDO_LOCALE, scope as keyof typeof scopes);
     },
   };
 }

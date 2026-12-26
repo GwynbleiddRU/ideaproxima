@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/05-localization-prompt.md`.
 
-| Status     | Phases A through C2 complete (steps 6–9, 2026-11-25). Phase D is step 38.                                                                     |
+| Status     | Complete through phase D (step 38, 2026-12-26). Eleven beta drafts await native sign-off.                                                     |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | Depends on | [01](01-operational-foundations.md) (configuration, logs); phase D on every interface change before step 38                                   |
 | Unblocks   | Every later plan's strings and error reasons; [06](06-multilingual-content-and-search.md); localised e-mail in [04](04-accounts-and-trust.md) |
@@ -491,3 +491,81 @@ Latin digits in Arabic. Full translation drafts and release checks are phase D.
 
 The next eligible row is **step 10 (plan 03, phase A)**. Use `prompts/api/03-rate-limiting-prompt.md` for the
 GCRA engine and its store conformance checks, trust tiers and policy catalogue.
+
+### Phase D, step 38 (2026-12-26)
+
+Verified rows 1–37 and their implementation history on local `main` at
+`bbf48bed1221c0dcb607605ec6b1436c48ddb9b4`. Reran the Step 37 preflight retention fixture with Git's
+POSIX shell. The unfiltered baseline passed typechecking and lint and stopped at Prettier on the existing
+uncommitted spacing change in plan 08.
+
+**Decision 3.** The owner confirmed beta status until each native reviewer signs off. All eleven drafts
+await review: `zh-Hans`, `es`, `ar`, `pt-BR`, `id`, `fr`, `ja`, `ru`, `de`, `hi` and `ko`.
+English retains its existing source status.
+
+**Drafts and checks.** Wrote the glossaries first, then drafted catalogue text offline with
+`facebook/m2m100_418M` at revision `55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636`. Preserved ICU
+arguments, rich placeholders and the established copy. For translated plurals, the drafter filled target
+categories using the available branches, then adjusted selected Arabic and Russian messages. Category
+coverage is structural. Native reviewers still need to check inflection, terminology, idiom and remaining
+machine phrasing. Account security emails and base topic names received a separate editing pass.
+
+`npm run i18n:status` reports the following usable coverage for **each** of the twelve locales.
+`npm run i18n:check` runs in `npm run check` and reports per-message diagnostics. It fails on English
+source or released catalogue defects and warns for beta. The build skips unusable overrides and the
+runtime formats the English fallback in English.
+
+| Interface | Vocabulary | Base topic fields | Errors  | Validation | Email | Glossary |
+| --------- | ---------- | ----------------- | ------- | ---------- | ----- | -------- |
+| 1165/1165 | 309/309    | 24/24             | 123/123 | 17/17      | 18/18 | 14/14    |
+
+The existing idempotent seed installs the new base topic drafts without overwriting existing topic text.
+The anonymous server-rendered preview and no-script notice keep their English copy. The launch report
+should list the English-only [Content policy](../../user/content-policy.md), [Terms](../../user/terms.md),
+[Privacy notice](../../user/privacy.md), [Contact](../../user/contact.md) and [User guide](../../user/user-guide.md).
+
+**Transfer and pseudo-locale.** The first full-draft Russian idea visit transferred 167.0 KiB of JavaScript
+against the 160 KiB ceiling. Splitting the locale by screen, grouping the idea layout dependencies, and
+limiting the eager icon chunk brought the Russian visit to 155.7 KiB. Measured on Chromium using the same
+demo page, with the telemetry collector included and a fresh browser context per visit.
+
+| Cold Chromium visit | JavaScript (KiB) | CSS (KiB) | LCP (ms) | CLS   |
+| ------------------- | ---------------- | --------- | -------- | ----- |
+| Home, English       | 156.1            | 17.5      | 352      | 0.012 |
+| Explore, English    | 145.4            | 15.0      | 212      | 0.005 |
+| Idea, English       | 152.5            | 13.7      | 320      | 0.001 |
+| Idea, Russian       | 155.7            | 13.7      | 380      | 0.008 |
+
+Results are in the ignored `audit/artifacts/performance-38469.json`. The separate Chromium
+`locale-audit` build passed the `en-XA` screenshot scenario, covering expanded interface labels and
+unchanged English contribution text. The development and audit locale is absent from the production
+picker, saved preferences and API locale list.
+
+**Repository checks.** `npm run check` passed typechecking, lint, formatting, documentation links,
+catalogue checks, tests and build with the pre-existing plan 08 spacing edit temporarily excluded from
+Prettier. The ignore file was restored byte-for-byte. The suite passed 415 tests with six PostgreSQL-only
+skips, and all 111 endpoints were exercised and contract-checked. `npm run docs:api` reproduced both
+tracked artifacts.
+
+**Browser audit.** German, Arabic and Japanese passed the locale journeys in Chromium, Firefox, desktop
+WebKit and phone WebKit. The journeys cover discovery, every idea tab, proposing an idea, account
+access and recovery, moderation notices and queue, and policy fallback. Arabic idea and moderation
+views passed axe in both themes. The ignored `audit/artifacts/report-*-38443/` reports hold screenshots
+from the final locale build. A concurrent run exceeded the English idea's LCP budget once. All four
+budgets passed in the standalone final Chromium run.
+
+The initial `npm run test:e2e -- --retries=1` passed 104 Chromium and 67 phone WebKit checks. Desktop
+WebKit passed 99 checks and timed out during axe in the light moderation journey. The retry found the
+previous attempt's decision text in the shared fixture. The moderation spec now uses unique text per
+attempt, and all six desktop WebKit moderation checks passed on a fresh fixture. The initial Firefox
+audit passed 97 checks, recovered registration and topic browsing on retry, and aborted the federation
+navigation. The federation spec now waits for the landing page to render before opening account
+settings. That flow passed on the next full Firefox run. The same run exposed aborted account-email
+navigations. Those tests now wait for the preceding page and sign-out transition before opening the
+next document. Both account-email modes and federation passed on the final Firefox retest. The
+optional pseudo-locale test skips in the regular builds and runs separately.
+
+**Next numbered step.** Step 39, plan 10 phase F, uses GPT-6.2 Astra at high reasoning effort with
+`prompts/api/10-deployment-and-operations-prompt.md`. Rehearse game day on an isolated production
+layout and record the measured load and failure drills. Native sign-off is still required to release each
+beta translation.

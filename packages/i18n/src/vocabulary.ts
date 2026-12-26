@@ -1,5 +1,5 @@
 import type { productVocabulary } from "@ideaproxima/domain";
-import { vocabulary as ru } from "../catalogs/ru/vocabulary";
+import { PRODUCT_DRAFTS } from "./drafts";
 import { localeInfo, type Locale } from "./locales";
 
 const FIELDS = ["label", "description", "question", "prompt", "forward", "phrase", "inverse"] as const;
@@ -33,11 +33,9 @@ export function extractVocabulary(vocabulary: Vocabulary): Record<string, string
   return messages;
 }
 
-const drafts: Partial<Record<Locale, Readonly<Record<string, string>>>> = { ru };
-
 export function localizeVocabulary(vocabulary: Vocabulary, locale: Locale): Vocabulary {
   const overlays = [locale, ...localeInfo(locale).fallback]
-    .map((tag) => drafts[tag])
+    .map((tag) => PRODUCT_DRAFTS[tag]?.vocabulary)
     .filter((overlay) => overlay !== undefined);
   if (!overlays.length) return vocabulary;
 

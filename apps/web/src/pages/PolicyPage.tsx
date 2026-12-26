@@ -1,5 +1,4 @@
 import { policyPages } from "@ideaproxima/contracts/routes";
-import type { Locale } from "@ideaproxima/i18n/locales";
 import { useRouterState } from "@tanstack/react-router";
 import { Markdown } from "@/components/Markdown";
 import { PolicyLinks } from "@/components/PolicyLinks";
@@ -15,20 +14,6 @@ const documents = import.meta.glob<string>(
     query: "?raw",
   },
 );
-
-const fallback: Record<Exclude<Locale, "en">, string> = {
-  "zh-Hans": "该文档目前仅提供英文版。",
-  es: "Por ahora, este documento solo está disponible en inglés.",
-  ar: "هذه الوثيقة متاحة حاليًا باللغة الإنجليزية فقط.",
-  "pt-BR": "Este documento está disponível apenas em inglês no momento.",
-  id: "Dokumen ini saat ini hanya tersedia dalam bahasa Inggris.",
-  fr: "Ce document est actuellement disponible uniquement en anglais.",
-  ja: "この文書は現在、英語版のみご利用いただけます。",
-  ru: "Этот документ пока доступен только на английском языке.",
-  de: "Dieses Dokument ist derzeit nur auf Englisch verfügbar.",
-  hi: "यह दस्तावेज़ फ़िलहाल केवल अंग्रेज़ी में उपलब्ध है।",
-  ko: "이 문서는 현재 영어로만 제공됩니다.",
-};
 
 export function PolicyPage() {
   const t = useMessage();
@@ -51,7 +36,7 @@ export function PolicyPage() {
         <h1>{title}</h1>
         {locale !== "en" && !translation && (
           <p className={styles.fallback} lang={locale} dir="auto">
-            {fallback[locale]}
+            {t("policy.fallback")}
           </p>
         )}
         {splitPolicy(body!).map((block, index) =>

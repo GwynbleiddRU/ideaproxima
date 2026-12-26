@@ -46,6 +46,17 @@ The default browser context uses English. Locale scenarios set their own page pr
 idea-page visit in the performance audit. Everything under `artifacts/` is generated (reports, traces,
 screenshots, metrics) and ignored by git.
 
+The localization spec exercises the German, Arabic and Japanese drafts across discovery, all idea tabs,
+the editor, account access, moderator routes and the English policy fallback. It also checks Arabic
+accessibility in light and dark themes. The optional pseudo-locale screenshot uses an audit-only web build.
+
+```bash
+npm run build -w @ideaproxima/api
+npm run build -w @ideaproxima/web -- --mode locale-audit --outDir ../../audit/artifacts/pseudo-web
+AUDIT_WEB_ROOT="$PWD/audit/artifacts/pseudo-web" AUDIT_PSEUDO=1 \
+  npx playwright test -c audit/playwright.config.ts --project=chromium --grep "pseudo-locale"
+```
+
 ## Writing specs
 
 - Select by role and accessible name (`getByRole("button", { name: "Evaluate" })`), as assistive technology does.

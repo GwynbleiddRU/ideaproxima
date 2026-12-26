@@ -4,8 +4,15 @@ import { useRouterState } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { useSession } from "@/api/session";
 import type { MessageId } from "./messages";
-import { readLocalePreference, resolveLocale } from "./preferences";
-import { activateLocale, activeLocale, message, messageCatalogue, webI18n } from "./runtime";
+import { readLocalePreference } from "./preferences";
+import {
+  activateLocale,
+  activeLocale,
+  message,
+  messageCatalogue,
+  resolveDisplayLocale,
+  webI18n,
+} from "./runtime";
 
 /** The root route wraps both the normal shell and its error boundaries in the locale context. */
 export function LocaleProvider({ children }: { children: ReactNode }) {
@@ -14,7 +21,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const update = () => {
       const requested = new URLSearchParams(explicit).get("hl") ?? undefined;
-      const locale = resolveLocale(
+      const locale = resolveDisplayLocale(
         requested,
         readLocalePreference(),
         account ?? undefined,

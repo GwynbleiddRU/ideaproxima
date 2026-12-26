@@ -333,7 +333,7 @@ so replaying a callback only repeats work that PostgreSQL rolled back.
   to every directory under `apps/web/src` and checks JSX content and readable props. Reuse the catalogue
   for labels held in configuration or returned by callbacks too. Pass a typed `toast.*` ID in mutation
   metadata so the success toast uses the language active when the request finishes.
-- The home and history feeds and secondary pages load their extended English fallback with the route.
+- Discovery, history and secondary pages load their catalogue sections with the route.
   Keep copy used by the shell and the initial idea view in the main catalogue chunk. The group of deferred
   namespaces is defined in `apps/web/localization-plugin.ts`.
 - Add a domain error reason and English message to [the source catalogue](../../packages/domain/src/errors.en.ts).
@@ -344,8 +344,14 @@ so replaying a callback only repeats work that PostgreSQL rolled back.
   vocabulary identifiers in the domain. The generated English catalogue supplies the translation keys. Use
   `useVocabulary()` or `vocabularyField()` to overlay web labels on the existing domain text.
 - To add a product language, add its tag, endonym, direction, status, fallback and formatting locale to the locale
-  metadata. Add its glossary and source messages under `packages/i18n`, register the catalogues, and compile them.
-  Keep the language in beta until native review. Use the existing seed to install base topic translations.
+  metadata. Add its glossary and its API, vocabulary, topic and email draft under `packages/i18n`. Add the
+  interface draft under `apps/web/src/locales/drafts`. Register the catalogues and run `npm run i18n:compile`.
+  Run `npm run i18n:status` for usable coverage and `npm run i18n:check` for individual diagnostics. Invalid
+  or missing beta messages fall back to English. Checks for the English source and released locales fail CI.
+  Record native sign-off before promoting a locale. Run `npm run db:seed` to install base topic translations
+  in an existing database. Existing translations entered by administrators take precedence when reseeding.
+- Use `?hl=en-XA` in the Vite development server to expose hard-coded copy and test longer labels. This
+  pseudo-locale uses English formatting and never becomes an account or API locale.
 - The API resolves a supported `?locale=` override, the account preference, `Accept-Language`, then English.
   Save canonical tags from `GET /v1/locales`. Send `{ "locale": null }` to `PATCH /v1/me` to clear a preference.
   The language of contributed content has its own [plan](../agents/production/06-multilingual-content-and-search.md).

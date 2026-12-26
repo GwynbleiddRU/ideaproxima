@@ -79,6 +79,8 @@ describe.each(["immediate", "verified-first"])("%s registration and account mail
     }
     await deliver();
     expect(mail.at(-1)?.html).toContain('lang="ar" dir="rtl"');
+    expect(mail.at(-1)?.subject).toBe("تحقّق من عنوان بريدك الإلكتروني");
+    expect(mail.at(-1)?.text).toContain("48 ساعة");
     let verification = link("verify-email");
     if (mode === "immediate") {
       expect(
@@ -111,7 +113,7 @@ describe.each(["immediate", "verified-first"])("%s registration and account mail
     if (mode === "verified-first") {
       expect([duplicate.status, duplicate.body]).toEqual([reg.status, reg.body]);
       await deliver();
-      expect(mail.at(-1)?.subject).toContain("already");
+      expect(mail.at(-1)?.subject).toBe("لديك حساب بالفعل");
     } else expect(duplicate.body.error.details.reason).toBe("email_taken");
     const newEmail = "new@example.test";
     expect(
@@ -133,7 +135,9 @@ describe.each(["immediate", "verified-first"])("%s registration and account mail
     expect([change.status, change.body]).toEqual([202, { ok: true }]);
     expect([unavailable.status, unavailable.body]).toEqual([change.status, change.body]);
     await deliver();
-    expect(mail.some((m) => m.to === input.email && m.subject.includes("requested"))).toBe(true);
+    expect(
+      mail.some((m) => m.to === input.email && m.subject === "ورد طلب لتغيير عنوان بريدك الإلكتروني"),
+    ).toBe(true);
     expect((await h.call("GET", "/me", { token: session })).body.email).toBe(input.email);
     const changeToken = link("confirm-email-change");
     expect(
@@ -186,7 +190,7 @@ describe.each(["immediate", "verified-first"])("%s registration and account mail
         .status,
     ).toBe(200);
     await deliver();
-    expect(mail.at(-1)?.subject).toContain("password was reset");
+    expect(mail.at(-1)?.subject).toBe("أُعيد تعيين كلمة مرورك");
     await purgeAccountTokens(h.ctx);
     expect(
       await h.db

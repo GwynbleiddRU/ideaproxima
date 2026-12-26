@@ -36,27 +36,31 @@ it("checks freshness of the compiled ICU messages", () => {
   expect(COMPILED_MESSAGES).toEqual(compileMessageCatalogues());
 });
 
-it("formats messages independently and falls back to English for missing translations", () => {
+it("formats the same keys independently in each locale", () => {
   const ru = createTranslator("ru");
   const en = createTranslator("en");
   expect(ru("errors.sign_in_required")).toBe("Войдите, чтобы выполнить это действие.");
   expect(en("errors.sign_in_required")).toBe("Sign in to do this.");
-  expect(ru("errors.database_timeout")).toBe(en("errors.database_timeout"));
+  expect(ru("errors.database_timeout")).not.toBe(en("errors.database_timeout"));
   expect(en("validation.too_small.string", { minimum: 1 })).toBe("Use at least 1 character.");
   expect(en("validation.too_small.string", { minimum: 3 })).toBe("Use at least 3 characters.");
   expect(ru("validation.too_small.string", { minimum: 3 })).toBe("Минимальное число символов: 3.");
-  expect(createTranslator("ar")("errors.rating_out_of_range", { dimension: "impact", min: 1, max: 5 })).toBe(
-    '"impact" must be an integer from 1 to 5.',
-  );
+  const arabic = createTranslator("ar")("errors.rating_out_of_range", {
+    dimension: "impact",
+    min: 1,
+    max: 5,
+  });
+  expect(arabic).toMatch(/\p{Script=Arabic}/u);
+  expect(arabic).toContain("impact");
 });
 
 it("checks the generated vocabulary and overlays only selected copy", () => {
   const english = productVocabulary();
   expect(extractVocabulary(english)).toEqual(catalogue);
   const configured = localizeVocabulary(english, "ru");
-  const expected = structuredClone(english);
-  expected.stages[0]!.label = "Замысел";
-  expect(configured).toEqual(expected);
+  expect(configured.stages[0]!.label).toBe("Замысел");
+  expect(configured.stages.map(({ key }) => key)).toEqual(english.stages.map(({ key }) => key));
+  expect(Object.keys(extractVocabulary(configured))).toEqual(Object.keys(catalogue));
   expect(english.stages[0]!.label).toBe("Imagined");
-  expect(localizeVocabulary(english, "ko")).toEqual(english);
+  expect(localizeVocabulary(english, "ko").stages[0]!.label).toBe("구상");
 });

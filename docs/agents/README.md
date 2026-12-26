@@ -68,7 +68,8 @@ is a product decision, not a refactor. Discuss it, then update the docs.
 8. **One vocabulary.** Stages, dimensions, stance kinds, relation types etc. live in `packages/domain`. Database CHECK
    constraints are generated from the same constants. Do not duplicate vocabularies in the frontend; read them
    from `/v1/vocabulary` or import `@ideaproxima/domain`. English labels stay in the domain; run `npm run i18n:extract`
-   after changing them. `packages/i18n` overlays translations by stable key.
+   after changing them. `packages/i18n` overlays translations by stable key. The catalogue check is part of
+   `npm run check`. Draft product languages remain beta until native review.
 9. **One permission policy.** Every authorization decision goes through `authorize()` in
    `packages/domain/src/rules/permissions.ts`.
 10. **The contract is executable.** Every route is declared in `packages/contracts/src/endpoints.ts` with its request

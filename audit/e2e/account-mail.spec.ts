@@ -5,6 +5,7 @@ import { enrolAuthenticator } from "./authenticator";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
+import { settle } from "./helpers";
 
 for (const mode of ["immediate", "verified-first"])
   test("account mail through the browser in " + mode + " mode", async ({ page, request }) => {
@@ -48,8 +49,14 @@ for (const mode of ["immediate", "verified-first"])
     const email = "browser@example.test",
       password = "long browser password",
       newEmail = "updated@example.test";
+    async function openPage(url: string) {
+      // Do not race a form's client-side navigation with the next document load.
+      await settle(page);
+      await page.goto(url);
+    }
+
     async function login(address: string, pass: string) {
-      await page.goto(origin + "/sign-in");
+      await openPage(origin + "/sign-in");
       await page.getByLabel("Email", { exact: true }).fill(address);
       await page.getByLabel("Password", { exact: true }).fill(pass);
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -81,16 +88,16 @@ for (const mode of ["immediate", "verified-first"])
         await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
       else {
         await expect(page.getByRole("button", { name: "Your account" })).toBeVisible();
-        await page.goto(origin + "/account");
+        await openPage(origin + "/account");
         await expect(page.getByRole("button", { name: "Resend verification email" })).toBeVisible();
       }
-      await page.goto(await nextLink("/verify-email"));
+      await openPage(await nextLink("/verify-email"));
       await page.getByRole("button", { name: "Verify email address" }).click();
       await expect(page.getByRole("heading", { name: "Email verified" })).toBeVisible();
       if (mode === "verified-first") await login(email, password);
       const other = await request.post(origin + "/v1/auth/login", { data: { email, password } });
       expect(other.ok()).toBe(true);
-      await page.goto(origin + "/account");
+      await openPage(origin + "/account");
       await expect(page.getByText("This session", { exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Sign out this session" }).click();
       await expect(page.getByRole("button", { name: "Sign out this session" })).toHaveCount(0);
@@ -101,36 +108,37 @@ for (const mode of ["immediate", "verified-first"])
       await page.getByLabel("Current password").fill(password);
       await page.getByRole("button", { name: "Send confirmation link" }).click();
       await expect(page.getByRole("heading", { name: "Check your new inbox" })).toBeVisible();
-      await page.goto(await nextLink("/confirm-email-change"));
+      await openPage(await nextLink("/confirm-email-change"));
       await page.getByRole("button", { name: "Confirm email change" }).click();
       await expect(page.getByRole("heading", { name: "Email address updated" })).toBeVisible();
-      await page.goto(origin + "/account");
+      await openPage(origin + "/account");
       await expect(page.getByText(newEmail, { exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Sign out", exact: true }).click();
-      await page.goto(origin + "/sign-in");
+      await expect(page).toHaveURL(origin + "/");
+      await openPage(origin + "/sign-in");
       await page.getByRole("link", { name: "Forgot your password?" }).click();
       await page.getByLabel("Email address").fill(newEmail);
       await page.getByRole("button", { name: "Send reset link" }).click();
       await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
       const url = await nextLink("/reset-password");
-      await page.goto(url);
+      await openPage(url);
       await page.getByLabel("New password").fill("new browser password");
       await page.getByRole("button", { name: "Reset password" }).click();
       await expect(page.getByRole("heading", { name: "Password updated" })).toBeVisible();
-      await page.goto(url);
+      await openPage(url);
       await page.getByLabel("New password").fill("another browser password");
       await page.getByRole("button", { name: "Reset password" }).click();
       await expect(page.getByRole("heading", { name: "This link has already been used" })).toBeVisible();
       await login(newEmail, "new browser password");
       if (mode === "immediate") {
-        await page.goto(origin + "/account");
+        await openPage(origin + "/account");
         const recovery = await enrolAuthenticator(page);
         await page.getByRole("button", { name: "Request export" }).click();
-        await page.goto(await nextLink("/account-export"));
+        await openPage(await nextLink("/account-export"));
         const downloaded = page.waitForEvent("download");
         await page.getByRole("button", { name: "Download ZIP" }).click();
         expect((await downloaded).suggestedFilename()).toBe("ideaproxima-account.zip");
-        await page.goto(origin + "/account");
+        await openPage(origin + "/account");
         await page.getByRole("button", { name: "Review account deletion" }).click();
         await page
           .getByRole("heading", { name: "Schedule account deletion?" })

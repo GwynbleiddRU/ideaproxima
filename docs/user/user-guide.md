@@ -453,8 +453,10 @@ A restriction reduces the account’s posting budget until its expiry. Deactivat
 
 Open the language picker in the header or account settings, choose a language, and apply it. The choice stays
 on this device and is also saved to your account when you are signed in. Use a URL such as `/explore?hl=ar`
-to preview a language on that page. Beta languages fall back to English where interface text is still being
-translated. Ideas and other contributions remain in the language their authors used.
+to preview a language on that page. The eleven translated catalogues are drafts awaiting native review.
+The interface, vocabulary, base topics, error messages and account email use the selected language when a
+translation is available. Missing messages use English. Ideas and other contributions remain in the language
+their authors used.
 
 Idea cards show their language. On Home, Explore and topic lenses, **My languages** starts with your interface language and English. Choose **All languages** to widen the current lens, including ideas with an undetermined language. To save a different selection, open **Your account → Content languages**. Linked ideas and shared claims remain accessible across languages.
 

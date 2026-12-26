@@ -2,11 +2,11 @@ import { lazy, Suspense, useState } from "react";
 import type { ModerationTarget } from "@ideaproxima/contracts";
 import { useSession } from "@/api/session";
 import { useMessage } from "@/locales/react";
-import { loadExtendedEnglish } from "@/locales/runtime";
+import { loadRouteCatalogue } from "@/locales/runtime";
 import { Button } from "@/ui/Button";
 
 const ReportDialog = lazy(async () => {
-  const [dialog] = await Promise.all([import("./ReportDialog"), loadExtendedEnglish()]);
+  const [dialog] = await Promise.all([import("./ReportDialog"), loadRouteCatalogue()]);
   return dialog;
 });
 export type ReportField =

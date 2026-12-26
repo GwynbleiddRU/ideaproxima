@@ -9,7 +9,7 @@ app), one PostgreSQL database, and packages with strict dependency direction:
 packages/domain      pure TypeScript. Vocabulary, invariants, permission policy, provisional metrics.
       ▲              No I/O, no dependencies. Imported by the API, scripts and the web app (labels, limits).
       │
-packages/i18n        → domain. Shared locale metadata, negotiation, and catalogue overlays.
+packages/i18n        → domain. Locale negotiation, validated ICU messages, vocabulary and topic drafts.
 packages/contracts   → domain. zod schemas, the endpoint catalogue, and the OpenAPI builder.
       ▲              The API boundary. The web app imports its types (not its runtime schemas).
       │
@@ -361,8 +361,8 @@ mutable catalogue rows. Idea references keep canonical topic names. An administr
 records its topic and locale in the ledger. [Localisation plan](production/05-localization.md)
 
 The web app resolves the page's `?hl=` override, the local device preference, the account preference, the
-browser languages and English. Vite compiles explicit ICU IDs and vocabulary overrides into one lazy chunk
-per locale. English fallback messages use English plural rules. The document language and direction follow
+browser languages and English. Vite compiles explicit ICU IDs and vocabulary overrides into lazy sections
+for the selected locale. English fallback messages use English plural rules. The document language and direction follow
 the selected locale. Content wrappers use bidirectional isolation. Step 18 will mark each block with its recorded language and direction. Topic reads use explicit locale parameters and locale-specific cache keys.
 
 ### ADR-25 Content language and permanent idea URLs
@@ -405,6 +405,14 @@ The confidential server uses `openid-client` for authorization-code exchange and
 The API encrypts each authenticator seed with AES-256-GCM and binds it to the person ID as authenticated data. The account lock serialises confirmation, recovery-code consumption and removal. Each successfully used TOTP time step expires for that account. The permission policy asks whether the action needs staff authority in the given context. With staff MFA enabled, that authority requires a session verified within twelve hours. Authorship and stewardship continue to grant their ordinary permissions.
 
 An export job reads the owner's data and sends an owner-bound, single-use download link. Deletion scheduling ends all sessions. The account lock orders erasure and completed sign-in against the same fourteen-day database deadline. Both scheduled and operator erasure use one transaction to remove credentials, replace the public identity, refresh search and record the pseudonymous erasure journal and ledger entry. Historical contributions keep their person ID.
+
+### ADR-30 Catalogue coverage and native sign-off
+
+The English source and released locales must pass the catalogue check. Beta catalogues report missing and
+unknown keys, invalid ICU, changed placeholders and incomplete plural categories. The builds omit unusable
+ICU overrides so the formatter can render the English fallback. The web loads the main locale section and
+defers reading and account sections until their screens open. A native reviewer signs off each translation
+before its locale can be released. Draft generation runs offline from the product.
 
 ## How to extend safely
 
@@ -460,7 +468,7 @@ escaped, dangerous protocols dropped; the HTML shell carries a strict CSP.)
 ## Verification
 
 `npm run check` = typecheck (all packages, tests and scripts) + ESLint + Prettier check + documentation links +
-tests + production build.
+catalogue checks + tests + production build.
 The tests are domain unit tests, API integration tests on in-memory Postgres (contract checks on every response,
 enforced endpoint coverage) and web-app unit tests. `npm run test:e2e` runs the browser audit (ADR-20). `npm run test:pg` runs the same suite on PostgreSQL 17 (docker compose);
 CI runs both, the browser audit, and the full Docker stack (ADR-19) with a smoke test. `npx drizzle-kit generate` in `apps/api` must report "No schema changes" on

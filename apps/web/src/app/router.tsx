@@ -18,7 +18,7 @@ import { practiceQueries } from "@/api/practice";
 import { meQuery } from "@/api/session";
 import { signalQueries } from "@/api/signals";
 import { LocaleProvider } from "@/locales/react";
-import { loadExtendedEnglish } from "@/locales/runtime";
+import { loadRouteCatalogue } from "@/locales/runtime";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { RouteError } from "./RouteError";
 import {
@@ -41,11 +41,11 @@ export interface RouterContext {
   queryClient: QueryClient;
 }
 
-async function withExtendedEnglish<T>(
+async function withRouteCatalogue<T>(
   page: Promise<T>,
   catalogue: "extended" | "home" = "extended",
 ): Promise<T> {
-  const [module] = await Promise.all([page, loadExtendedEnglish(catalogue)]);
+  const [module] = await Promise.all([page, loadRouteCatalogue(catalogue)]);
   return module;
 }
 
@@ -76,7 +76,7 @@ const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: publicPages.home,
   component: lazyRouteComponent(
-    () => withExtendedEnglish(import("@/pages/home/HomePage"), "home"),
+    () => withRouteCatalogue(import("@/pages/home/HomePage"), "home"),
     "HomePage",
   ),
 });
@@ -85,14 +85,17 @@ const exploreRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: publicPages.explore,
   validateSearch: parseExploreSearch,
-  component: lazyRouteComponent(() => import("@/pages/explore/ExplorePage"), "ExplorePage"),
+  component: lazyRouteComponent(
+    () => withRouteCatalogue(import("@/pages/explore/ExplorePage"), "home"),
+    "ExplorePage",
+  ),
 });
 
 const topicsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: publicPages.topics,
   loader: ({ context }) => context.queryClient.ensureQueryData(catalogQueries.topics()),
-  component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/topics/TopicsPage")), "TopicsPage"),
+  component: lazyRouteComponent(() => withRouteCatalogue(import("@/pages/topics/TopicsPage")), "TopicsPage"),
 });
 
 const topicRoute = createRoute({
@@ -101,7 +104,7 @@ const topicRoute = createRoute({
   validateSearch: parseTopicSearch,
   loader: ({ context, params }) =>
     orNotFound(context.queryClient.ensureQueryData(catalogQueries.topic(params.slug))),
-  component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/topics/TopicPage")), "TopicPage"),
+  component: lazyRouteComponent(() => withRouteCatalogue(import("@/pages/topics/TopicPage")), "TopicPage"),
 });
 
 // ---------------------------------------------------------------- an idea and its views
@@ -136,7 +139,7 @@ const ideaEvidenceRoute = createRoute({
   loader: ({ context, params }) => {
     void context.queryClient.prefetchInfiniteQuery(knowledgeQueries.ideaClaims(params.idea));
   },
-  component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/idea/EvidenceTab")), "EvidenceTab"),
+  component: lazyRouteComponent(() => withRouteCatalogue(import("@/pages/idea/EvidenceTab")), "EvidenceTab"),
 });
 
 const ideaDiscussionRoute = createRoute({
@@ -146,7 +149,7 @@ const ideaDiscussionRoute = createRoute({
     void context.queryClient.prefetchInfiniteQuery(knowledgeQueries.ideaArguments(params.idea));
   },
   component: lazyRouteComponent(
-    () => withExtendedEnglish(import("@/pages/idea/DiscussionTab")),
+    () => withRouteCatalogue(import("@/pages/idea/DiscussionTab")),
     "DiscussionTab",
   ),
 });
@@ -159,7 +162,7 @@ const ideaConnectionsRoute = createRoute({
     void context.queryClient.prefetchInfiniteQuery(graphQueries.relations(params.idea));
   },
   component: lazyRouteComponent(
-    () => withExtendedEnglish(import("@/pages/idea/ConnectionsTab")),
+    () => withRouteCatalogue(import("@/pages/idea/ConnectionsTab")),
     "ConnectionsTab",
   ),
 });
@@ -171,7 +174,7 @@ const ideaPracticeRoute = createRoute({
     void context.queryClient.prefetchInfiniteQuery(practiceQueries.initiatives(params.idea));
     void context.queryClient.prefetchInfiniteQuery(signalQueries.involvements(params.idea));
   },
-  component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/idea/PracticeTab")), "PracticeTab"),
+  component: lazyRouteComponent(() => withRouteCatalogue(import("@/pages/idea/PracticeTab")), "PracticeTab"),
 });
 
 const ideaHistoryRoute = createRoute({
@@ -181,7 +184,7 @@ const ideaHistoryRoute = createRoute({
     void context.queryClient.prefetchInfiniteQuery(ideaQueries.revisions(params.idea));
     void context.queryClient.prefetchInfiniteQuery(ideaQueries.stages(params.idea));
   },
-  component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/idea/HistoryTab")), "HistoryTab"),
+  component: lazyRouteComponent(() => withRouteCatalogue(import("@/pages/idea/HistoryTab")), "HistoryTab"),
 });
 
 const ideaEditRoute = createRoute({
@@ -198,7 +201,7 @@ const ideaEditRoute = createRoute({
     return orNotFound(context.queryClient.ensureQueryData(ideaQueries.detail(params.idea)));
   },
   component: lazyRouteComponent(
-    () => withExtendedEnglish(import("@/pages/editor/EditIdeaPage")),
+    () => withRouteCatalogue(import("@/pages/editor/EditIdeaPage")),
     "EditIdeaPage",
   ),
 });
@@ -208,7 +211,7 @@ const newIdeaRoute = createRoute({
   path: utilities.newIdea,
   beforeLoad: requireSession,
   component: lazyRouteComponent(
-    () => withExtendedEnglish(import("@/pages/editor/NewIdeaPage")),
+    () => withRouteCatalogue(import("@/pages/editor/NewIdeaPage")),
     "NewIdeaPage",
   ),
 });
@@ -220,10 +223,7 @@ const claimRoute = createRoute({
   path: entities.claim,
   loader: ({ context, params }) =>
     orNotFound(context.queryClient.ensureQueryData(knowledgeQueries.claim(params.claim))),
-  component: lazyRouteComponent(
-    () => withExtendedEnglish(import("@/pages/knowledge/ClaimPage")),
-    "ClaimPage",
-  ),
+  component: lazyRouteComponent(() => withRouteCatalogue(import("@/pages/knowledge/ClaimPage")), "ClaimPage"),
 });
 
 const sourceRoute = createRoute({
@@ -232,7 +232,7 @@ const sourceRoute = createRoute({
   loader: ({ context, params }) =>
     orNotFound(context.queryClient.ensureQueryData(knowledgeQueries.source(params.source))),
   component: lazyRouteComponent(
-    () => withExtendedEnglish(import("@/pages/knowledge/SourcePage")),
+    () => withRouteCatalogue(import("@/pages/knowledge/SourcePage")),
     "SourcePage",
   ),
 });
@@ -242,7 +242,7 @@ const personRoute = createRoute({
   path: entities.person,
   loader: ({ context, params }) =>
     orNotFound(context.queryClient.ensureQueryData(peopleQueries.profile(params.handle))),
-  component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/people/PersonPage")), "PersonPage"),
+  component: lazyRouteComponent(() => withRouteCatalogue(import("@/pages/people/PersonPage")), "PersonPage"),
 });
 
 const accountRoute = createRoute({
@@ -250,7 +250,7 @@ const accountRoute = createRoute({
   path: utilities.account,
   beforeLoad: requireSession,
   component: lazyRouteComponent(
-    () => withExtendedEnglish(import("@/pages/people/AccountPage")),
+    () => withRouteCatalogue(import("@/pages/people/AccountPage")),
     "AccountPage",
   ),
 });
@@ -260,7 +260,7 @@ const inboxRoute = createRoute({
   path: utilities.inbox,
   beforeLoad: requireSession,
   component: lazyRouteComponent(
-    () => withExtendedEnglish(import("@/pages/moderation/NoticesPage")),
+    () => withRouteCatalogue(import("@/pages/moderation/NoticesPage")),
     "NoticesPage",
   ),
 });
@@ -275,7 +275,7 @@ const queueRoute = createRoute({
   path: utilities.queue,
   beforeLoad: requireModerator,
   component: lazyRouteComponent(
-    () => withExtendedEnglish(import("@/pages/moderation/QueuePage")),
+    () => withRouteCatalogue(import("@/pages/moderation/QueuePage")),
     "QueuePage",
   ),
 });
@@ -283,14 +283,14 @@ const caseRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: utilities.case,
   beforeLoad: requireModerator,
-  component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/moderation/CasePage")), "CasePage"),
+  component: lazyRouteComponent(() => withRouteCatalogue(import("@/pages/moderation/CasePage")), "CasePage"),
 });
 
 const searchRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: utilities.search,
   validateSearch: parseQuerySearch,
-  component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/search/SearchPage")), "SearchPage"),
+  component: lazyRouteComponent(() => withRouteCatalogue(import("@/pages/search/SearchPage")), "SearchPage"),
 });
 
 const activityRoute = createRoute({
@@ -298,7 +298,7 @@ const activityRoute = createRoute({
   path: publicPages.activity,
   validateSearch: parseActivitySearch,
   component: lazyRouteComponent(
-    () => withExtendedEnglish(import("@/pages/activity/ActivityPage")),
+    () => withRouteCatalogue(import("@/pages/activity/ActivityPage")),
     "ActivityPage",
   ),
 });
@@ -306,14 +306,14 @@ const activityRoute = createRoute({
 const aboutRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: publicPages.about,
-  component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/about/AboutPage")), "AboutPage"),
+  component: lazyRouteComponent(() => withRouteCatalogue(import("@/pages/about/AboutPage")), "AboutPage"),
 });
 
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: utilities.signIn,
   validateSearch: parseRedirectSearch,
-  component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/auth/AuthPage")), "SignInPage"),
+  component: lazyRouteComponent(() => withRouteCatalogue(import("@/pages/auth/AuthPage")), "SignInPage"),
 });
 
 const federationRoute = createRoute({
@@ -323,7 +323,7 @@ const federationRoute = createRoute({
     result: typeof s.result === "string" ? s.result : undefined,
   }),
   component: lazyRouteComponent(
-    () => withExtendedEnglish(import("@/pages/auth/FederationPage")),
+    () => withRouteCatalogue(import("@/pages/auth/FederationPage")),
     "FederationPage",
   ),
 });
@@ -332,20 +332,20 @@ const factorRoute = createRoute({
   path: utilities.factor,
   validateSearch: parseRedirectSearch,
   component: lazyRouteComponent(
-    () => withExtendedEnglish(import("@/pages/auth/LeavingPages")),
+    () => withRouteCatalogue(import("@/pages/auth/LeavingPages")),
     "VerifyFactorPage",
   ),
 });
 const exportRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: utilities.export,
-  component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/auth/LeavingPages")), "ExportPage"),
+  component: lazyRouteComponent(() => withRouteCatalogue(import("@/pages/auth/LeavingPages")), "ExportPage"),
 });
 const deletionRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: utilities.deletion,
   component: lazyRouteComponent(
-    () => withExtendedEnglish(import("@/pages/auth/LeavingPages")),
+    () => withRouteCatalogue(import("@/pages/auth/LeavingPages")),
     "DeletionScheduledPage",
   ),
 });
@@ -353,14 +353,14 @@ const joinRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: utilities.join,
   validateSearch: parseRedirectSearch,
-  component: lazyRouteComponent(() => withExtendedEnglish(import("@/pages/auth/AuthPage")), "JoinPage"),
+  component: lazyRouteComponent(() => withRouteCatalogue(import("@/pages/auth/AuthPage")), "JoinPage"),
 });
 
 const ForgotPasswordPageRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: utilities.forgotPassword,
   component: lazyRouteComponent(
-    () => withExtendedEnglish(import("@/pages/auth/AccountAccessPages")),
+    () => withRouteCatalogue(import("@/pages/auth/AccountAccessPages")),
     "ForgotPasswordPage",
   ),
 });
@@ -368,7 +368,7 @@ const ResetPasswordPageRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: utilities.resetPassword,
   component: lazyRouteComponent(
-    () => withExtendedEnglish(import("@/pages/auth/AccountAccessPages")),
+    () => withRouteCatalogue(import("@/pages/auth/AccountAccessPages")),
     "ResetPasswordPage",
   ),
 });
@@ -376,7 +376,7 @@ const VerifyEmailPageRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: utilities.verifyEmail,
   component: lazyRouteComponent(
-    () => withExtendedEnglish(import("@/pages/auth/AccountAccessPages")),
+    () => withRouteCatalogue(import("@/pages/auth/AccountAccessPages")),
     "VerifyEmailPage",
   ),
 });
@@ -385,7 +385,7 @@ const ChangeEmailPageRoute = createRoute({
   path: utilities.changeEmail,
   beforeLoad: requireSession,
   component: lazyRouteComponent(
-    () => withExtendedEnglish(import("@/pages/auth/AccountAccessPages")),
+    () => withRouteCatalogue(import("@/pages/auth/AccountAccessPages")),
     "ChangeEmailPage",
   ),
 });
@@ -393,7 +393,7 @@ const ConfirmEmailChangePageRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: utilities.confirmEmailChange,
   component: lazyRouteComponent(
-    () => withExtendedEnglish(import("@/pages/auth/AccountAccessPages")),
+    () => withRouteCatalogue(import("@/pages/auth/AccountAccessPages")),
     "ConfirmEmailChangePage",
   ),
 });

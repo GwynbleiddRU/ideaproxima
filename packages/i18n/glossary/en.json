@@ -6,5 +6,11 @@
   "steward": "steward",
   "lens": "lens",
   "contested": "contested",
-  "neglected": "neglected"
+  "neglected": "neglected",
+  "imagined": "Imagined",
+  "developed": "Developed",
+  "examined": "Examined",
+  "tested": "Tested",
+  "implemented": "Implemented",
+  "learned_from": "Learned from"
 }

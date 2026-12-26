@@ -30,7 +30,7 @@ const env = {
   RATE_LIMITS: "off",
   REGISTRATION_CHALLENGE: "none",
   RATE_LIMIT_KEY_SECRET: randomBytes(32).toString("hex"),
-  WEB_ROOT: join(root, "apps/web/dist"),
+  WEB_ROOT: process.env.AUDIT_WEB_ROOT ?? join(root, "apps/web/dist"),
 };
 
 const seed = spawnSync(process.execPath, [join(root, "apps/api/dist/seed.js"), "--demo"], {
