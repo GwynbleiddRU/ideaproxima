@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/14-launch-readiness-prompt.md`.
 
-| Status     | Not started                                                                        |
+| Status     | Step 41 open · [Not ready](launch-readiness.md) · 2026-12-27                       |
 | ---------- | ---------------------------------------------------------------------------------- |
 | Depends on | Every step before it in the [sequence](README.md#sequence-and-status) (steps 1–40) |
 | Unblocks   | The owner's launch decision                                                        |
@@ -125,3 +125,25 @@ secrets) and passes the smoke test.
 
 The new `launch-readiness.md`; the program README (step 41's status); each plan touched by a small fix (its
 `## Implementation notes`).
+
+## Implementation notes
+
+### Step 41 · Review checkpoint · 2026-12-27
+
+**Not ready.** Verified Steps 1–40 on local `main` at
+`9ebc048facb9f476380c9eee5563f3ba2f4af3e5`. Updated the sequence and this plan and added
+[the launch report](launch-readiness.md). It maps all 58 findings, 70 ASVS Level 1 requirements,
+the nine game-day issues and all 20 owner decisions. No product fixes or production actions.
+
+On a clean clone, `npm run check` passed (439 tests, six PostgreSQL-only skips) and
+`npm run test:pg -- --maxWorkers=4` passed 445. Both covered all 111 endpoints.
+`npm run test:e2e` failed two Firefox navigations. The [final run](launch-readiness.md#13-final-run)
+records browser evidence, hosted CI failure and the denied registry pull. The local Compose smoke,
+rollback and isolated recovery drills passed. They cannot establish published-image or weekly evidence.
+
+**Resume Step 41 only** with `prompts/api/14-launch-readiness-prompt.md`. Recheck the candidate
+and published digest, green CI, Firefox, security and retention gaps, representative load and recovery,
+consecutive weekly drills, CDN, human paging and provider evidence. Obtain the outstanding owner
+decisions and dated dispositions listed in the report. Repeat affected checks on any changed candidate.
+Keep this row open while mandatory evidence is missing. Launch is the owner's decision.
+Step 42 requires a recorded launch date.
