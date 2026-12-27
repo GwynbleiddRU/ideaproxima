@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/14-launch-readiness-prompt.md`.
 
-| Status     | Step 41 open · `a9b54f6` · [Not ready](launch-readiness.md) · 2026-12-27           |
+| Status     | Step 41 open · `6a3d889` · [Not ready](launch-readiness.md) · 2026-12-27           |
 | ---------- | ---------------------------------------------------------------------------------- |
 | Depends on | Every step before it in the [sequence](README.md#sequence-and-status) (steps 1–40) |
 | Unblocks   | The owner's launch decision                                                        |
@@ -173,3 +173,33 @@ retention gaps. Require representative load and recovery results, three consecut
 drills, CDN and human alert evidence. Check decisions 2, 8, 12 and 16, staffing and dated
 risk dispositions. Repeat affected checks. Keep the row open while required evidence is
 missing. Only the owner can decide to launch. Step 42 remains gated on a recorded launch date.
+
+### Step 41 · Recovery image and browser recheck · 2026-12-27
+
+**Not ready.** Local and remote `main` matched the incoming checkpoint
+`6a3d889170fcfaba5d24f08cb62c90832dc5daf5`. Updated the Step 41 row in `README.md`, this plan
+and [the report](launch-readiness.md). Steps 1–40 remain Done. Only the three review files
+changed since the freeze. Both OpenAPI hashes match. Reconciled all 58 audit findings,
+70 ASVS Level 1 IDs, 20 decisions and nine game-day issues. The four original probes passed.
+The duplicate-email disclosure and rejection before L1 still reproduce.
+
+On a clean clone, `npm run check` passed 439 tests with six PostgreSQL-only skips.
+`npm run test:pg -- --maxWorkers=4` passed all 445. Both covered all 111 endpoints.
+`npm run test:e2e` failed the dark Firefox appeal journey. The other 370 tests passed
+and four optional pseudo-locale tests skipped.
+See the [final run](launch-readiness.md#13-final-run) for the separate SHA-stamped audit,
+telemetry expectations and focused retests. No product, test or baseline edits in this commit.
+
+[Run 33](https://github.com/GwynbleiddRU/ideaproxima/actions/runs/52041749282) passed upgrade,
+rollback and monitoring but failed to fetch the pinned MinIO client. Both recovery pins were
+cached locally and both registry lookups returned `insufficient_scope`. Local Compose, Trivy,
+test alert delivery, retention and synthetic restores passed. CI skipped image scanning,
+SBOM generation and publication. The exact GHCR pull returned `denied`. No push or live action.
+
+**Resume Step 41 only** with `prompts/api/14-launch-readiness-prompt.md`. Verify fresh access
+to both recovery images, green CI, published digest, smoke, edge and workflow evidence.
+Recheck browser reliability, security, retention, representative load and recovery, three
+weekly passes, CDN purge and human paging. Confirm decisions 2, 8, 12 and 16, staffing
+and dated risk dispositions. Repeat affected checks for the current candidate. Keep the
+row open while mandatory evidence is missing. Launch remains the owner's decision.
+Step 42 requires a recorded launch date.
