@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/14-launch-readiness-prompt.md`.
 
-| Status     | Step 41 open · `6a3d889` · [Not ready](launch-readiness.md) · 2026-12-27           |
+| Status     | Step 41 open · `d35a742` · [Not ready](launch-readiness.md) · 2026-12-27           |
 | ---------- | ---------------------------------------------------------------------------------- |
 | Depends on | Every step before it in the [sequence](README.md#sequence-and-status) (steps 1–40) |
 | Unblocks   | The owner's launch decision                                                        |
@@ -203,3 +203,35 @@ weekly passes, CDN purge and human paging. Confirm decisions 2, 8, 12 and 16, st
 and dated risk dispositions. Repeat affected checks for the current candidate. Keep the
 row open while mandatory evidence is missing. Launch remains the owner's decision.
 Step 42 requires a recorded launch date.
+
+### Step 41 · Local candidate and elapsed restore slot · 2026-12-27
+
+**Not ready.** Resumed local `main` at `d35a7428d815dfc9003e83280097eb1b3e98841e`.
+Remote `main` was still its parent `6a3d889`. Only the Step 41 row in this directory's
+`README.md`, this plan and [the report](launch-readiness.md) changed since Step 40 and
+in this review. Verified Steps 1–40, the matching OpenAPI hashes, all 58 audit dispositions,
+70 Level 1 IDs, 20 decisions and nine game-day issues. The four probes passed. Duplicate
+registration still discloses an existing address and oversized requests still bypass L1.
+
+In a clean clone, `npm run check` passed 439 tests with six PostgreSQL-only skips.
+`npm run test:pg -- --maxWorkers=4` passed all 445. Both covered all 111 endpoints.
+`npm run test:e2e` had 367 passes, four Firefox navigation timeouts and four optional skips.
+The [final run](launch-readiness.md#13-final-run)
+separates 21 passing Firefox checks on fresh fixtures with retries disabled from the full suite and the eight telemetry
+expectation failures against the actual local image bundle. No test or product changes.
+
+No hosted push run for the local SHA. [Run 33](https://github.com/GwynbleiddRU/ideaproxima/actions/runs/52041749282)
+on the parent failed on the pinned MinIO client. Registry lookups and pulls failed for both
+recovery pins. GHCR denied both full SHA pulls. Local source and image scans, SBOM, Compose
+smoke and rollback, private monitoring, test alert, retention and synthetic restores passed.
+At review time the December 27 weekly slot had elapsed with no receipt found. With no
+scheduled successes evidenced, the next possible three Sundays are 2027-01-03, 2027-01-10 and 2027-01-17.
+No dated launch-risk acceptance, publication, rollout or change to the frozen baseline.
+
+**Resume Step 41 only** with `prompts/api/14-launch-readiness-prompt.md`. Check the current
+local and remote SHAs, fresh pulls of both recovery pins, hosted CI and the published
+digest. Require published-image smoke, edge and release workflow proof, reliable browsers,
+security and privacy closure, representative load and recovery, three weekly receipts,
+CDN purge and human paging. Recheck decisions 2, 8, 12 and 16, staffing and dated risk
+dispositions. Repeat affected checks and keep the row open until mandatory evidence exists.
+The owner decides whether to launch. Step 42 requires a recorded launch date.
