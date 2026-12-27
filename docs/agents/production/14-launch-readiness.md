@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/14-launch-readiness-prompt.md`.
 
-| Status     | Step 41 open · [Not ready](launch-readiness.md) · 2026-12-27                       |
+| Status     | Step 41 open · `a9b54f6` · [Not ready](launch-readiness.md) · 2026-12-27           |
 | ---------- | ---------------------------------------------------------------------------------- |
 | Depends on | Every step before it in the [sequence](README.md#sequence-and-status) (steps 1–40) |
 | Unblocks   | The owner's launch decision                                                        |
@@ -147,3 +147,29 @@ consecutive weekly drills, CDN, human paging and provider evidence. Obtain the o
 decisions and dated dispositions listed in the report. Repeat affected checks on any changed candidate.
 Keep this row open while mandatory evidence is missing. Launch is the owner's decision.
 Step 42 requires a recorded launch date.
+
+### Step 41 · Candidate recheck · 2026-12-27
+
+**Not ready.** Updated `README.md` in this directory, this plan and `launch-readiness.md` for
+Step 41 only. Local and remote `main` matched checkpoint
+`a9b54f6f0037e8ff9d0068ee7faa5c7f1322584c`. The diff from Step 40 contains only review
+documents. Rechecked the 40 preceding rows, unchanged contract hashes, 58 audit dispositions,
+70 Level 1 IDs, 20 decisions and all nine game-day issues. The four original probes passed.
+The duplicate-email response and pre-limiter rejection still reproduce. No new growth result,
+weekly receipt, provider evidence or dated launch-risk acceptance was found.
+
+On a clean clone, `npm run check` passed 439 tests with six PostgreSQL-only skips and
+`npm run test:pg -- --maxWorkers=4` passed 445. Both covered all 111 endpoints.
+The [final run](launch-readiness.md#13-final-run) records `npm run test:e2e` failures and hosted
+run 32. The hosted rehearsal timed out on the previous build before upgrade. CI skipped
+image scanning, SBOM and publication. The exact SHA pull returned `denied`.
+The [report](launch-readiness.md) distinguishes the local image, scans, rollback, private
+alert and synthetic restores from the outstanding release and operational gates.
+No product fixes, baseline changes, pushes or production actions.
+
+**Resume Step 41 only** with `prompts/api/14-launch-readiness-prompt.md`. Verify the current SHA,
+green CI, published digest, smoke and rollback, browser reliability and the security and
+retention gaps. Require representative load and recovery results, three consecutive weekly
+drills, CDN and human alert evidence. Check decisions 2, 8, 12 and 16, staffing and dated
+risk dispositions. Repeat affected checks. Keep the row open while required evidence is
+missing. Only the owner can decide to launch. Step 42 remains gated on a recorded launch date.
