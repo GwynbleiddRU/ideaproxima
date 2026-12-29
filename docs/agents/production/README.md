@@ -325,6 +325,13 @@ session starts, stays in scope and hands over is in [How a session works](#how-a
 Nothing here blocks starting. Each decision blocks the step named; until then the plans build with the
 default.
 
+The [Step 41A register](launch-owner-decisions.md) records the launch interview. On 2026-12-29
+the owner confirmed individual operation, a Russian primary server and database, worldwide
+public access and independent international monitoring. The infrastructure ceilings are
+USD 50 per month for operations and USD 50 total for one-time setup. Minimize both.
+The owner chose [Timeweb for `ideaproxima.org` only](launch-infrastructure.md#domain-choice).
+Registration, DNS, hosting and mail arrangements remain open.
+
 | #   | Decision                                                                    | Default assumed                                                              | Needed by        |
 | --- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------- |
 | 1   | Download the moderation models                                              | Done 2026-11-17 (sources above)                                              | —                |
