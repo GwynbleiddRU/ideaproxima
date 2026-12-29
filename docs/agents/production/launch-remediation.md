@@ -233,3 +233,206 @@ engineering days plus provider setup and owner tests. Codex can prepare local fi
 after planning. Run `npm run check` and browser tests for changed public pages.
 Provider setup, external messages and publication need authorization. On failure
 keep launch blocked, preserve notices and restore the last verified routing if available.
+
+## AUTO-01
+
+**Verify routine automation and bounded recovery · OPS-8, GD-05 and GD-08 · plan 10 A/B/F.**
+High priority. [Q25](launch-infrastructure.md#technical-administration) assigns primary
+administration. The held API outage in [game day](game-day.md#open-issues) required
+manual restart. No human alert path was proved. A restart policy cannot restore a lost host.
+
+**Brief.** Extend the isolated [rehearsal](../../../deploy/rehearse.mjs) with an
+unexpected API exit and a separate unresponsive process. Check public reads, worker
+progress and readiness. Verify deliberate stops remain stopped. Compare a local hang
+with a shared database outage before adding any automatic restart. Prefer the selected
+platform's supervisor. Bound retries, respect maintenance and recovery fencing, and
+escalate persistent failures. Do not expose a container management socket to the app.
+
+**Acceptance.** On isolated staging, prove recovery from a crash without manual action,
+record downtime and compare before and after against the same probe schedule. For a
+local hang require bounded remediation or timely escalation. Simulate a dependency
+failure and a fenced restore. Require no restart loop, no reactivated writers, no
+unapproved cutover and no duplicate committed work. Test missed scheduled jobs,
+stale success timestamps and safe reruns. Record limits, timings, dashboard evidence
+and firing and clearing at a human receiver. Verify host failover independently on
+the selected topology. Retain all 21 alert tests and [OBS-01](#obs-01).
+
+**Q32 follow-up · proposed evidence.** Generate a redacted incident summary from
+test results. Include the trigger, attempted actions, recovery checks, unresolved
+conditions and elapsed time. Distinguish automatic recovery, human intervention
+and failed recovery. For a database incident include the REC-01 evidence required
+for an owner decision. Verify the same actions, notifications and escalation when
+no AI service is available. The briefing must never acknowledge its own alert.
+
+**Scheduling.** Codex can build local tests after planning. Use GPT-6.2 Astra at high
+reasoning effort for 10 A/F, high complexity, 2–3 engineering days plus host testing.
+Run `npm run check` and isolated failure rehearsals. Host changes, receiver setup and
+external messages require separate authorization. On regression disable the added
+automation, retain monitoring and use the rehearsed manual procedure.
+
+## REC-01
+
+**Prove recoverability · OPS-7 and GD-07 · plan 10 C/F.** Mandatory. [Step 41](launch-readiness.md#5-operations)
+has small local restores only. Prepare a repeatable, redacted record for the
+[recovery jobs](../../../deploy/recovery/README.md), including a representative
+synthetic dataset and a deletion after capture. Distinguish scratch verification
+from the retained private destination used for provider recovery.
+
+**Acceptance.** On approved isolated infrastructure, fence all writers, recover
+to a verified transaction boundary, replay the erasure journal and rebuild metrics
+and search. Compare counts, guards, recorded commits and journal watermark. Require
+no restored deleted credentials, no outbound delivery, at most 300 seconds lost and
+at most four hours through simulated owner-approved readmission. Time the approval
+step. A missing receipt, failed check or absent approval must keep the target isolated.
+Record provider, revision, dataset size, timestamps, storage independence, retention,
+results and alert delivery. Verify three consecutive scheduled weekly passes with
+distinct dated evidence. Manual repeats cannot replace elapsed weeks.
+
+**Scheduling.** GPT-6.2 Astra at high reasoning effort, high complexity. Allow 2–4
+engineering days plus three scheduled weekly runs. Codex can prepare fixtures and
+failure checks locally. Verify recovery image availability, provider selection,
+separate storage and authorization before external trials. Run recovery tests and
+`npm run check` for fixture changes. On failure preserve evidence and keep the
+recovery destination fenced. Never overwrite the source or route production traffic
+as part of a drill.
+
+## OPS-01
+
+**Rehearse emergency administrator access · GD-07/08 · plan 10 C/D/E.** Required
+before launch under [Q26](launch-infrastructure.md#emergency-administration).
+The [recovery gate](../../../deploy/recovery/README.md#recovery-gate) reserves
+production cutover for the owner. The [alert receiver](../../../deploy/observability/alertmanager.yml)
+routes to a webhook. Neither a backup assignment nor a working escalation is proved.
+
+**Brief.** Prepare an action and permission checklist for primary and backup identities.
+Include a finite grant lifetime, explicit incident reference, MFA, named operator,
+automatic session termination, immediate revocation and owner notification. Record
+activation, attempted actions, target, time, outcome, denied requests, approval and
+expiry in a protected audit destination outside the backup's control. Redact secrets
+and private payloads. Keep personal contact and recovery details out of git.
+
+**Acceptance.** In isolated staging, simulate an unreachable owner. Prove one approved
+remediation works during the grant and fails before activation, after expiry and on
+early revocation, including for existing sessions. Verify no direct or indirect
+cutover permission, grant extension or log alteration. Match every scripted action
+to a protected event. Fail closed if auditing cannot be assured. Rehearse escalation
+to the owner with [REC-01](#rec-01). Require explicit owner approval tied to the
+specific target and recovery point before simulated admission. Record the elapsed
+time and an independent negative case with no approval and no admission.
+
+**Scheduling.** Codex can draft the procedure and synthetic checks after planning.
+Owner selects the backup, scope and provider before a separately authorized rehearsal.
+Use GPT-6.2 Astra at high reasoning effort for 10 C, high complexity, 1–3 engineering
+days plus the joint drill. Run documentation checks and `npm run check` for tooling
+changes. On failure revoke the grant, close active sessions, preserve the audit trail
+and keep [OPS-R1](launch-risks.md#ops-r1) open.
+
+## OBS-02
+
+**Verify human alert delivery and escalation · GD-08 · plan 10 B/F.** Mandatory.
+The [previous exercise](launch-readiness.md#5-operations) reached a private test
+receiver. Q32 routes critical technical alerts to the owner first around the clock.
+Confirm the roster and escalation channel before a live delivery test.
+
+**Brief.** Extend the [alert rehearsal](../../../deploy/observability/README.md#rehearse-alerts)
+with a routing checklist for the [origin](../../../deploy/alerts/origin.yml) and
+[external](../../../deploy/alerts/external.yml) rules. At `803b705` all 21 require
+human delivery evidence. Preserve the current classification during planning.
+
+- **10 pages.** ReadAvailabilityBurn, ApiServerErrors, InstanceNotReady,
+  MailAttemptFailures, CriticalCaseOverdue, ModerationBreakerTripped,
+  DatabaseConnectionsHigh, DatabaseReplicationLate, VerifiedBackupOverdue and
+  PublicEndpointUnavailable. Route urgent issues to the responsible person on duty.
+  Critical moderation needs an authorized reviewer. A technical role confers no
+  case access. An overdue alert cannot substitute for timely case intake.
+- **11 tickets.** RouteLatencyBudget, JobBacklog, DeadLetterJob,
+  BrowserReleaseRegression, AssessmentQueueLate, ModerationOverturns, AbuseSpike,
+  DatabaseDiskHigh, DomainExpiry, MonitoringInputUnavailable and CertificateExpiry.
+  Assign each to a monitored queue with human review and escalation if conditions worsen.
+
+**Acceptance.** Exercise every rule firing and clearing. Capture redacted timestamps,
+rule, dashboard, recipient role and human acknowledgement for 21 of 21. Separately
+test day and night routes, timely and missed acknowledgements, lost primary
+channel and an origin outage. Verify external probes and certificate checks remain
+independent. Include [OBS-01](#obs-01) and retest AssessmentQueueLate after GD-09
+is fixed. Rehearse [REC-01](#rec-01) overnight with a measured allowance for owner
+approval. Log any missed deadline. Never treat a webhook response as human approval.
+
+**Q28 and Q32 · Overnight drill.** Verify a critical alert reaches the owner at
+night. Prove the backup receives nothing before 30 minutes and nothing after a
+timely owner acknowledgement. After an eligible escalation, simulate two restores
+requiring approval. Only the one that cannot wait until morning should prompt an
+overnight call. Record the outage
+start, [call timing calculation](launch-infrastructure.md#overnight-coverage), call,
+owner decision, final checks and readmission. Repeat with no answer. Require the
+target to stay isolated on silence or refusal. Use simulated calls locally and obtain
+separate authorization before contacting anyone in a live rehearsal.
+
+**Q29 · Push and email trial.** First test routing with local mock receivers.
+Reject unauthenticated subscriptions and wrong-role requests. Verify that only
+approved metadata leaves the incident receiver. After separate authorization,
+pilot [ntfy on one shared VPS](launch-infrastructure.md#alert-delivery-options).
+Compare resource use and existing project latency before and during the trial.
+Measure end-to-end delivery on each duty phone using Russian residential Wi-Fi
+and cellular data. Include a locked screen, power saving, network handover, restart,
+quiet hours and reconnection. Record firing, push arrival, email arrival, human
+acknowledgement and resolution separately. Identify the network without retaining
+private phone details.
+
+For each device and network under normal connectivity, aim for all 20 synthetic
+pages within 60 seconds of dispatch and all independent email copies within five
+minutes. These are proposed pilot thresholds. Report every miss and worst delay. This small sample
+cannot establish monthly reliability. Stop ntfy and verify the email path still
+works. Separately simulate loss of both data paths and require escalation to a
+reachable authorized responder within the agreed incident deadline. Test a lost
+or revoked device. Remove the pilot and revoke test credentials if it fails.
+
+**Q30 · iPhone comparison.** Start with ntfy on the owner's iPhone 13 Pro Max.
+Verify installation, Focus, lock-screen privacy and notification sounds. Confirm
+that critical alerts reach the owner during Sleep Focus while tickets stay quiet.
+With separately authorized test endpoints, send matched synthetic incidents to ntfy
+and Telegram under identical network and device conditions. Keep the independent
+email copy. Compare phone display delay, worst delay, missing and duplicate alerts,
+and operator acknowledgement. Log upstream failure separately from the phone's
+failure to fetch a message. Do not equate server acceptance with a displayed alert.
+Prefer ntfy if both meet the pilot thresholds. If only Telegram passes, document
+privacy review and recheck regional access before switching. If neither passes,
+keep GD-08 open and test another path. Repeat qualification for the backup's device.
+
+**Scheduling.** GPT-6.2 Sol at medium reasoning effort for 10 B, moderate complexity,
+1–2 engineering days plus joint drills. Codex can prepare isolated routing fixtures
+after planning. Run `npm run check` and the local rehearsal. Production-like delivery
+requires authorized staging, named participants, confirmed channels and separate
+authorization to contact recipients. Retain the previous verified route during changes.
+Revert on delivery failure and keep GD-08 open until all required evidence exists.
+
+## OBS-03
+
+**Enforce the 30-minute acknowledgement deadline · GD-08 · plan 10 B/F.** Required
+under [Q32](launch-infrastructure.md#critical-technical-alerts). At `e327c1b` the
+[route](../../../deploy/observability/alertmanager.yml) groups by alert name and
+repeats after four hours. The private test inbox does not prove a person responded.
+
+**Brief.** Evaluate existing receiver capabilities first. Bind each critical incident
+to its first dispatch, deadline and owner. Preserve state across receiver restarts.
+Only authenticated owner acknowledgement can prevent the initial backup page.
+Keep incident ownership, resolution and database approval distinct. Start eligible
+[AUTO-01](#auto-01) actions alongside push and independent email to the owner.
+Retry delivery failures to the owner without paging the backup early or resetting time.
+
+**Acceptance.** Use synthetic events and a controlled clock. Verify a response at
+29 min 59 s prevents escalation. With no acknowledgement verify no backup contact
+at 15 minutes and exactly one escalation at 30 minutes. Test concurrent expiry and
+acknowledgement against the recorded deadline. Retries, grouping and restarts must neither reset
+the deadline nor duplicate escalation. Test a late response and a second incident
+with the same alert name. Confirm automated recovery cannot acknowledge an alert,
+trigger a phone call outside Q28 or authorize cutover. Repeat with the actual receiver
+in [OBS-02](#obs-02) and record redacted dispatch, acknowledgement, escalation and
+recovery timestamps. Verify receipt by the designated alternate.
+
+**Scheduling.** GPT-6.2 Sol at medium reasoning effort for 10 B, moderate complexity,
+1–2 engineering days for receiver configuration and tests. Re-estimate if custom
+software is needed. Codex can prepare isolated fixtures after planning. Run
+`npm run check` and alert rehearsals. External tests require the Q32 route, named
+participants and separate authorization. Preserve the prior notification route
+and pending incidents on rollback. Keep the gate open if escalation fails.

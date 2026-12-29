@@ -51,6 +51,210 @@ single API. For zero-downtime releases as usage grows, test a second API behind 
 load balancer, check readiness before routing traffic and drain the old instance.
 Price overlapping resources separately. Release continuity alone cannot prove host failover.
 
+### Technical administration
+
+**Q25 · 2026-12-30.** The owner is the primary administrator. Use Codex for reviewed
+code, rehearsals, troubleshooting and runbooks. Production schedules must run without
+an active Codex session or the development PC. The following is a plan based on the
+repository at `9ee97c0`. No production configuration has been verified.
+
+- **Process availability.** [Production Compose](../../../deploy/compose.production.yml)
+  configures restart policies for the API, worker, classifiers and Caddy.
+  [Docker restart policies](https://docs.docker.com/engine/containers/start-containers-automatically/)
+  handle exits. A [failed health check](https://docs.docker.com/reference/dockerfile/#healthcheck)
+  can leave a running process unhealthy. Test both cases, dependency outages and
+  deliberate maintenance stops in [AUTO-01](launch-remediation.md#auto-01).
+- **Routine work.** Install and monitor the [hourly dump cleanup](../../../deploy/preflight-retention.crontab)
+  and [recovery schedule](../../../deploy/recovery/crontab) on their respective hosts
+  after authorization. Check for missed jobs as well as reported failures. Automate
+  disk, certificate, domain and patch checks. Prepare reviewed upgrade proposals.
+  Keep the [release trigger](../../../.github/workflows/release.yml) manual. Its
+  [rollback](../../../deploy/README.md#after-a-failure) handles application images.
+- **Database recovery.** The recovery host schedules nightly backup verification at
+  01:15 UTC and a separate Sunday drill at 07:15 UTC. A nightly dump alone cannot
+  meet the five-minute loss limit. Verify provider point-in-time recovery separately.
+  Automate checks on an isolated target and present the measured recovery point,
+  journal verification and smoke results to the owner. The [recovery gate](../../../deploy/recovery/README.md#recovery-gate)
+  reserves production cutover for the owner. Include detection and approval time in
+  the four-hour objective. An unavailable owner can still delay readmission even
+  with a technical backup.
+
+### Automation and human response
+
+**Q32 · Confirmed 2026-12-30.** Minimize manual recovery work and keep the alert
+path independent of AI. Page the owner first 24/7. Contact the technical backup
+only after 30 minutes without owner acknowledgement. Keep the Q28 phone exception
+and owner-only cutover approval. The backup's emergency role and permissions remain
+subject to [OPS-01](launch-remediation.md#ops-01).
+
+**Recovery boundaries.**
+
+- **Process failure.** Use bounded restarts for eligible failed services and verify
+  actual reads, write safety and worker progress. A rejected release can use the
+  [existing image rollback](../../../deploy/README.md#after-a-failure). Preserve
+  the database. Test a shared dependency outage to prevent a restart loop.
+- **Database host failure.** A healthy synchronized replica may allow failover.
+  [Yandex Cloud documents](https://yandex.cloud/en/docs/managed-postgresql/concepts/high-availability)
+  automatic failover for replicated clusters. Check cost, synchronization, fencing,
+  application reconnection and compatibility with owner approval before selection.
+  No automatic production promotion is authorized. A replica can also replicate
+  an unwanted write.
+- **Data loss or corruption.** Identify a safe [PostgreSQL recovery point](https://www.postgresql.org/docs/17/continuous-archiving.html).
+  Isolate the source and restore into a separate private target. Automate validation,
+  erasure replay, both rebuilds and evidence collection under [REC-01](launch-remediation.md#rec-01).
+  Present the last recovered commit, possible loss, checks and time remaining.
+  Require owner approval before switching traffic. The scheduled [verification jobs](../../../deploy/recovery/README.md#recovery-gate)
+  discard their scratch target. Their success does not restore production.
+
+**Optional AI assistance.** Start with a deterministic incident summary, including
+timestamps, attempted actions, observed health and the next runbook step. This adds
+no model subscription or inference dependency. If manual diagnosis still costs time,
+evaluate an adviser on synthetic incident replays. Use only approved redacted signals,
+treat log text as untrusted and compare suggestions with known outcomes. Give the
+model no credentials, command execution, acknowledgement, alert suppression, spending
+or cutover authority. Test incorrect advice and model outages. Require the same alerts,
+checks and recovery actions with AI absent. See [OWASP guidance on excessive agency](https://genai.owasp.org/llm2026/llm032026-excessive-agency/).
+Do not count advisory AI as staffing or repurpose the shadow moderation models.
+Price any optional model separately before adoption. The fraction of incidents that
+can be resolved automatically is unknown. Record it by failure type in drills and
+later from real incidents.
+
+### Emergency administration
+
+**Q26 · 2026-12-30.** The owner will select a technically capable backup administrator
+before launch. Grant only temporary, restricted, audited emergency privileges. The
+owner alone can approve production database cutover. The correspondence backup role
+carries no administrative access.
+
+**Proposed implementation.** Prefer a named identity with MFA and no standing
+privileges. Predefine the allowed actions with the owner so an urgent response can
+start while the owner is unreachable. Candidate actions include inspecting redacted
+health data and invoking a tested restart of an eligible service. Permit isolated
+recovery preparation only through a separately approved procedure. Exclude general
+host administration, credential sharing and access to change the database target,
+redirect production traffic or modify audit records. Verify effective permissions
+across the hosting panel, deployment runner and recovery tools.
+
+Compare provider support for automatic expiry, session termination and protected
+audit export. Price required features, log retention and notifications before crediting
+coverage. If the panel only grants broad rights, evaluate a small set of predefined
+operations under a separate identity. Keep access disabled until [OPS-01](launch-remediation.md#ops-01)
+passes. Design reference checked 2026-12-30, [NIST SP 800-53 Rev. 5](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53r5.pdf),
+controls AC-2(2), AC-6(9) and AU-9.
+
+### Overnight coverage
+
+**Q32 supersedes Q27.** Critical technical push notifications and backup email go
+to the owner at all hours. Keep nonurgent tickets quiet overnight. Verify the
+backup can respond after a missed acknowledgement, including overnight, without
+requiring the owner to activate previously approved emergency procedures.
+
+The [current alert route](../../../deploy/observability/alertmanager.yml) sends to
+one webhook and repeats after four hours. The file defines no human
+acknowledgement escalation. A repeat at the recovery deadline would be too late.
+Test a receiver with owner-first routing, explicit acknowledgement and a separate fallback
+path. See [OBS-02](launch-remediation.md#obs-02). Include any paging fees in Q01.
+
+**Q28 phone limit retained.** After escalation the backup may call the owner
+overnight only if explicit owner approval is needed and waiting would jeopardize recovery within
+four hours. A failed automatic restart or a missed alert acknowledgement alone does
+not trigger a call to the owner.
+
+Calculate the latest safe call time from the outage start plus four hours, less the
+rehearsed time needed to reach the owner, confirm the decision, complete remaining
+checks and admit traffic, including a safety margin. If the latest safe call time
+precedes backup eligibility, record a recovery gap. Never page the backup early.
+For a 02:00 outage the deadline remains 06:00. Use the actual remaining
+work to decide when to call. Record the decision separately from call receipt.
+Without explicit approval the restored database stays isolated.
+
+### Critical technical alerts
+
+**Q32 · 2026-12-30.** At detection start the applicable [bounded recovery procedure](launch-remediation.md#auto-01)
+immediately. Dispatch push and independent email in parallel without waiting for
+recovery to finish. The owner has 30 minutes from first dispatch to acknowledge.
+A retry, recovery attempt or channel failure must preserve that deadline. Record
+the outage onset separately because detection and dispatch delays count towards
+the four-hour recovery objective.
+
+Require explicit owner acknowledgement. Page the technical backup at 30 minutes
+only if missing. A delivery receipt, an automated fix and an acknowledgement
+are separate events. The [Alertmanager repeat interval](https://prometheus.io/docs/alerting/latest/configuration/)
+controls notification repeats. Track acknowledgement at the incident receiver
+independently of that interval. Keep the timer and fallback operational if either
+the origin or the ntfy host is down. Check cost and reliability under [OBS-03](launch-remediation.md#obs-03).
+
+If an outage starts at 02:00 and dispatch occurs at 02:03, the backup becomes
+eligible at 02:33. At most 3 h 27 min then remain for the four-hour objective.
+An owner acknowledgement prevents the backup page and grants no cutover authority.
+Track moderation and legal time limits separately from this technical response target.
+
+### Alert delivery options
+
+**Q29 and Q32 · Confirmed 2026-12-30.** Send critical technical alerts to the owner
+by mobile push and email. Keep tickets quiet overnight. Assess [open-source ntfy](https://ntfy.sh/)
+on whichever existing Beget VPS has more measured headroom and better isolation.
+Estimated incremental software and rental cost is USD 0 per month and USD 0 per year
+if reuse passes the [shared host checks](#existing-services) without a plan upgrade.
+Price any extra relay, mailbox, storage and transfer separately. No host inspected.
+
+**Proposed delivery path.** [Alertmanager](https://prometheus.io/docs/alerting/latest/configuration/)
+supports email and webhooks. Send the email copy independently of ntfy so a crashed
+push service cannot suppress fallback. Send eligible escalations to the backup's
+own verified address. Keep the owner's correspondence mailbox private.
+Keep an independent external alert route if Beget or the origin is down. Neither
+Beget city fulfils the international monitoring requirement.
+
+The [ntfy publisher](https://docs.ntfy.sh/publish/) supports an Alertmanager template.
+Inspect the payload before sending it to the shared host. Prefer filtering at source
+to allow only severity, service label, state and an opaque incident reference.
+If the built-in integration cannot keep raw annotations and internal URLs private,
+use a small relay outside the shared host. Require HTTPS, [deny anonymous access](https://docs.ntfy.sh/config/)
+and isolate publisher and subscriber credentials per role. Limit cached data and
+avoid recording tokens, user content or approval links. Route acknowledgement
+through the incident receiver. A successful publish proves no human receipt.
+
+**Phone and network checks · 2026-12-30.**
+
+- [Android instant delivery](https://docs.ntfy.sh/subscribe/phone/) uses a persistent
+  foreground service for a self-hosted instance. [ntfy documents](https://docs.ntfy.sh/config/)
+  that this path avoids Firebase Cloud Messaging. Test power saving and background
+  restrictions on the actual device.
+- With the standard iOS app, fast delivery uses an upstream poll request through
+  ntfy.sh and Firebase/APNs. The phone fetches the content from the private instance.
+  Without the upstream, delivery can take hours. Review metadata, dependencies and
+  observed delays before relying on this path.
+- [MTS](https://moskva.mts.ru/personal/belyj-spisok-servisov) and
+  [Beeline](https://spb.beeline.ru/whitelist-unlock/) describe selective mobile access
+  during temporary restrictions. A domestic VPS alone cannot guarantee reachability.
+  Push and email on the same offline phone can both fail. Verify the alternate
+  responder path during a data outage under [OBS-02](launch-remediation.md#obs-02).
+  No live Russian delivery result is available.
+
+### iPhone alert channel
+
+**Q30 · 2026-12-30.** The owner uses an iPhone 13 Pro Max. Test self-hosted ntfy
+first and send a separate email copy at dispatch. Keep Telegram as a comparison
+candidate. Select one primary route after [OBS-02](launch-remediation.md#obs-02).
+The choice below reflects documented dependencies and reported network conditions.
+No delivery speed has been measured on the owner's phone.
+
+| Factor                   | Self-hosted ntfy on Beget                                                                                                                                      | Telegram bot                                                                                                                                                                                                          |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Incremental cost         | [Free iOS app](https://apps.apple.com/ru/app/ntfy/id1625396347). Estimate USD 0 monthly if existing capacity and upstream limits suffice.                      | [Free bot platform](https://core.telegram.org/bots) for ordinary low-volume use. No dedicated relay host needed for the native integration.                                                                           |
+| Operations               | Maintain TLS, access controls, updates and availability of the VPS.                                                                                            | [Alertmanager](https://prometheus.io/docs/alerting/latest/configuration/) has a Telegram receiver. Protect the bot token and restrict recipients. Verify the pinned release.                                          |
+| Data handling            | The [iOS relay](https://docs.ntfy.sh/config/#ios-instant-notifications) receives the message ID and hashed topic URL. The phone retrieves the body from Beget. | The Bot API receives the alert text. [Telegram stores cloud chats](https://telegram.org/privacy?setln=en). Use only minimal operational metadata.                                                                     |
+| Russian network exposure | Verify both the foreign wake-up path and the phone's connection to Beget. Loss of either can delay display.                                                    | [Interfax reported regulator restrictions](https://m.interfax.ru/1072012) and [TASS reported throttling in November 2026](https://tass.ru/info/28322257). Verify API submission and actual phone delivery separately. |
+
+Prefer ntfy for control over alert contents and separation from personal messaging.
+The [standard ntfy iOS delivery path](https://docs.ntfy.sh/config/#ios-instant-notifications)
+and [Telegram push](https://core.telegram.org/api/push-updates) both use Apple Push
+Notification service. Running both on one phone leaves shared device and network
+risks. Email sent independently of Beget should also be accessible on another device.
+Check the installed iOS version and [Focus settings](https://support.apple.com/guide/iphone/iph21d43af5b/ios).
+Test locked-screen delivery to the owner day and night. Verify the backup receives
+only eligible escalations. Keep exceptional approval calls under Q28 separate.
+
 ### Audience and demand
 
 **Q09 · 2026-12-29.** Size initial service for 500–1,000 monthly users, including

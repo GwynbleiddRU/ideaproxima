@@ -348,7 +348,7 @@ Verify email before creating an account and before allowing contributions. See t
 | 9   | Code licence (question 25)                                                  | Undecided                                                                    | Publication      |
 | 10  | Whether moderators are named in the public moderation log                   | Name the deciding moderator. Owner confirmed 2026-12-03                      | Step 19          |
 | 11  | Lenses default to the reader's languages or to all languages                | Reader's languages, one click to all. Owner confirmed 2026-11-29             | Step 18          |
-| 12  | Hosting, CDN and mail providers, recovery targets and on-call               | 5 min loss, 4 h recovery. 99.5% reads initially. Providers and on-call open. | Before rollout   |
+| 12  | Hosting, CDN and mail providers, recovery targets and on-call               | 5 min loss, 4 h recovery, 99.5% reads. Owner 24/7, backup after 30 min.      | Before rollout   |
 | 13  | Sign-in providers beyond ORCID                                              | Google, GitHub and Yandex. ORCID awaits verified S256 support                | Step 26          |
 | 14  | The date of the `/v1` freeze                                                | Owner approved 2026-12-27 with existing visibility flags.                    | Step 40          |
 | 15  | Minimum age for an account                                                  | 16 years, confirmed by the owner on 2026-11-26                               | Step 14          |

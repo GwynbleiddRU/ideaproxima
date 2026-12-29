@@ -8,7 +8,7 @@ the interview's starting revision. No fresh launch review or risk acceptance is 
 
 ## Interview position
 
-Last answered · Q24. No purchase, publication, DNS change or deployment has been approved.
+Last answered · Q32. No purchase, publication, DNS change or deployment has been approved.
 Ask one question at a time. Record each response with its date, rationale, dependencies and
 required proof. Skip matters already answered voluntarily. A request for clarification leaves
 the decision open.
@@ -195,9 +195,78 @@ remain unconfirmed. No temporary access has been granted. This appointment would
 correspondence only. Verify [absence handling](launch-remediation.md#mail-01) and
 close [MAIL-R1](launch-risks.md#mail-r1) before relying on it.
 
-**Next question · Q25**
+**Q25 · Confirmed 2026-12-30 · Decision 12**
 
-Who should be the primary technical administrator for Ideaproxima at launch?
+The owner is the primary technical administrator. Codex will help prepare and test
+[routine maintenance and recovery automation](launch-infrastructure.md#technical-administration)
+to reduce manual work. The owner retains production authority, including recovery
+cutover. No live changes authorized. Technical backup, on-call hours, alert channels
+and escalation remain open. The Q24 correspondence role has no technical authority.
+
+**Q26 · Confirmed 2026-12-30 · Decision 12**
+
+The owner will identify a technically capable backup administrator before launch.
+Require restricted, temporary emergency access and comprehensive audit logging.
+This allows incident response during an absence while preserving **owner-only approval
+of production database cutover**. The person, permitted actions and access mechanism
+still need confirmation and [a rehearsal](launch-remediation.md#ops-01). No access
+granted. Keep [OPS-R1](launch-risks.md#ops-r1) open.
+
+**Q27 · Confirmed 2026-12-30 · Decision 12 · Overnight rotation superseded by Q32**
+
+The owner responds during waking hours. Plan for automated recovery and technical
+backup coverage overnight. The backup has yet to be appointed. No fixed shifts or
+response times have been promised. Keep Q26 owner-only database cutover approval and
+the four-hour recovery objective. [Overnight escalation](launch-infrastructure.md#overnight-coverage)
+and [human receipt](launch-remediation.md#obs-02) need proof. [OPS-R1](launch-risks.md#ops-r1)
+remains open.
+
+**Q28 · Confirmed 2026-12-30 · Decision 12 · Q32 retains the call limit and changes routing**
+
+Automate recovery where safe and keep routine overnight incidents with the technical
+backup. The backup may wake the owner by phone only when explicit owner approval is
+necessary to meet the four-hour recovery target. Production database cutover still
+requires that approval. Test both outcomes in [OBS-02](launch-remediation.md#obs-02).
+The call policy leaves [OPS-R1](launch-risks.md#ops-r1) open pending evidence.
+
+**Q29 · Confirmed 2026-12-30 · Decision 12**
+
+Use dedicated mobile push for urgent alerts to the person on duty, with email as
+backup. Investigate [self-hosted ntfy](launch-infrastructure.md#alert-delivery-options)
+on one existing Beget VPS to limit costs. Require measured delivery on Russian
+networks before relying on it. The software, host and fallback implementation remain
+provisional. Q28 still governs overnight calls. No VPS access or test messages authorized.
+
+**Q30 · Confirmed 2026-12-30 · Decision 12**
+
+The owner uses an iPhone 13 Pro Max and permits Telegram as an alternative. The owner
+delegated the comparison and choice. [Prefer self-hosted ntfy](launch-infrastructure.md#iphone-alert-channel)
+for the first trial with independent email backup. Telegram remains a candidate if
+measured delivery favours it. Neither route is verified. No bot, message or deployment
+authorized. The future backup administrator's device remains unknown.
+
+**Q31 · Confirmed 2026-12-30 · Decision 12 · Timing superseded by Q32**
+
+Start safe automated recovery immediately and notify the administrator on duty in
+parallel. Require human acknowledgement of critical technical alerts within **15
+minutes of first dispatch**. Escalate at 15 minutes without acknowledgement. This
+preserves time for investigation within the four-hour recovery objective. Keep the
+[Q28 overnight exception](launch-infrastructure.md#overnight-coverage) unchanged.
+Test the [acknowledgement deadline](launch-remediation.md#obs-03) before launch.
+
+**Q32 · Confirmed 2026-12-30 · Decision 12**
+
+The owner receives critical technical alerts first **24/7**. Contact the technical
+backup only after **30 minutes from first dispatch without owner acknowledgement**.
+This replaces the Q27 night rotation and Q31's 15-minute deadline. Use immediate
+[tested automation](launch-infrastructure.md#automation-and-human-response) to reduce
+manual work. Database cutover always requires explicit owner approval. Retain the
+Q28 limit on overnight phone calls. AI remains advisory if introduced. The backup
+appointment, [escalation drill](launch-remediation.md#obs-03) and recovery proof remain open.
+
+**Next question · Q33**
+
+Who will handle the initial review of user reports at launch?
 
 ## Inherited decisions
 
@@ -218,7 +287,7 @@ An implementation choice does not dispose of a launch risk.
 | 9   | Open for repository publication only                                     | Select software licence separately from contributions. No application launch dependency.                                                         |
 | 10  | Named deciding moderators approved 2026-12-03                            | Confirm staffing and independent appeals.                                                                                                        |
 | 11  | Reader languages by default with access to all, confirmed 2026-11-29     | Preserve discovery across languages.                                                                                                             |
-| 12  | Five minutes maximum loss and four hours to recover confirmed 2026-12-23 | Q15 sets 99.5% initially and 99.9% later. Select providers, topology and on-call arrangements. Prove provider recovery and human alert delivery. |
+| 12  | Five minutes maximum loss and four hours to recover confirmed 2026-12-23 | Q15 sets 99.5% then 99.9%. Owner administers with restricted backup (Q25–26). Name backup and providers. Test recovery, access and human paging. |
 | 13  | Google, GitHub and Yandex selected in Step 26                            | Verify each enabled flow. Keep ORCID disabled pending S256 evidence.                                                                             |
 | 14  | v1 freeze approved 2026-12-27                                            | Preserve the baseline and existing clients in every correction.                                                                                  |
 | 15  | Minimum age 16 confirmed 2026-11-26                                      | Reflect the rule in approved terms and review market requirements.                                                                               |
