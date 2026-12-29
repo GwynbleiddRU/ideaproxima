@@ -330,7 +330,10 @@ the owner confirmed individual operation, a Russian primary server and database,
 public access and independent international monitoring. The infrastructure ceilings are
 USD 50 per month for operations and USD 50 total for one-time setup. Minimize both.
 The owner chose [Timeweb for `ideaproxima.org` only](launch-infrastructure.md#domain-choice).
-Registration, DNS, hosting and mail arrangements remain open.
+Domain registration, DNS, hosting and mail arrangements remain open.
+Anyone may browse and read public content without an account. Registration is open.
+Verify email before creating an account and before allowing contributions. See the
+[pending permission](launch-remediation.md#reg-01) and [signup](launch-remediation.md#reg-02) work.
 
 | #   | Decision                                                                    | Default assumed                                                              | Needed by        |
 | --- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------- |
@@ -340,12 +343,12 @@ Registration, DNS, hosting and mail arrangements remain open.
 | 4   | The content policy and its reason codes                                     | Plan 07 policy, twelve codes and severities approved 2026-12-03              | Step 19          |
 | 5   | Which reasons may hide content automatically                                | Owner selects narrow, high-precision reasons per language after phase E      | Step 47          |
 | 6   | Hold new accounts' content for the seconds an assessment takes              | Only during active enforcement, with a strict timeout and fail-open release  | Step 47          |
-| 7   | Registration: immediate sign-in, or only after verifying the e-mail         | Immediate sign-in, confirmed by the owner on 2026-11-26                      | Step 13          |
+| 7   | Registration: immediate sign-in, or only after verifying the e-mail         | Verified-first for launch, confirmed by the owner on 2026-12-29              | Step 13          |
 | 8   | Terms, privacy notice, and the licence for contributions (question 12)      | Undecided: the mechanism and skeletons are built, the texts are missing      | Launch; step 44  |
 | 9   | Code licence (question 25)                                                  | Undecided                                                                    | Publication      |
 | 10  | Whether moderators are named in the public moderation log                   | Name the deciding moderator. Owner confirmed 2026-12-03                      | Step 19          |
 | 11  | Lenses default to the reader's languages or to all languages                | Reader's languages, one click to all. Owner confirmed 2026-11-29             | Step 18          |
-| 12  | Hosting, CDN and mail providers, recovery targets and on-call               | 5 min loss, 4 h recovery approved. Providers and on-call open.               | Before rollout   |
+| 12  | Hosting, CDN and mail providers, recovery targets and on-call               | 5 min loss, 4 h recovery. 99.5% reads initially. Providers and on-call open. | Before rollout   |
 | 13  | Sign-in providers beyond ORCID                                              | Google, GitHub and Yandex. ORCID awaits verified S256 support                | Step 26          |
 | 14  | The date of the `/v1` freeze                                                | Owner approved 2026-12-27 with existing visibility flags.                    | Step 40          |
 | 15  | Minimum age for an account                                                  | 16 years, confirmed by the owner on 2026-11-26                               | Step 14          |

@@ -20,6 +20,97 @@ and ongoing services in the monthly operating budget. Twelve months of operation
 plus setup have a combined ceiling of USD 650. Each month's USD 50 operating limit
 still applies independently.
 
+### Public read availability
+
+Q15 sets an internal monthly target of **99.5% initially** and **99.9% longer term**.
+At 1,000 counted reads that allows five failures initially and one later. With uniform
+traffic, a complete interruption of 3 h 36 min in 30 days would consume the initial
+budget. At 99.9% the equivalent is 43 min 12 s. A busy period can consume it much faster.
+Count failed reads during releases in the monthly figures.
+
+Keep the five-minute maximum data loss and four-hour recovery limit. Even a restore
+within four hours could exhaust the monthly allowance. Test automatic restart, failover,
+release and rollback from independent international probes. Report failures seen at
+the edge as well as inside the API. See [OBS-01](launch-remediation.md#obs-01).
+The separate load-test error gate remains below 0.1%.
+
+**Q16 · Routine releases.** Give advance notice and schedule changes for a measured
+low-traffic period. Limit actual interruption to five minutes per routine release.
+Four full interruptions would use 20 of the 216 equivalent minutes at uniform traffic.
+Time spent preparing a release while users retain service does not consume that limit.
+Verify both [rollout and rollback](launch-remediation.md#rel-01) before relying on a
+single API. For zero-downtime releases as usage grows, test a second API behind a
+load balancer, check readiness before routing traffic and drain the old instance.
+Price overlapping resources separately. Release continuity alone cannot prove host failover.
+
+### Audience and demand
+
+**Q09 · 2026-12-29.** Size initial service for 500–1,000 monthly users, including
+anonymous readers, with a path to 10,000 using the same architecture. These estimates
+use [plan 09](09-read-scalability.md#capacity-model) and [plan 08](08-ai-moderation.md#sizing).
+They describe demand under assumptions. Q14 sets the initial written contribution workload
+separately. The older field and write estimates below are for comparison only. Sustainable
+throughput remains unproved.
+
+| Monthly users | Daily users | Writes/day | Texts for screening/day | API calls/day including traffic allowance | Modelled peak calls/s |
+| ------------: | ----------: | ---------: | ----------------------: | ----------------------------------------: | --------------------: |
+|           500 |          75 |         49 |                   11–56 |                                     3,750 |                  0.22 |
+|         1,000 |         150 |         98 |                  23–113 |                                     7,500 |                  0.43 |
+|        10,000 |       1,500 |        975 |               225–1,125 |                                    75,000 |                  4.34 |
+
+Assume 15% daily participation, 0.65 writes and 0.15–0.75 texts per daily user. A write
+can be a vote or contain multiple text fields. Count 25 API calls per daily user, then
+allow an equal amount for crawlers and other traffic without counting anonymous users
+twice. Use five times the daily mean for the ordinary peak and assume no CDN savings.
+Short publicity bursts can exceed this estimate. Revisit the volume and traffic mix with
+aggregate observations. Keep both models in shadow with `judge_all`.
+
+Keep the application image, dedicated worker and PostgreSQL. Correct query and lock
+bottlenecks first. Compare the same workloads at both audience levels, then test larger
+allocations or additional API instances behind a draining load balancer if needed. Require
+the [game-day closure tests](game-day.md#open-issues), including the 200-vote burst,
+regardless of audience. Verify cost and failover separately at each size.
+
+### Written contributions
+
+**Q14 · 2026-12-29.** Use up to 50 written submissions per day initially and 250 per day
+for stress testing. That is 1,500 and 7,500 submissions respectively over 30 days at those
+rates. Count one submitted idea, revision, comment, argument, claim or evidence item once.
+Keep votes and other non-text writes in the database workload. Do not treat 50 as a quota.
+
+The [field coverage test](../../../apps/api/test/visibility.test.ts) checks one pending job
+per registered field. On [game day](game-day.md#failure-drills), three synthetic ideas
+generated 15 jobs and 54 shadow assessments. With the same five-job mix, 50 submissions
+would generate 250 jobs and 250 submissions would generate 1,250 jobs. This example is
+neither an upper bound nor a measured daily traffic mix. Count actual model calls separately.
+
+Use [CAP-01](launch-remediation.md#cap-01) for capacity evidence. After launch compare weekly
+aggregate submissions, jobs per submission, burst rates, queue age and resource peaks with
+these assumptions. Recalculate costs and rerun the measured workload if volumes or the
+mix change materially. Keep user text and identifiers out of sizing reports.
+
+### Publicity spikes
+
+**Q10 · 2026-12-29.** The owner set a target of 100 simultaneous readers within USD 50
+per month and requested stress tests above that level. The [existing browse scenario](../../../load/scenarios.js)
+uses three virtual users with nine API calls per iteration. Its 200-user scenario tests
+votes on one idea. Neither demonstrates the reader target.
+
+**Proposed test · plans 09 A and 10 F.** Preserve the reference scenarios. On an isolated
+fixture, stagger 100 anonymous readers over 60 seconds and hold for ten minutes. Schedule
+one nine-call browse sequence per reader every 30 seconds, about 30 requests/s at steady
+state. Record missed starts as well as completions. Separately replay 100 arrivals at one
+shared idea over ten seconds. These timings are test assumptions. Use the same fixture,
+quotas, schedule and hardware before and after each correction. Report cold and warm runs,
+edge and origin counts, throttling and per-route failures. Check full page loading separately.
+
+At 100 readers require all scheduled journeys to complete, read p95 ≤150 ms at the origin,
+errors below 0.1% and continuous readiness. First test without shared cache. Repeat through
+the selected edge after isolation and purge verification. On isolated infrastructure step
+up to 150 and 200 readers, stopping on sustained failure or resource exhaustion. Record the
+first missed budget, queue age and time to recover at 100 readers without manual intervention.
+Higher loads explore limits and imply no commitment to provision extra capacity.
+
 ### Cost checks
 
 Public prices checked 2026-12-29 in USD. These examples test the budget. They do not establish
@@ -170,6 +261,69 @@ applications. Use the existing CPU path for comparable results.
 Incremental rental and hardware purchase for local synthetic tests are USD 0. Electricity
 depends on measured wall power, run hours and local tariff. No permanent staging server is
 assumed. Allow separately for temporary external staging and the scheduled recovery environment.
+
+## Existing services
+
+**Q17 · Owner inventory and provider checks · 2026-12-29.** Two VPSs each have two CPU
+cores, 4 GB RAM and 40 GB NVMe. Both serve other projects. Available resources at peak
+load, billing and isolation between projects remain unverified. No VPS
+was accessed. Their memory cannot be pooled for a single judge process. Its recorded
+5 GiB peak including cache exceeds either machine's entire RAM. See the [capacity
+evidence](#what-must-be-proved) and [CAP-01](launch-remediation.md#cap-01).
+
+Before any authorized trial, compare a representative week of CPU, available memory,
+swap, disk, I/O and network peaks including deployments of the existing projects.
+Set resource caps, separate service permissions and stop the trial on any regression
+to those projects. Show the incremental bill, any existing subscription needed solely
+for this role and the cost of replacing it if the other project closes. Credit no savings yet.
+
+### Monitoring locations
+
+**Q18 · 2026-12-29.** The owner identified Beget VPSs in Saint Petersburg and Moscow,
+both in Russia. Compare public HTTPS responses from the two cities if useful. Either
+can observe a local outage. A provider-wide incident could interrupt both. Neither
+tests access from abroad. Keep private user data, application credentials and backups
+off these shared hosts.
+
+The [external uptime stack](../../../deploy/compose.uptime.yml) checks the home page and
+`/v1/health` from [another provider](../../../deploy/observability/README.md#external-uptime).
+If the origin is outside Beget, evaluate one VPS for this role after testing capacity,
+isolating the alert webhook and ensuring a separate alert path if the VPS disappears.
+If the origin is at Beget, run that stack elsewhere. In either case verify international
+access independently, including per-region failures that a global average may hide.
+
+**Foreign probe candidate checked 2026-12-29.** [HetrixTools Free](https://hetrixtools.com/pricing/uptime-monitor/)
+lists USD 0, 15 monitors, four of twelve locations and one-minute checks. It requires a
+dashboard login every 90 days. The [terms](https://hetrixtools.com/terms-of-service/)
+allow suspension for inactivity. Verify eligibility for a Russia-based individual,
+permitted production use, dashboard access, regional selection and human alert delivery
+before counting on this offer. Use only public URLs with no tokens. Keep a priced
+fallback in the comparison. These checks supplement the [regional tests](#reachability-and-eligibility)
+and the 21 alert rehearsals. No account or monitor was created.
+
+### Transactional mail
+
+The owner uses multiple Gmail and Mail.ru SMTP accounts. The [sender](../../../apps/api/src/modules/mail/sender.ts)
+uses one configured SMTP transport and sender address. With Q13, a sending outage
+can block new accounts. Size for registration attempts, resends, recovery, address
+changes and bursts independently of written contributions.
+
+- [Personal Gmail](https://support.google.com/mail/answer/22839?hl=en) can suspend
+  sending for 1–24 hours after exceeding 500 messages per day. [Mail.ru](https://help.mail.ru/mail/letters/sent/send/)
+  documents per-mailbox hourly throttling without a numeric allowance on that page.
+  Avoid rotating personal accounts to work around limits. They remain possible test
+  recipients with owner approval.
+- Prefer one authenticated sender on `ideaproxima.org`. [Timeweb Standard](https://timeweb.com/ru/services/mail/)
+  lists ₽180 per mailbox monthly, ₽2,160 yearly at that rate. The [mail cluster rules](https://timeweb.com/ru/docs/pochta/ogranicheniya-pochty/)
+  specify matching login and sender, 2,000 messages daily across mailboxes and five
+  per second. They also mention a paid hosting, VDS or dedicated server prerequisite.
+  Verify whether those terms apply to standalone Standard, individual eligibility
+  and permitted transactional sending before budgeting for it. Domain registration
+  alone gives no verified SMTP entitlement.
+- Compare against a dedicated transactional relay. Verify TLS, SPF, DKIM and
+  [DMARC alignment](https://support.google.com/a/answer/81126?hl=en), processor and
+  retention terms, bounce handling, throttling and timely delivery to controlled
+  domestic and international inboxes before launch. No provider selected or mail sent.
 
 ## Domain choice
 

@@ -83,16 +83,15 @@ catalogue (the mechanism of [05](05-localization.md), in place since step 6).
 **Registration.** Verification, reset and e-mail change are non-enumerating by construction. Registration is
 the exception, and it is a real trade-off for the owner:
 
-- **Default: sign in immediately, verify afterwards.** No friction: the account works at once, in the `new`
-  tier with tight limits until the address is verified. A duplicate e-mail must then answer differently from a
+- **Current application default: sign in immediately, verify afterwards.** The account starts in the `new`
+  tier. A duplicate e-mail receives a different response from a
   success (409, reason `email_taken`), so registration can still be used to test whether an address has an
   account. The probing rate is bounded by `auth.register` (3 per hour per network) and by the proof of work
   from plan 03.
-- **Strict alternative: no session until verified.** Registration always answers 202 "check your e-mail"; the
-  account is created when the link is opened; an address that already has an account receives "someone tried
-  to register with your address" instead. No enumeration at all, at the cost of sign-up friction.
-  `REGISTRATION_MODE=immediate|verified-first` selects the behaviour, so the decision can change later without
-  a code change.
+- **Approved for launch: verify before creating an account.** Valid signup submissions for new and existing
+  addresses receive the same 202 acknowledgement. Confirming a valid link creates a new account. Existing
+  members receive a private notice. [REG-02](launch-remediation.md#reg-02) tracks deployment of
+  `REGISTRATION_MODE=verified-first` and verification of the effective behaviour.
 
 **Sessions.** Add `last_used_at`, `user_agent` (truncated to 200 characters) and `mfa_at` to `sessions`.
 `last_used_at` is written at most once per 10 minutes per session, so a request does not become a write.
@@ -228,6 +227,10 @@ implemented. Phase B adds `MINIMUM_AGE` beside the terms mechanism.
 ## Decisions for the owner
 
 1. The owner confirmed `REGISTRATION_MODE=immediate` on 2026-11-26, including the duplicate-address disclosure. `verified-first` is also supported.
+   On 2026-12-29 the owner required [verified email before any contribution](launch-owner-decisions.md#interview-position)
+   at launch. [REG-01](launch-remediation.md#reg-01) tracks the missing permission check.
+   The owner also selected verified-first account creation for launch on that date.
+   The earlier immediate sign-in choice is superseded for launch. SEC-2 awaits proof.
 2. The terms, the privacy notice and the contribution licence (and with it `LEGAL_TERMS_VERSION`).
 3. Decision 13, confirmed 2026-12-13. Offer Google, GitHub and Yandex when configured. Keep ORCID disabled until its S256 PKCE enforcement is verified.
 4. The mail provider (it must deliver to every target region).

@@ -40,6 +40,11 @@ load balancer that drains one instance at a time and waits for its replacement's
 
 ## Publish and release
 
+For routine releases at launch, give advance notice and schedule the change during a
+low-traffic period. [Q16](../docs/agents/production/launch-owner-decisions.md) allows up to
+five minutes of actual interruption per release. Verify the [staging timing evidence](../docs/agents/production/launch-remediation.md#rel-01)
+before scheduling. Monitor public access throughout the rollout and any rollback.
+
 CI builds the candidate once with the commit in `APP_COMMIT` and browser telemetry. On a main push,
 only after all checks pass, the publish job loads that tested image and pushes `ghcr.io/<owner>/<repo>:<sha>`
 using the workflow token. A subsequent `v1.2.3` style tag aliases the published SHA. Keep package access

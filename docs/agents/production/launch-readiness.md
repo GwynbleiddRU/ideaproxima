@@ -1,5 +1,12 @@
 # Launch readiness · Step 41 · 2026-12-27
 
+**Step 41A update · 2026-12-29.** The owner selected verified-first account creation and
+anonymous public reading. [SEC-2 requires a fix](launch-risks.md#sec-2). The [remediation
+register](launch-remediation.md) tracks the new launch requirements. For GD-05,
+[Q15](launch-owner-decisions.md) sets 99.5% monthly public read availability initially and
+99.9% longer term. Recovery objectives and failover evidence remain required. The measurements and
+decisions below describe the December 27 candidate. No gate was retested or waived here.
+
 **Not ready.** Step 41 remains open. The local candidate has no hosted run or verified published digest. CI on the preceding remote revision failed fetching the recovery client. Fresh pulls of both recovery pins failed here. Both database suites and small manual restores passed, but Firefox timed out again. Growth budgets, representative recovery, weekly drills, human paging, security, privacy and owner decisions remain open. No dated launch-risk acceptance was found. The owner decides whether and when to launch.
 
 **Candidate.** On 2026-12-27 (UTC+05), local `main` was `d35a7428d815dfc9003e83280097eb1b3e98841e`. `git ls-remote origin refs/heads/main` returned its parent `6a3d889170fcfaba5d24f08cb62c90832dc5daf5`. Only this report, plan 14 and the sequence changed since the Step 40 freeze (`git diff --name-only 9ebc048 d35a742`). The image embeds the revision. Hosted results below apply to the parent only. A clean local clone excluded the existing plan 08 spacing edit and untracked skills. Node 24.16.0, npm 11.19.0, `npm ci --ignore-scripts --prefer-offline --no-audit`.

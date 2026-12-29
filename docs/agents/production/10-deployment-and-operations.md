@@ -100,7 +100,7 @@ external), a `Caddyfile`, an example environment file listing every secret, and 
 
   | Alert                   | Condition                                                                                                          |
   | ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
-  | Availability            | Error budget burn for a 99.9 % monthly target on `/v1` reads                                                       |
+  | Availability            | Monthly read error budget burn on `/v1` at 99.5% initially and 99.9% longer term                                   |
   | Latency                 | p95 above budget for 10 minutes                                                                                    |
   | Errors                  | 5xx above 1 % for 5 minutes                                                                                        |
   | Readiness               | Any instance not ready for 2 minutes                                                                               |
@@ -563,3 +563,11 @@ texts, contact details, licences, publication, rollout and risk acceptance remai
 **Next numbered step.** Step 40, plan 12 phase A, uses GPT-6.2 Astra at high reasoning
 effort with `prompts/api/12-public-api-prompt.md`. Review the checklist and obtain the
 owner's Decision 14 before committing a frozen `/v1` baseline.
+
+### Step 41A · Availability decision · 2026-12-29
+
+[Q15](launch-owner-decisions.md) confirms 99.5% monthly public read availability initially
+and 99.9% longer term, superseding the provisional target in earlier measurements. Keep
+the five-minute loss and four-hour recovery limits, load gates and failover tests.
+The [current rule](../../../deploy/alerts/origin.yml) still describes 99.9%.
+[OBS-01](launch-remediation.md#obs-01) covers the monitoring change and verification.

@@ -8,7 +8,7 @@ the interview's starting revision. No fresh launch review or risk acceptance is 
 
 ## Interview position
 
-Last answered · Q08. No purchase, publication, DNS change or deployment has been approved.
+Last answered · Q18. No purchase, publication, DNS change or deployment has been approved.
 Ask one question at a time. Record each response with its date, rationale, dependencies and
 required proof. Skip matters already answered voluntarily. A request for clarification leaves
 the decision open.
@@ -75,9 +75,79 @@ Minimize actual expenditure. Use the development PC for suitable synthetic work 
 price temporary external resources only where needed. Keep recurring charges under Q01.
 Track legal advice and professional translations separately. Neither has a budget approval.
 
-**Next question · Q09**
+**Q09 · Confirmed 2026-12-29 · Decision 12**
 
-How many distinct people do you expect to use Ideaproxima each month during the first three months after launch?
+Actual demand is unknown. Plan for 500–1,000 distinct monthly users in the first three
+months, including anonymous readers and contributors. Support growth to 10,000 monthly
+users without architectural redesign. [Demand estimates](launch-infrastructure.md#audience-and-demand)
+guide cost comparisons. Keep the existing growth fixture and performance gates.
+
+**Q10 · Confirmed 2026-12-29 · Decision 12**
+
+Publicity is unpredictable. Plan for 100 simultaneous readers at launch within the
+USD 50 monthly limit. Stress test above 100 to identify overload and recovery behaviour.
+The [proposed reader test](launch-infrastructure.md#publicity-spikes) supplements the
+existing growth and concurrent voting tests. Capacity remains unproven.
+
+**Q11 · Confirmed 2026-12-29 · Decisions 7 and 15**
+
+Open registration from launch. Anyone meeting the published requirements may create an
+account and contribute without an invitation or manual approval. Preserve age 16, terms
+acceptance, abuse controls and moderation. Q12 and Q13 specify the verification rules.
+
+**Q12 · Confirmed 2026-12-29 · Decision 7**
+
+The owner requires verified email before any contribution. Unverified users are read-only
+in the archive, including votes, ratings and discussions. Apply to new and existing accounts.
+[REG-01](launch-remediation.md#reg-01) tracks enforcement. Preserve verification, recovery and
+account rights.
+
+**Q13 · Confirmed 2026-12-29 · Decision 7**
+
+Create the account only after email verification. Anyone can browse and read public
+content without an account. For launch this supersedes the immediate sign-in choice
+of 2026-11-26. Resolve SEC-2 by fixing the disclosure before launch. No risk accepted.
+See [REG-02](launch-remediation.md#reg-02) for production configuration and evidence.
+Keep existing verified provider claims and the mailbox fallback subject to provider checks.
+
+**Q14 · Confirmed 2026-12-29 · Decisions 12 and 17**
+
+Plan for up to 50 written contributions per day for the first three months. Stress test at
+250 per day. Adjust estimates after launch using observed activity. These are sizing targets,
+not posting quotas. Count votes separately. See the [workload definition](launch-infrastructure.md#written-contributions)
+and [GD-06 verification task](launch-remediation.md#cap-01).
+
+**Q15 · Confirmed 2026-12-29 · Decision 12**
+
+Use **99.5% monthly availability for public reads** at launch and **99.9%** longer term.
+This sets an internal service objective for the initial budget. Keep the existing maximum
+five minutes of data loss and four hours to recover. Verify [monitoring](launch-remediation.md#obs-01),
+automatic recovery and failover. GD-05 stays open. No outage or risk has been accepted.
+
+**Q16 · Confirmed 2026-12-29 · Decision 12**
+
+Allow up to **five minutes of planned downtime per routine release** initially. Give
+advance notice and deploy during low-traffic periods. This allows a simple initial
+rollout if [release and rollback tests](launch-remediation.md#rel-01) meet the limit.
+Aim for zero-downtime deployments as usage grows. Keep the monthly objective in Q15.
+
+**Q17 · Confirmed 2026-12-29 · Decisions 12 and 16**
+
+The owner has two VPSs, each with two CPU cores, 4 GB RAM and 40 GB NVMe, running
+other early-stage projects. Some capacity is usually idle. The owner also uses several
+Gmail and Mail.ru accounts for SMTP. [Reuse assessment](launch-infrastructure.md#existing-services)
+is provisional. No host access, workload relocation, mail use or cost saving assumed.
+
+**Q18 · Confirmed 2026-12-29 · Decision 12**
+
+Both VPSs are with Beget in Russia, one in Saint Petersburg and one in Moscow. They can
+provide [domestic comparisons](launch-infrastructure.md#monitoring-locations) if capacity
+permits. They share a provider and cannot establish international reachability. Retain
+independent foreign monitoring under Q03. The production host remains open.
+
+**Next question · Q19**
+
+What funding model should we plan for during Ideaproxima's first year?
 
 ## Inherited decisions
 
@@ -93,12 +163,12 @@ An implementation choice does not dispose of a launch risk.
 | 4   | Content policy, 12 reasons and severities approved 2026-12-03            | Retain policy and verify coverage and escalation.                                                                                                |
 | 5   | After launch, Step 47                                                    | Require independent review and language-specific evidence before choosing any automatic hiding reasons.                                          |
 | 6   | After launch, Step 47                                                    | No publication holds in shadow mode.                                                                                                             |
-| 7   | Immediate sign-in confirmed 2026-11-26                                   | Decide SEC-2 separately. Duplicate registration reveals membership. Compare verified-first with dated residual risk review.                      |
+| 7   | Verified-first for launch, confirmed 2026-12-29                          | Prove REG-01 and REG-02, including anonymous access and no duplicate-address disclosure.                                                         |
 | 8   | Open. Terms, privacy and contribution rights                             | Establish operator and applicable law, licence, retention, approved texts and consent version. Check export rights before Step 44.               |
 | 9   | Open for repository publication only                                     | Select software licence separately from contributions. No application launch dependency.                                                         |
 | 10  | Named deciding moderators approved 2026-12-03                            | Confirm staffing and independent appeals.                                                                                                        |
 | 11  | Reader languages by default with access to all, confirmed 2026-11-29     | Preserve discovery across languages.                                                                                                             |
-| 12  | Five minutes maximum loss and four hours to recover confirmed 2026-12-23 | Select providers, architecture, availability and on-call arrangements. Prove recovery and human alert delivery. The 99.9% target is provisional. |
+| 12  | Five minutes maximum loss and four hours to recover confirmed 2026-12-23 | Q15 sets 99.5% initially and 99.9% later. Select providers, topology and on-call arrangements. Prove provider recovery and human alert delivery. |
 | 13  | Google, GitHub and Yandex selected in Step 26                            | Verify each enabled flow. Keep ORCID disabled pending S256 evidence.                                                                             |
 | 14  | v1 freeze approved 2026-12-27                                            | Preserve the baseline and existing clients in every correction.                                                                                  |
 | 15  | Minimum age 16 confirmed 2026-11-26                                      | Reflect the rule in approved terms and review market requirements.                                                                               |
@@ -110,8 +180,8 @@ An implementation choice does not dispose of a launch risk.
 
 ## Dependencies for the interview
 
-- Identify any existing services before selecting additional providers.
-  Include audience size, access, contributions, traffic peaks and maintenance tolerance in sizing.
+- Check the existing providers, host locations, project isolation, peak headroom and
+  ongoing cost before relying on spare capacity. Clarify long-term operating expectations.
 - Use jurisdiction and operator status to research rights, privacy, evidence retention,
   erasure, legal preservation, child safety, correspondence and processor obligations.
   Final legal approval belongs to the owner.

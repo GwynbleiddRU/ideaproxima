@@ -145,9 +145,11 @@ Passwords use Node's built-in scrypt with parameters stored in the hash. No nati
 use an HttpOnly SameSite=Lax cookie; other clients send `Authorization: Bearer`. JSON-only request bodies plus
 SameSite cookies are the CSRF defence.
 
-The owner selected immediate sign-in on 2026-11-26. Registration can therefore reveal that an email is already
-in use (409). Deployments can select verified-first registration for a uniform 202 and delay creation of
-the public identity until confirmation. Mailbox recovery always gives the same acknowledgement. Account
+On 2026-12-29 the owner superseded the 2026-11-26 immediate sign-in choice for launch.
+Public reading stays anonymous. Verify email before creating an account or allowing contributions.
+The application still defaults to immediate sign-in, which can reveal a registered address (409).
+[Launch remediation](production/launch-remediation.md) tracks enforcement and deployment of verified-first
+registration with a common 202 response. Mailbox recovery always gives the same acknowledgement. Account
 links carry a one-use credential in the URL fragment. The browser submits it as JSON only after a user action.
 Dispatch runs on the mail queue. The worker derives the credential from a private key and the token row ID,
 and stores only its SHA-256 digest. Changing credentials and consuming the link commit together. Password
