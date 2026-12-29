@@ -163,3 +163,73 @@ Use GPT-6.2 Astra at high reasoning effort for 10 A, moderate complexity, 1–2 
 days. Run `npm run check` and the isolated upgrade and rollback rehearsal. Workflow proof
 depends on hosted CI, published digests, authorized staging and separate dispatch approval.
 The release operator records the advance notice and low-traffic window before rollout.
+
+## LEG-01
+
+**Prepare the operator and legal review brief · PRIV-2 · plans 04 B/C and 13 B.**
+High priority before launch. The [candidate report](launch-readiness.md#1-audit-dispositions)
+records missing policy approvals. [Terms](../../user/terms.md) still lack an operator,
+governing law and contribution licence. Q19 establishes personal funding only.
+
+**Implementation brief.** Trace anonymous reading, account creation, sign-in, linking,
+saved reading languages, ranking and public attribution using the contracts and actual
+API and web paths. Document each actor, data field, recipient, location, retention
+and deletion path. Separate Google, GitHub, Yandex and local sign-in. Distinguish an
+email ownership check from authentication. Attach the [jurisdiction questions](launch-infrastructure.md#legal-review-before-collecting-real-data)
+and current policy drafts. Include age 16, worldwide access, publication rights, the
+operator's disclosures and applicable notices. Exclude future donation processing.
+
+**Acceptance.** Match each enabled flow to evidence from a synthetic walkthrough.
+Record open issues, responsible reviewer, dated conclusions and owner approval by
+policy version. Keep sensitive identity details and privileged advice out of git.
+Require explicit resolution or a tested restriction for each affected flow before
+activation. A completed brief alone cannot clear PRIV-2 or authorize a provider.
+
+**Q20 · 2026-12-29.** Expand the [initial brief](launch-legal-review.md) with draft
+clauses, redacted walkthroughs and the unresolved risk list. Separate terms acceptance,
+processing grounds and permission for public dissemination. Obtain professional review
+before launch and track required corrections against the reviewed version.
+
+**Scheduling.** Codex can prepare the fact sheet independently during planning. Use
+GPT-6.2 Astra at high reasoning effort for 04 B/C, moderate complexity, 1–2 engineering
+days plus review time. Run formatting and documentation checks and compare the inventory
+to the endpoint catalogue. The owner supplies private operator facts to the reviewer,
+arranges professional review and approves final texts and law. No consultation or fee
+is authorized. Keep drafts unpublished and revisit conclusions when the operator,
+providers, markets or funding model change.
+
+## MAIL-01
+
+**Verify contact routing and separation · decision 16 · plans 13 B and 10 D/E.**
+Required before launch. The [candidate report](launch-readiness.md#11-owner-decisions)
+records placeholders. Q23 approved [six aliases](launch-infrastructure.md#project-contacts)
+and one owner-monitored inbox with MFA. The sender and provider remain open.
+
+**Brief.** Prepare synthetic fixtures for the [contact page](../../user/contact.md)
+and [security reporting route](../../../deploy/edge.md#vulnerability-reports).
+Use the approved security alias for `SECURITY_CONTACT` with a `mailto:` URI, set
+`SECURITY_EXPIRES` within one year and assign renewal. Test the unconfigured 404,
+then verify the configured contact, expiry and linked policy over HTTPS. Check that
+the public pages expose only approved fields. Retain placeholders until Q22 review.
+
+**Operational evidence.** After separate authorization and domain verification,
+require a successful controlled inbound message and correct reply from each alias,
+six of six, with redacted timestamps and human acknowledgement. Check mailbox MFA,
+recovery, access restrictions, filtering and absence escalation. Verify from provider
+permissions that application credentials cannot read or administer the mailbox.
+Rehearse revoking the automated sender independently. Record handling of an urgent
+notice under [LEG-01](#leg-01). Verify automated delivery separately under [REG-02](#reg-02).
+
+**Q24 · Absence drill.** Record the backup's agreement and authorized duties privately.
+Test a synthetic urgent notice with the owner unreachable throughout. Verify escalation
+without exposing correspondence or credentials, acknowledgement by the backup and
+timely completion by an authorized responder. Test a missed backup acknowledgement
+and a normal owner response. Record redacted timings, denied access outside the role
+and expiry of any separately approved case access. Require a path that works without
+the absent owner granting access. An alert alone cannot close [MAIL-R1](launch-risks.md#mail-r1).
+
+**Scheduling.** GPT-6.2 Sol at medium reasoning effort, moderate complexity, 1–2
+engineering days plus provider setup and owner tests. Codex can prepare local fixtures
+after planning. Run `npm run check` and browser tests for changed public pages.
+Provider setup, external messages and publication need authorization. On failure
+keep launch blocked, preserve notices and restore the last verified routing if available.

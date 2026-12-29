@@ -20,6 +20,14 @@ and ongoing services in the monthly operating budget. Twelve months of operation
 plus setup have a combined ceiling of USD 650. Each month's USD 50 operating limit
 still applies independently.
 
+**Q19 · Funding.** Model the first year with personal funding and zero donations.
+Exclude donation collection from launch. Show the cost of growth above USD 50 as a
+funding gap. For a future budget review, distinguish one-time gifts from reliable
+monthly funds after fees and any applicable obligations. Estimate how long existing
+reserves would sustain the higher bill if donations stopped. Recheck legal, tax,
+payment provider and privacy requirements before collection. The owner may raise the
+cap based on donations. No increase or automatic scaling expenditure is authorized.
+
 ### Public read availability
 
 Q15 sets an internal monthly target of **99.5% initially** and **99.9% longer term**.
@@ -211,6 +219,13 @@ for the actual operator with each supplier. The Armenian card alone proves none 
   concerns certain Russian owners and users located in Russia. Review local authentication
   and each configured provider before activation. Residence alone does not establish
   citizenship. Check obligations in target markets separately. Obtain qualified advice.
+- [Article 10.2-2](https://www.consultant.ru/document/cons_doc_LAW_61798/2a69c627d62738291fe0a0fd4c1253385e730784/)
+  addresses recommendations based on processing user preferences. Distinguish explicit
+  [language filters](../../user/user-guide.md) and archive-wide rankings from features
+  that analyse personal preferences. Request a scope assessment for the actual flows.
+  The [Moscow prosecutor's explanation](https://epp.genproc.gov.ru/ru/proc_77/activity/legal-education/about-law/e8698102/)
+  discusses enforcement for authentication and recommendation rules. Neither applicability
+  nor an exemption follows from personal funding. See [LEG-01](launch-remediation.md#leg-01).
 
 ### Domestic recovery and cost check
 
@@ -300,6 +315,66 @@ permitted production use, dashboard access, regional selection and human alert d
 before counting on this offer. Use only public URLs with no tokens. Keep a priced
 fallback in the comparison. These checks supplement the [regional tests](#reachability-and-eligibility)
 and the 21 alert rehearsals. No account or monitor was created.
+
+### Project contacts
+
+**Q23 · Confirmed 2026-12-29.** The owner will monitor all six addresses below at
+`ideaproxima.org` in one private project mailbox with mandatory multifactor
+authentication. Route by original recipient and flag time-sensitive notices.
+Keep the mailbox login private.
+
+| Alias          | Purpose                                           |
+| -------------- | ------------------------------------------------- |
+| `support@`     | General questions and account access              |
+| `privacy@`     | Data access, correction and erasure               |
+| `legal@`       | Legal and rights-holder notices                   |
+| `authorities@` | Official requests requiring verification          |
+| `security@`    | Confidential vulnerability reports                |
+| `moderation@`  | Moderation enquiries and help accessing reporting |
+
+Use the in-product process for formal reports and appeals. Keep automated mail on a
+separate sender credential with no access to the inbox. Avoid personal forwarding,
+shared passwords and catch-all delivery. One mailbox concentrates sensitive mail and
+shares a single failure point. Split roles before delegating access to staff who
+should see only their own queues.
+
+**Q24 · Emergency correspondence · 2026-12-30.** The owner will identify a trusted
+backup before launch. The backup has no standing mailbox, database or server access.
+Propose a separate notification containing only an opaque reference and a callback
+instruction when the owner misses an acknowledgement. Exclude sender, subject, body,
+attachments and access links. Route it early enough for an authorized person to act
+within the reviewed deadline. Do not wait 24 hours to start escalation.
+
+[Timeweb's filter guide](https://timeweb.com/ru/docs/pochta/web-interface-timeweb-mail/rabota-s-filtrami/)
+documents sorting and forwarding. It does not establish a content-free escalation
+on missed acknowledgement. Verify that capability separately. Avoid forwarding full
+messages or giving a monitoring tool unrestricted mailbox access. Cost any additional
+service before selection. Keep the [technical on-call webhook](../../../deploy/observability/alertmanager.yml)
+separate from correspondence routing.
+
+**Price check · 2026-12-29.** [Timeweb's alias guide](https://timeweb.com/ru/docs/pochta/osnovnye-voprosy-po-rabote-s-pochtoj/aliasy-dlya-yashchika/)
+documents ten free aliases per mailbox and replies from aliases in webmail. At the
+[listed Standard price](https://timeweb.com/ru/services/mail/), one mailbox costs
+₽180 per month or ₽2,160 for twelve months. Two cost ₽360 per month or ₽4,320 for
+twelve months. These estimates exclude the automated sender. Confirm alias availability
+on the specific plan, standalone eligibility and any required paid base service under
+the [mail rules](https://timeweb.com/ru/docs/pochta/ogranicheniya-pochty/). Do not
+count the existing [Beget VPSs](https://beget.com/ru/kb/manual/pochta) as including
+mail without account-specific evidence.
+
+**Mailbox security checked 2026-12-29.** [Timeweb Mail](https://timeweb.com/ru/docs/pochta/web-interface-timeweb-mail/nastrojka-2fa/)
+documents webmail login codes via Telegram or SMS to Russian numbers. Multiple methods
+are supported. Confirm access to an appropriate factor and recovery method. The guide
+does not establish equivalent protection for IMAP, POP3 or SMTP. Check those paths and
+provider administration separately. Require protected access or disable unused paths.
+Do not give the application any credential for this mailbox. Verify the provider and
+sender independently under [MAIL-01](launch-remediation.md#mail-01).
+
+Before publication, verify each alias from a controlled external inbox, including
+correct replies without personal address leakage, spam filtering, multifactor access,
+recovery and timely human receipt. Rehearse a [rights-holder notice](launch-legal-review.md#public-operator-information)
+and verify the backup contact path. Confirm retention and document the provider.
+No mailbox, name or paid plan has been provisioned.
 
 ### Transactional mail
 

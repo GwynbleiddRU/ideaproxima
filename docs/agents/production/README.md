@@ -344,7 +344,7 @@ Verify email before creating an account and before allowing contributions. See t
 | 5   | Which reasons may hide content automatically                                | Owner selects narrow, high-precision reasons per language after phase E      | Step 47          |
 | 6   | Hold new accounts' content for the seconds an assessment takes              | Only during active enforcement, with a strict timeout and fail-open release  | Step 47          |
 | 7   | Registration: immediate sign-in, or only after verifying the e-mail         | Verified-first for launch, confirmed by the owner on 2026-12-29              | Step 13          |
-| 8   | Terms, privacy notice, and the licence for contributions (question 12)      | Undecided: the mechanism and skeletons are built, the texts are missing      | Launch; step 44  |
+| 8   | Terms, privacy notice, and the licence for contributions (question 12)      | Professional review required before launch. Texts and approval pending.      | Launch; step 44  |
 | 9   | Code licence (question 25)                                                  | Undecided                                                                    | Publication      |
 | 10  | Whether moderators are named in the public moderation log                   | Name the deciding moderator. Owner confirmed 2026-12-03                      | Step 19          |
 | 11  | Lenses default to the reader's languages or to all languages                | Reader's languages, one click to all. Owner confirmed 2026-11-29             | Step 18          |
@@ -352,7 +352,7 @@ Verify email before creating an account and before allowing contributions. See t
 | 13  | Sign-in providers beyond ORCID                                              | Google, GitHub and Yandex. ORCID awaits verified S256 support                | Step 26          |
 | 14  | The date of the `/v1` freeze                                                | Owner approved 2026-12-27 with existing visibility flags.                    | Step 40          |
 | 15  | Minimum age for an account                                                  | 16 years, confirmed by the owner on 2026-11-26                               | Step 14          |
-| 16  | The operator's contact details for users, legal notices and the authorities | Owner confirmed placeholders on 2026-12-22. Launch is blocked until filled.  | Launch           |
+| 16  | The operator's contact details for users, legal notices and the authorities | Six aliases approved. Identity, coverage and delivery evidence pending.      | Launch           |
 | 17  | AI moderation at launch                                                     | Every language starts in `shadow`. Owner confirmed 2026-12-06                | Step 41; step 47 |
 | 18  | Production model files                                                      | Owner approved both GGUF files pinned in `models/manifest.json` (2026-12-06) | Step 22          |
 | 19  | Site description and preview image for link previews                        | Owner approved the description and 1200 × 630 wordmark card on 2026-12-21    | Step 31          |

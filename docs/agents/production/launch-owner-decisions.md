@@ -8,7 +8,7 @@ the interview's starting revision. No fresh launch review or risk acceptance is 
 
 ## Interview position
 
-Last answered · Q18. No purchase, publication, DNS change or deployment has been approved.
+Last answered · Q24. No purchase, publication, DNS change or deployment has been approved.
 Ask one question at a time. Record each response with its date, rationale, dependencies and
 required proof. Skip matters already answered voluntarily. A request for clarification leaves
 the decision open.
@@ -145,9 +145,59 @@ provide [domestic comparisons](launch-infrastructure.md#monitoring-locations) if
 permits. They share a provider and cannot establish international reachability. Retain
 independent foreign monitoring under Q03. The production host remains open.
 
-**Next question · Q19**
+**Q19 · Confirmed 2026-12-29 · Decisions 8 and 12**
 
-What funding model should we plan for during Ideaproxima's first year?
+The owner will fund launch personally. Voluntary donations may support a higher
+monthly budget later. Plan without revenue or payment processing at launch. Keep
+the [current ceilings](launch-infrastructure.md#initial-budget-analysis--2026-12-29)
+until the owner approves a revised amount. Review the proposed donation arrangement
+before enabling it. This funding choice settles neither legal status nor reuse rights
+for contributions.
+
+**Q20 · Confirmed 2026-12-29 · Decisions 8 and 16**
+
+Codex will research and prepare drafts, map the actual service, document remaining
+risks and assemble a [focused review brief](launch-legal-review.md). The owner will
+arrange qualified professional review before launch and retain final approval.
+This concentrates review time on unresolved issues. Reviewer, scope of engagement,
+fee and date remain open. No external contact, spending or legal approval authorized.
+
+**Q21 · Confirmed 2026-12-29 · Decision 8**
+
+Propose Russian law for the terms, preserving applicable mandatory protections in
+other countries. This reflects the location of the individual operator and planned
+primary infrastructure. [Draft wording](launch-legal-review.md#governing-law-research)
+requires professional review and final owner approval before launch. The dispute
+forum remains open. No exclusive venue or waiver of rights was approved.
+
+**Q22 · Confirmed 2026-12-29 · Decisions 8 and 16**
+
+Publish only the legally required minimum about the individual operator. Use dedicated
+project contacts and a separate correspondence address wherever permitted to protect
+residential privacy. The [professional review](launch-legal-review.md#public-operator-information)
+must confirm the exact disclosures and acceptable address. Retain placeholders until
+the owner approves the public wording. No personal details were requested or supplied.
+
+**Q23 · Confirmed 2026-12-29 · Decisions 12 and 16**
+
+Use one private project mailbox with [six aliases](launch-infrastructure.md#project-contacts)
+at `ideaproxima.org`. The owner monitors all six initially. Require multifactor authentication
+and separate credentials for automated messages. One inbox simplifies daily checks
+and limits fees. Provider, absence cover, sender and [delivery evidence](launch-remediation.md#mail-01)
+remain open. No account has been provisioned and no second person has access.
+
+**Q24 · Confirmed 2026-12-30 · Decision 16**
+
+Before launch the owner will identify a trusted backup for urgent correspondence during
+absences. Limit the role to emergency responsibilities with no permanent access to the
+mailbox, database or server administration credentials. The person and exact authority
+remain unconfirmed. No temporary access has been granted. This appointment would cover
+correspondence only. Verify [absence handling](launch-remediation.md#mail-01) and
+close [MAIL-R1](launch-risks.md#mail-r1) before relying on it.
+
+**Next question · Q25**
+
+Who should be the primary technical administrator for Ideaproxima at launch?
 
 ## Inherited decisions
 
@@ -164,7 +214,7 @@ An implementation choice does not dispose of a launch risk.
 | 5   | After launch, Step 47                                                    | Require independent review and language-specific evidence before choosing any automatic hiding reasons.                                          |
 | 6   | After launch, Step 47                                                    | No publication holds in shadow mode.                                                                                                             |
 | 7   | Verified-first for launch, confirmed 2026-12-29                          | Prove REG-01 and REG-02, including anonymous access and no duplicate-address disclosure.                                                         |
-| 8   | Open. Terms, privacy and contribution rights                             | Establish operator and applicable law, licence, retention, approved texts and consent version. Check export rights before Step 44.               |
+| 8   | Q21 proposes Russian law subject to review                               | Confirm operator disclosures, licence, retention, approved texts and consent version. Check export rights before Step 44.                        |
 | 9   | Open for repository publication only                                     | Select software licence separately from contributions. No application launch dependency.                                                         |
 | 10  | Named deciding moderators approved 2026-12-03                            | Confirm staffing and independent appeals.                                                                                                        |
 | 11  | Reader languages by default with access to all, confirmed 2026-11-29     | Preserve discovery across languages.                                                                                                             |
@@ -172,7 +222,7 @@ An implementation choice does not dispose of a launch risk.
 | 13  | Google, GitHub and Yandex selected in Step 26                            | Verify each enabled flow. Keep ORCID disabled pending S256 evidence.                                                                             |
 | 14  | v1 freeze approved 2026-12-27                                            | Preserve the baseline and existing clients in every correction.                                                                                  |
 | 15  | Minimum age 16 confirmed 2026-11-26                                      | Reflect the rule in approved terms and review market requirements.                                                                               |
-| 16  | Placeholders only approved 2026-12-22                                    | Supply public identity, domain, monitored contacts and verified sender.                                                                          |
+| 16  | Q22 minimum disclosure. Q23 owner monitors six aliases with MFA.         | Approve identity and address, verify domain and sender, prove delivery and arrange absence cover before replacing placeholders.                  |
 | 17  | Shadow in every language confirmed 2026-12-06                            | Preserve observation only. Step 47 requires at least 14 days of real traffic and independent review.                                             |
 | 18  | Both manifest files approved 2026-12-06                                  | Measure distinct-text capacity and memory headroom with both models and `judge_all`.                                                             |
 | 19  | Description and preview card approved 2026-12-21                         | Verify preview at the public edge.                                                                                                               |
@@ -182,9 +232,9 @@ An implementation choice does not dispose of a launch risk.
 
 - Check the existing providers, host locations, project isolation, peak headroom and
   ongoing cost before relying on spare capacity. Clarify long-term operating expectations.
-- Use jurisdiction and operator status to research rights, privacy, evidence retention,
-  erasure, legal preservation, child safety, correspondence and processor obligations.
-  Final legal approval belongs to the owner.
+- Prepare the Q20 review materials as jurisdiction, rights, privacy, evidence retention,
+  erasure, legal preservation, child safety, correspondence and processor decisions mature.
+  Final legal approval belongs to the owner after professional review.
 - Match language coverage and public contacts to actual people, including absences,
   independent appeals, emergency response and authority to handle private records.
 - Review registration disclosure, dependency deadlines, translation risk and permitted
