@@ -408,12 +408,18 @@ for the actual operator with each supplier. The Armenian card alone proves none 
 
 ### Legal review before collecting real data
 
+**Q52 · 2026-12-30.** Codex performs the pre-launch assessment. Independent
+human legal review is optional after launch and carries no committed fee.
+The [service classification review](launch-legal-review.md#initial-website-review)
+may affect the retention schedule, technical requirements and USD 50 monthly
+ceiling. Reprice the applicable requirements before confirming feasibility.
+
 - [152-FZ Article 18(5)](https://www.consultant.ru/document/cons_doc_LAW_61801/cbf4e15b7c330f9372e876cdf2bc928bad7950ef/)
   restricts specified database operations abroad when collecting Russian citizens' personal
   data, subject to statutory exceptions. See also the [official explanation](https://epp.genproc.gov.ru/ru/proc_68/activity/legal-education/explain/e5648145/).
   [Registration](../../../packages/contracts/src/requests.ts) and [accounts](../../../apps/api/src/db/schema/people.ts)
   have no citizenship field. Language and IP cannot establish citizenship. Use a common
-  collection location pending advice. Avoid collecting new identity data just for routing.
+  collection location pending assessment. Avoid collecting new identity data just for routing.
 - Assess processing notice under [Article 22](https://www.consultant.ru/document/cons_doc_LAW_61801/d996966e22e1320c9de1ab82d9f6be12c3d9d765/)
   and separately assess prior notice and other conditions for cross-border transfers under
   [Article 12](https://www.consultant.ru/document/cons_doc_LAW_61801/e4ebbe1780de623c7cf32a59ca82a7bb523a25dd/).
@@ -422,7 +428,7 @@ for the actual operator with each supplier. The Armenian card alone proves none 
 - [149-FZ Article 8(10)](https://www.consultant.ru/document/cons_doc_LAW_61798/78b773a28f3ad19eb234697b20ab1d48c09f748a/)
   concerns certain Russian owners and users located in Russia. Review local authentication
   and each configured provider before activation. Residence alone does not establish
-  citizenship. Check obligations in target markets separately. Obtain qualified advice.
+  citizenship. Check obligations in target markets separately and document the basis.
 - [Article 10.2-2](https://www.consultant.ru/document/cons_doc_LAW_61798/2a69c627d62738291fe0a0fd4c1253385e730784/)
   addresses recommendations based on processing user preferences. Distinguish explicit
   [language filters](../../user/user-guide.md) and archive-wide rankings from features
@@ -430,6 +436,38 @@ for the actual operator with each supplier. The Armenian card alone proves none 
   The [Moscow prosecutor's explanation](https://epp.genproc.gov.ru/ru/proc_77/activity/legal-education/about-law/e8698102/)
   discusses enforcement for authentication and recommendation rules. Neither applicability
   nor an exemption follows from personal funding. See [LEG-01](launch-remediation.md#leg-01).
+
+### Sign-in deployment options
+
+**Q53 · 2026-12-30.** The [scenario review](launch-legal-review.md#sign-in-scenarios)
+keeps the owner's personal status private. [Provider credentials](../../../apps/api/src/config.ts)
+are optional and global. The [provider list](../../../apps/api/src/http/routes/federation.ts)
+uses configured clients and PKCE capability. Local registration, password login
+and recovery have separate paths. No deployed configuration was changed.
+
+- **One worldwide policy, selected Q54 on 2026-12-30.** Prefer local email
+  and password if eligible. Require international signup and recovery without
+  a Russian phone number. Investigate [Yandex ID](launch-legal-review.md#yandex-id)
+  as an optional provider. Require email verification before account creation.
+  Defer Google and GitHub globally at first. No country lookup service or
+  citizenship data needed. A single external dependency can exclude users
+  or disrupt sign-in. Test international reachability and a compliant
+  recovery path before relying on it. If necessary compare a second qualifying
+  method. Do not silently relax the open-registration requirement.
+- **Additional methods by location, declined.** Keep eligible routes available worldwide
+  and consider Google and GitHub only where independently cleared. Requires
+  trustworthy coarse location signals and a server-side policy at every step.
+  Apply the stricter set on uncertainty. Test travel, mobile networks, stale
+  sessions and changed location during callbacks. Avoid retaining location
+  history. Account continuity and transfer exposure complicate this option.
+
+No separate provider API fee for the existing local password check. Include
+the cost of verification and recovery email under mail. Fees, access terms and
+limits of qualifying external services remain unverified. Registration and
+recovery frequency drive costs. Written contributions per day do not bound
+login events. For a metered route price fixed fees plus billable attempts
+including retries, abuse and taxes in the peak month. Do not count unpriced
+methods as free in the USD 50 assessment. See [AUTH-01](launch-remediation.md#auth-01).
 
 ### Domestic recovery and cost check
 

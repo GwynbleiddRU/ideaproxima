@@ -232,7 +232,10 @@ implemented. Phase B adds `MINIMUM_AGE` beside the terms mechanism.
    The owner also selected verified-first account creation for launch on that date.
    The earlier immediate sign-in choice is superseded for launch. SEC-2 awaits proof.
 2. The terms, the privacy notice and the contribution licence (and with it `LEGAL_TERMS_VERSION`).
-3. Decision 13, confirmed 2026-12-13. Offer Google, GitHub and Yandex when configured. Keep ORCID disabled until its S256 PKCE enforcement is verified.
+3. Decision 13, updated 2026-12-30 by Q54. Use one worldwide launch policy.
+   Prefer eligible local email and password. Investigate Yandex ID. Defer Google
+   and GitHub globally and retain the ORCID S256 PKCE gate. Require [AUTH-01](launch-remediation.md#auth-01)
+   proof of international signup and recovery without a Russian phone number.
 4. The mail provider (it must deliver to every target region).
 5. The owner confirmed the minimum registration age of 16 on 2026-11-26. The age check applies independently of published terms.
 

@@ -80,6 +80,20 @@ the registry screened and hideable (the table-driven tests of plans 07 and 08).
 `i18n:check` green; each language's status (`released` or `beta`) and reviewer; the browser audit, axe and the
 performance budget passing in `de`, `ar` and `ja`; which policy texts are translated.
 
+- [ ] **Mandatory before public launch · Q51–52 · 2026-12-30.** Complete
+      [I18N-02](launch-remediation.md#i18n-02). Verify **48/48** current versions
+      of the terms, privacy notice, content policy and contact page across all
+      twelve languages. Match each [approval record](launch-legal-review.md#policy-approval-tracker)
+      to the version served by the candidate, including dated Codex review and
+      owner approval. Any missing, changed, unapproved or fallback-only entry
+      keeps Step 41 **In progress** and the verdict **Not ready**. Interface
+      beta status remains independent.
+
+**Optional after launch · Q52.** An independent human legal or translation
+review may assess the published versions and actual service. Record findings,
+correct defects and reapprove changed versions. No outside review appointment
+or fee is a launch prerequisite. The owner retains the launch decision.
+
 ### 8. Performance and capacity
 
 The load test at the reference size on the production layout meets its budgets (plans 09 and 10); the

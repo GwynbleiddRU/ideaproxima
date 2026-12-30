@@ -231,7 +231,7 @@ Steps 42–47 also need the owner's recorded launch and date. After launch, T1 a
 | M1 Operable                  | 2–5   | Metrics, logs and probes live; a worker runs schedules                                                                                                                                                  | 8–12          |
 | M2 Multilingual foundation   | 6–9   | Every interface string, vocabulary term, topic and error comes from a catalogue; right-to-left works                                                                                                    | 13–19         |
 | M3 Safe to open registration | 10–27 | Limits hold across instances; e-mail verified; staff use a second factor; report → decision → appeal works; every text can be hidden; the AI flags with measured accuracy; search works in every script | 66–88         |
-| M4 Launch-ready              | 28–41 | Load budgets met; pages crawlable; policies published; restore drill passing; game day done; eleven translations drafted; `/v1` frozen; the launch report written                                       | 33–48         |
+| M4 Launch-ready              | 28–41 | Load budgets met, crawlable pages, [48/48 policies approved](14-launch-readiness.md#7-languages), restore drill passing, game day done, eleven UI drafts, frozen `/v1`, launch report written           | 33–48         |
 | M5 After launch              | 42–47 | Idempotency, API keys, open data, semantic search; enforcement decided on real evidence                                                                                                                 | 12–20         |
 
 ## Estimates
@@ -338,18 +338,18 @@ Verify email before creating an account and before allowing contributions. See t
 | #   | Decision                                                                    | Default assumed                                                              | Needed by        |
 | --- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------- |
 | 1   | Download the moderation models                                              | Done 2026-11-17 (sources above)                                              | —                |
-| 2   | The twelve languages, and which must be `released` at launch                | en, zh-Hans, es, ar, pt-BR, id, fr, ja, ru, de, hi, ko; all `beta`           | Step 6           |
-| 3   | Native reviewers for each language                                          | Owner confirmed beta until native sign-off on 2026-12-26. Reviewers pending. | Step 38          |
+| 2   | Launch languages and required releases                                      | Q47–48 [all 12](launch-remediation.md#i18n-01), none must be released.       | Step 41          |
+| 3   | Native reviewers for each language                                          | Beta until native sign-off. Prioritize English and Russian (2026-12-30).     | Step 38          |
 | 4   | The content policy and its reason codes                                     | Plan 07 policy, twelve codes and severities approved 2026-12-03              | Step 19          |
 | 5   | Which reasons may hide content automatically                                | Owner selects narrow, high-precision reasons per language after phase E      | Step 47          |
 | 6   | Hold new accounts' content for the seconds an assessment takes              | Only during active enforcement, with a strict timeout and fail-open release  | Step 47          |
 | 7   | Registration: immediate sign-in, or only after verifying the e-mail         | Verified-first for launch, confirmed by the owner on 2026-12-29              | Step 13          |
-| 8   | Terms, privacy notice, and the licence for contributions (question 12)      | Professional review required before launch. Texts and approval pending.      | Launch; step 44  |
+| 8   | Terms, privacy notice, and the licence for contributions (question 12)      | Q51 requires all 48 policy approvals before launch. Licence pending.         | Launch; step 44  |
 | 9   | Code licence (question 25)                                                  | Undecided                                                                    | Publication      |
 | 10  | Whether moderators are named in the public moderation log                   | Name the deciding moderator. Owner confirmed 2026-12-03                      | Step 19          |
 | 11  | Lenses default to the reader's languages or to all languages                | Reader's languages, one click to all. Owner confirmed 2026-11-29             | Step 18          |
 | 12  | Hosting, CDN and mail providers, recovery targets and on-call               | 5 min loss, 4 h recovery, 99.5% reads. Owner 24/7, backup after 30 min.      | Before rollout   |
-| 13  | Sign-in providers beyond ORCID                                              | Google, GitHub and Yandex. ORCID awaits verified S256 support                | Step 26          |
+| 13  | Sign-in providers beyond ORCID                                              | Q54 worldwide. Prefer eligible local access. Investigate Yandex ID. AUTH-01. | Step 26, launch  |
 | 14  | The date of the `/v1` freeze                                                | Owner approved 2026-12-27 with existing visibility flags.                    | Step 40          |
 | 15  | Minimum age for an account                                                  | 16 years, confirmed by the owner on 2026-11-26                               | Step 14          |
 | 16  | The operator's contact details for users, legal notices and the authorities | Six aliases approved. Identity, coverage and delivery evidence pending.      | Launch           |

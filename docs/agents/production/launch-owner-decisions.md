@@ -8,7 +8,7 @@ the interview's starting revision. No fresh launch review or risk acceptance is 
 
 ## Interview position
 
-Last answered · Q46. No purchase, publication, DNS change or deployment has been approved.
+Last answered · Q54. No purchase, publication, DNS change or deployment has been approved.
 Ask one question at a time. Record each response with its date, rationale, dependencies and
 required proof. Skip matters already answered voluntarily. A request for clarification leaves
 the decision open.
@@ -154,27 +154,26 @@ until the owner approves a revised amount. Review the proposed donation arrangem
 before enabling it. This funding choice settles neither legal status nor reuse rights
 for contributions.
 
-**Q20 · Confirmed 2026-12-29 · Decisions 8 and 16**
+**Q20 · Confirmed 2026-12-29 · Decisions 8 and 16 · Review method superseded by Q52**
 
 Codex will research and prepare drafts, map the actual service, document remaining
-risks and assemble a [focused review brief](launch-legal-review.md). The owner will
-arrange qualified professional review before launch and retain final approval.
-This concentrates review time on unresolved issues. Reviewer, scope of engagement,
-fee and date remain open. No external contact, spending or legal approval authorized.
+risks and assemble a [focused review](launch-legal-review.md). Q20 initially
+required pre-launch professional review. Q52 makes independent human review
+optional after launch. Final approval remains with the owner.
 
 **Q21 · Confirmed 2026-12-29 · Decision 8**
 
 Propose Russian law for the terms, preserving applicable mandatory protections in
 other countries. This reflects the location of the individual operator and planned
 primary infrastructure. [Draft wording](launch-legal-review.md#governing-law-research)
-requires professional review and final owner approval before launch. The dispute
+requires Codex review and final owner approval before launch. The dispute
 forum remains open. No exclusive venue or waiver of rights was approved.
 
 **Q22 · Confirmed 2026-12-29 · Decisions 8 and 16**
 
 Publish only the legally required minimum about the individual operator. Use dedicated
 project contacts and a separate correspondence address wherever permitted to protect
-residential privacy. The [professional review](launch-legal-review.md#public-operator-information)
+residential privacy. The [disclosure review](launch-legal-review.md#public-operator-information)
 must confirm the exact disclosures and acceptable address. Retain placeholders until
 the owner approves the public wording. No personal details were requested or supplied.
 
@@ -371,13 +370,13 @@ Earlier safety actions and applicable legal deadlines take precedence. The
 
 When the owner is unreachable, the Q24 backup may acknowledge urgent notices,
 request temporary protection from an authorized moderator and escalate to a
-designated legal professional under professionally reviewed procedures. Log
+designated legal professional under reviewed, owner-approved procedures. Log
 every action. The backup has no independent authority to disclose personal
 data, authorize permanent deletion, admit liability or make binding commitments.
 This permits urgent routing while retaining owner control over consequential
 decisions. Verify the [scope and templates](launch-legal-review.md#emergency-correspondence)
 and complete [MAIL-01](launch-remediation.md#mail-01) before relying on this role.
-Appointment, access, professional review and any fees remain outstanding.
+Appointment, access and procedure verification remain outstanding.
 
 **Q44 · Confirmed 2026-12-30 · Decisions 8 and 16**
 
@@ -407,17 +406,102 @@ before granting access. No appointment, access grant or implementation is implie
 **Q46 · Confirmed 2026-12-30 · Decisions 8, 10 and 16**
 
 The owner is primary. When unreachable, the specially trained independent
-moderator coordinates urgent child-safety reporting under professionally
-reviewed procedures. Restrict access to authorized handlers and log all access
+moderator coordinates urgent child-safety reporting under reviewed,
+owner-approved procedures. Restrict access to authorized handlers and log all access
 and actions. This provides continuity during an absence without exposing
 sensitive evidence to general volunteers. Preserve Q36 conflict exclusions,
 Q43 correspondence limits and Q44 owner-only manual erasure approval.
 Appointment, training, reporting channels, procedure approval and a successful
 [synthetic drill](launch-remediation.md#mod-07) remain outstanding.
 
-**Next question · Q47**
+**Q47 · Confirmed 2026-12-30 · Decisions 2 and 3**
 
-Which interface languages should be available at launch?
+Offer all twelve [interface languages](../../../packages/i18n/src/locales.ts)
+at launch for worldwide access. Keep each unreviewed locale in beta until a
+native reviewer approves its catalogue. This includes the English source.
+No locale was promoted. [I18N-01](launch-remediation.md#i18n-01) records
+the current catalogue check and sign-off requirements. Q48 resolves which
+catalogues need approval before launch.
+
+**Q48 · Confirmed 2026-12-30 · Decisions 2 and 3**
+
+No full catalogue requires native approval before public launch. Prioritize
+English and Russian, recruit native reviewers progressively and verify critical
+workflows independently before launch across all twelve languages. This avoids
+making launch depend on recruiting twelve reviewers. Keep unapproved catalogues
+in beta. [I18N-01](launch-remediation.md#i18n-01) separates workflow evidence
+from native sign-off. Policy approval, fallback and translation risk remain open.
+
+**Q49 · Confirmed 2026-12-30 · Decision 2**
+
+Keep English as the authoritative source and fallback for interface text,
+system messages and transactional emails. This preserves the existing shared
+catalogue and a consistent reference for reviewers. Use available translations
+in the selected language. Verify [fallback behaviour](launch-remediation.md#i18n-01)
+on missing messages. This decision does not select a controlling legal language,
+approve English-only policies or change the language of contributions.
+
+**Q50 · Confirmed 2026-12-30 · Decisions 2 and 8**
+
+Prepare full terms, privacy notice, content policy and contact page in all
+twelve launch languages. Apply Q51 and Q52 to review and release timing.
+Prepare reviewed translations progressively. Where necessary use clearly
+labelled English fallback only where legally permissible. Track the
+[48 document versions](launch-legal-review.md#policy-languages) separately
+from interface beta status. Q51 requires completion before public launch.
+No fallback has yet been cleared for a particular audience,
+and no professional fees or controlling legal language have been approved.
+
+**Q51 · Confirmed 2026-12-30 · Decisions 2 and 8**
+
+Require complete approval of **all 48 current policy versions before public
+launch**. Review may proceed in batches. The [Step 41 checklist](14-launch-readiness.md#7-languages)
+requires [I18N-02](launch-remediation.md#i18n-02) and evidence for each version
+in the [approval tracker](launch-legal-review.md#policy-approval-tracker).
+Even a permitted English fallback cannot replace a missing approval. This
+ensures the public opening covers every launch language. The separate Q48
+decision still permits beta interface catalogues. No fees or launch approved.
+
+**Q52 · Confirmed 2026-12-30 · Decisions 2, 8 and 16**
+
+Codex will perform pre-launch legal research, document review, translation
+checks and website analysis. The owner requests GPT-6.3 Astra at max reasoning
+effort for this work. Independent human legal and translation review is optional
+after launch. This supersedes Q20's external review requirement, including
+references in Q21, Q43, Q46 and Q50. No external fee is committed. Record
+Codex findings as AI analysis, never as a licensed opinion.
+
+Keep Q51's **48/48** gate. Require a dated Codex assessment and owner approval
+of each exact version, plus candidate delivery evidence. Preserve the separate
+native sign-off rule for promoting interface catalogues, human moderation and
+all applicable legal obligations. The [initial assessment](launch-legal-review.md#initial-website-review)
+records open blockers. No risk accepted or launch authorized.
+
+**Q53 · Confirmed 2026-12-30 · Decisions 8 and 13**
+
+Keep operator citizenship private. Assess [all ownership scenarios](launch-legal-review.md#sign-in-scenarios)
+without inferring or requesting the owner's category. No identity documents,
+citizenship field or personal classification in project records. Use the
+common constraints for planning and record only the disposition of each
+sign-in method and the evidence still needed. Anonymous public reading and
+verified-first open registration remain requirements. [AUTH-01](launch-remediation.md#auth-01) covers
+eligibility, recovery and availability. No provider has been activated.
+
+**Q54 · Confirmed 2026-12-30 · Decisions 8 and 13**
+
+Use one worldwide policy. Prefer local email and password where legally permissible.
+International participants must be able to register and recover access without a
+Russian phone number. This avoids collecting citizenship or depending on location
+to decide which methods to show. Investigate [Yandex ID](launch-legal-review.md#yandex-id)
+without requiring it. For launch, defer Google and GitHub worldwide under this
+policy and retain the ORCID gate. Preserve Step 26 adapters. Require AUTH-01
+evidence before enabling a route. No external test or activation authorized.
+
+**Next question · Q55**
+
+Which reuse licence should cover contributors’ original public writing?
+
+See the [licence comparison](launch-legal-review.md#public-reuse).
 
 ## Inherited decisions
 
@@ -428,8 +512,8 @@ An implementation choice does not dispose of a launch risk.
 | ID  | Recorded position                                                        | Outstanding work or evidence                                                                                                                     |
 | --- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 1   | Models obtained 2026-11-17                                               | Verify pinned files on the chosen host.                                                                                                          |
-| 2   | Open. Twelve beta locales, English source and fallback                   | Confirm launch list, required releases and acceptable policy fallback.                                                                           |
-| 3   | Beta until native approval, confirmed 2026-12-26                         | Record reviewer and sign-off per promotion.                                                                                                      |
+| 2   | Q47–51 all twelve at launch, English interface source and fallback       | Independently verify critical workflows. Interface catalogues may stay beta. All 48 policy versions need approval before launch.                 |
+| 3   | Beta until native approval, reaffirmed 2026-12-30                        | Recruit progressively, starting with English and Russian. Record reviewer and sign-off per promotion.                                            |
 | 4   | Content policy, 12 reasons and severities approved 2026-12-03            | Q39–41 require temporary hiding on human referral, automatic expiry at 48 hours and escalation. Update policy and prove MOD-04.                  |
 | 5   | After launch, Step 47                                                    | Require independent review and language-specific evidence before choosing any automatic hiding reasons.                                          |
 | 6   | After launch, Step 47                                                    | No publication holds in shadow mode.                                                                                                             |
@@ -439,7 +523,7 @@ An implementation choice does not dispose of a launch risk.
 | 10  | Named deciding moderators approved 2026-12-03                            | Q33–46 define review, timing, access and child-safety cover. Verify appointments, training, language coverage and absence drills.                |
 | 11  | Reader languages by default with access to all, confirmed 2026-11-29     | Preserve discovery across languages.                                                                                                             |
 | 12  | Five minutes maximum loss and four hours to recover confirmed 2026-12-23 | Q15 sets 99.5% then 99.9%. Owner administers with restricted backup (Q25–26). Name backup and providers. Test recovery, access and human paging. |
-| 13  | Google, GitHub and Yandex selected in Step 26                            | Verify each enabled flow. Keep ORCID disabled pending S256 evidence.                                                                             |
+| 13  | Step 26 adapters retained. Q54 sets worldwide launch policy              | Prefer eligible local access. Investigate Yandex ID. Require AUTH-01 with no Russian phone dependency. ORCID still awaits verified S256.         |
 | 14  | v1 freeze approved 2026-12-27                                            | Preserve the baseline and existing clients in every correction.                                                                                  |
 | 15  | Minimum age 16 confirmed 2026-11-26                                      | Reflect the rule in approved terms and review market requirements.                                                                               |
 | 16  | Q22 minimum disclosure. Q23 owner monitors six aliases with MFA.         | Approve identity and address, verify domain and sender, prove delivery and rehearse Q24/Q43 coverage before replacing placeholders.              |
@@ -454,7 +538,7 @@ An implementation choice does not dispose of a launch risk.
   ongoing cost before relying on spare capacity. Clarify long-term operating expectations.
 - Prepare the Q20 review materials as jurisdiction, rights, privacy, evidence retention,
   erasure, legal preservation, child safety, correspondence and processor decisions mature.
-  Final legal approval belongs to the owner after professional review.
+  Final project approval belongs to the owner after Codex review under Q52.
 - Match language coverage and public contacts to actual people, including absences,
   independent appeals, emergency response and authority to handle private records.
 - Review registration disclosure, dependency deadlines, translation risk and permitted

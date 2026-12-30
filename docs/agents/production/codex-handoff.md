@@ -39,6 +39,13 @@ Use **GPT-6.2 Sol at medium effort** for bounded work and **GPT-6.2 Astra at hig
 
 ## Hand off to the next chat
 
+For Step 41 include the [policy approval count](launch-legal-review.md#policy-approval-tracker)
+and outstanding [I18N-02](launch-remediation.md#i18n-02) evidence. Q51 requires
+48/48 current versions approved before public launch. Q52 assigns pre-launch
+analysis to Codex (GPT-6.3 Astra, max) with final project approval by the owner.
+Independent human legal and translation review is optional after launch.
+English fallback and interface catalogue checks cannot satisfy this gate.
+
 End the final reply with the recommended full model name and reasoning effort on one line, then one fenced
 `text` block the owner can paste verbatim. Select the next row from the updated
 [sequence](README.md#sequence-and-status). Resolve its **plan and phase** in the model table above and

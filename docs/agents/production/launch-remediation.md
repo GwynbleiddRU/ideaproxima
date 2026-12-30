@@ -78,6 +78,60 @@ Estimate 1–2 engineering days, medium complexity. Use GPT-6.2 Astra at high re
 If rollback restores immediate registration, keep signup closed until the verified-first
 flow passes again. Preserve public reads, existing sign-in and pending verification records.
 
+## AUTH-01
+
+**Qualify launch sign-in paths · Q53–54 · 2026-12-30 · Decisions 8 and 13,
+plans 04 A–C and 10 D.** Apply the [scenario analysis](launch-legal-review.md#sign-in-scenarios)
+and Q54 choice before enabling production credentials. Review is required
+for every enabled route. Preserve the supported v1 contract, existing accounts
+and provider adapters. Use one worldwide policy. Prefer eligible local email
+and password. Keep Google, GitHub and ORCID off for launch. Investigate Yandex ID.
+
+**Evidence.** At `5503fe1` the [federation routes](../../../apps/api/src/http/routes/federation.ts)
+and [identity routes](../../../apps/api/src/http/routes/identity.ts) are separate.
+Disabling an OAuth client does not disable password sign-in. Under the
+[current reset behaviour](../../../apps/api/src/modules/identity/tokens.ts)
+a passwordless member can set a password. Prove eligibility for every route
+to a session, including recovery. No citizenship input, storage or inference.
+
+**Brief.** Compare each proposed authorization system with the ownership
+and information protection conditions. Document controller evidence, data
+destinations, notice basis, scope, cost, recovery and reachability. Record
+only the method disposition and unresolved conditions in git. Test verification
+email and password reset independently from OAuth. Check actual provider
+eligibility before relying on a domain name, claim or provider label. Apply
+the selected policy server-side to discovery, registration, login, linking,
+callbacks, pending verification, password creation and recovery. Avoid stranding
+accounts when a previously enabled method is removed.
+
+**Acceptance.** Extend [federation tests](../../../apps/api/test/federation.test.ts)
+and [account mail tests](../../../apps/api/test/account-mail.test.ts) using
+synthetic identities. Exercise a local account, provider with verified email,
+Yandex without a verified claim, expired or changed policy during a pending
+flow, reset for an identity without a password, lost provider, staff MFA and
+attempted sign-in through a disabled path. Confirm no disallowed session,
+no cross-account linking, no duplicate address disclosure, no premature
+creation, and successful authorized access and recovery. Verify anonymous
+reads and [REG-01](#reg-01) and [REG-02](#reg-02). Exercise Russia and
+international locations and ambiguous routing. Verify real callback, link
+delivery and recovery only in separately authorized staging. Start abroad
+with only a non-Russian mailbox, verify it, create the account, sign out,
+reset a lost password on a fresh browser and sign in again. Include repeat
+challenges and loss of provider access. For Yandex test a simplified account
+through consent, callback, mailbox verification and recovery. Record region,
+mail domain class, challenge type and outcome without identifiers. Prove an
+eligible end-to-end route without a Russian number for every supported market.
+Block launch if no such route exists. A mock cannot
+prove eligibility or international availability.
+
+**Scheduling.** GPT-6.3 Astra at max reasoning effort for the legal and
+website comparison. Allow one engineering day for the access inventory and
+synthetic test design. Estimate implementation after provider proof.
+Run `npm run check`, `npm run test:pg` for transaction changes and
+`npm run test:e2e` for changed sign-in journeys. On failure keep affected
+methods disabled, protect existing accounts and keep the launch gate open
+until an eligible worldwide path is demonstrated.
+
 ## CAP-01
 
 **Measure shadow moderation capacity · GD-06 · plans 08 A/C and 10 F.** Required before launch.
@@ -166,7 +220,7 @@ The release operator records the advance notice and low-traffic window before ro
 
 ## LEG-01
 
-**Prepare the operator and legal review brief · PRIV-2 · plans 04 B/C and 13 B.**
+**Review legal requirements and website behaviour · PRIV-2 · plans 04 B/C and 13 B.**
 High priority before launch. The [candidate report](launch-readiness.md#1-audit-dispositions)
 records missing policy approvals. [Terms](../../user/terms.md) still lack an operator,
 governing law and contribution licence. Q19 establishes personal funding only.
@@ -185,16 +239,20 @@ policy version. Keep sensitive identity details and privileged advice out of git
 Require explicit resolution or a tested restriction for each affected flow before
 activation. A completed brief alone cannot clear PRIV-2 or authorize a provider.
 
-**Q20 · 2026-12-29.** Expand the [initial brief](launch-legal-review.md) with draft
+**Q20 revised by Q52 · 2026-12-30.** Expand the [initial assessment](launch-legal-review.md#initial-website-review) with draft
 clauses, redacted walkthroughs and the unresolved risk list. Separate terms acceptance,
-processing grounds and permission for public dissemination. Obtain professional review
+processing grounds and permission for public dissemination. Complete Codex review
 before launch and track required corrections against the reviewed version.
+Resolve service classification, sign-in eligibility and separate notice
+obligations before enabling affected operations. Reconcile retention,
+erasure, staffing and costs. Run a synthetic 24/72-hour privacy incident
+exercise with restricted records and no external messages.
 
 **Scheduling.** Codex can prepare the fact sheet independently during planning. Use
-GPT-6.2 Astra at high reasoning effort for 04 B/C, moderate complexity, 1–2 engineering
+GPT-6.3 Astra at max reasoning effort for legal and site review. Allow 1–2 engineering
 days plus review time. Run formatting and documentation checks and compare the inventory
-to the endpoint catalogue. The owner supplies private operator facts to the reviewer,
-arranges professional review and approves final texts and law. No consultation or fee
+to the endpoint catalogue. The owner confirms operator facts and approves the texts.
+Human legal review is optional after launch. No consultation or fee
 is authorized. Keep drafts unpublished and revisit conclusions when the operator,
 providers, markets or funding model change.
 
@@ -267,7 +325,7 @@ and a normal owner response. Record redacted timings, denied access outside the 
 and expiry of any separately approved case access. Require a path that works without
 the absent owner granting access. An alert alone cannot close [MAIL-R1](launch-risks.md#mail-r1).
 
-**Q43 · Limited authority.** Obtain [professional review](launch-legal-review.md#emergency-correspondence)
+**Q43 · Limited authority.** Complete [Codex review](launch-legal-review.md#emergency-correspondence)
 of the procedure and templates. Simulate acknowledgement, a request to an
 authorized moderator for temporary protection and escalation to a designated
 legal professional. Require a separate moderator decision. Use synthetic
@@ -714,7 +772,7 @@ identity checks so stale expiry work cannot undo a subsequent decision or
 decide an appeal. Record expiry durably and deliver notices and escalation
 with retry and deduplication per referral. Reconcile overdue work on restart.
 Verify search and cache recovery. Review proposed policy wording with the owner and
-include it in [professional review](launch-legal-review.md#materials-and-outcome).
+include it in the [policy review](launch-legal-review.md#materials-and-outcome).
 
 **Proposed brief for plan 07 B–D.** Preview the author-only **On moderation**
 status and explanation page in a mock-up for approval. Explain the specific
@@ -824,7 +882,7 @@ requests. Preserve independent review and existing public decision history.
 
 **Scheduling.** GPT-6.2 Astra at high reasoning effort, high complexity.
 Estimate 4–7 engineering days across focused contract, service and interface
-changes plus professional review. Owner approves role grants, mock-ups and
+changes plus Codex review. Owner approves role grants, mock-ups and
 audit retention. Codex can prepare synthetic fixtures independently. Require
 `npm run docs:api`, `npm run check`, `npm run test:pg` and `npm run test:e2e`.
 On failure suspend limited grants, retain audit evidence and route cases only
@@ -836,7 +894,7 @@ to eligible staff. Never fall back to general moderator access.
 Required before launch under the [moderation gate](launch-readiness.md#6-moderation).
 The owner coordinates urgent reporting. The independent moderator covers owner
 unreachability only after appointment, specific training and authorization under
-the [professionally reviewed procedure](launch-legal-review.md#reviewer-access-and-child-safety).
+the [reviewed, owner-approved procedure](launch-legal-review.md#reviewer-access-and-child-safety).
 Keep the roster, verified contacts and training evidence private.
 
 **Brief.** Update the [runbook](../../developer/runbooks/legal-removal.md) with
@@ -861,8 +919,128 @@ version and outcomes. Compare the full timeline with approved deadlines.
 
 **Scheduling.** GPT-6.2 Astra at high reasoning effort for 07 C. Allow one
 engineering day for fixtures and the drill script plus training, review and
-rehearsal time. Codex can prepare the local exercise. The owner arranges
-professional review, appoints trained responders and approves the procedure.
+rehearsal time. Codex prepares the local exercise and reviews the procedure.
+The owner appoints trained responders and approves the procedure.
 Check links and formatting for the runbook. Test routing and permissions with
 MOD-02 and MOD-06. On failure revoke test access, retain protective restrictions
 and keep the gate open until an authorized response path passes.
+
+## I18N-01
+
+**Launch catalogues and native review · Q47–49 · 2026-12-30 · Plan 05 D.**
+Offer English (`en`), Simplified Chinese (`zh-Hans`), Spanish (`es`), Arabic
+(`ar`), Brazilian Portuguese (`pt-BR`), Indonesian (`id`), French (`fr`),
+Japanese (`ja`), Russian (`ru`), German (`de`), Hindi (`hi`) and Korean (`ko`).
+The [language selector](../../../apps/web/src/components/LanguageSwitcher.tsx)
+labels beta entries. No recorded native approval for any locale, including English.
+
+**Evidence.** On `656a25d` on 2026-12-30, `npm run i18n:check` passed. Each
+of the twelve beta locales covered 1,165 UI messages, 309 vocabulary entries,
+24 topic strings, 123 errors, 17 validation messages, 18 email strings and
+14 glossary entries. This establishes structural coverage only. Carry forward
+the [browser results](launch-readiness.md#7-languages) for `d35a742` from
+2026-12-27 separately. No fresh browser or native review was performed.
+
+**Q49 · English source and fallback.** At `1430901` the [web runtime](../../../apps/web/src/locales/runtime.ts)
+uses English for missing messages. The [locale registry](../../../packages/i18n/src/locales.ts)
+and [shared translator](../../../packages/i18n/src/translator.ts) supply English
+fallback for [API errors](../../../apps/api/src/http/errors.ts),
+[account mail](../../../apps/api/src/modules/mail/templates/account.ts) and
+[moderation mail](../../../apps/api/src/modules/mail/jobs.ts). No runtime change
+is requested. Exercise a missing translation in isolated fixtures for each
+surface. Verify available localized text still wins, English substitutions
+and plurals render correctly, action links work and contributed text is unchanged.
+Check [policy documents](launch-legal-review.md#policy-languages) separately.
+
+**Before launch.** Verify critical workflows independently of catalogue approval.
+At `d9fadbc` the [draft screen journey](../../../audit/e2e/localization.spec.ts)
+loops over German, Arabic and Japanese. The [account mail](../../../audit/e2e/account-mail.spec.ts)
+and [moderation](../../../audit/e2e/moderation.spec.ts) tests provide separate
+behavioural checks. Existing results do not establish end-to-end coverage of
+these critical actions in all twelve locales.
+
+Start with English and Russian, then run the same synthetic scenarios for the
+other ten on the corrected candidate. Check registration and verification
+before contribution, sign-in and second factor, password recovery, reporting,
+restriction notices and independent appeals. For each locale record revision,
+workflow, observed language and fallback, expected and actual outcome, defects
+and retest. Check the user-visible instructions against the intended action
+and verify the resulting account or case state independently of the displayed
+string. Exercise invalid links and denied actions as well as success. Require
+usable controls, correct outcomes and resolution of misleading critical copy.
+Escalate uncertain wording for targeted review. Track policy coverage separately.
+
+**Progressive review.** No full native sign-off is required before launch.
+Recruit English and Russian reviewers first. Prepare a packet per language
+with revision, draft, glossary and synthetic journeys. Have the native reviewer
+check meaning, placeholders, plurals, direction, emails and fallback labels.
+Record reviewer, revision, date, findings, fixes and explicit approval for
+each promotion. Keep unapproved catalogues beta and record remaining gaps.
+Never treat a catalogue approval as approval of policy text.
+
+**Scheduling.** GPT-6.2 Astra at high reasoning effort for the cross-language
+workflow tests after registration and moderation changes, moderate complexity,
+estimated 2–3 engineering days. GPT-6.2 Sol at medium reasoning effort for
+packet preparation, estimated one engineering day plus one native reviewer-day
+per catalogue under [plan 05](05-localization.md). Reviewer availability and
+fees are unknown. The owner arranges reviewers. Verify the selector, negotiation,
+`/v1/locales` status and fallback against the catalogue after changes. Run
+`npm run check` and repeat affected browser, accessibility and performance
+checks after interface changes, including German, Arabic and Japanese. Withhold
+promotion on failure and preserve all twelve language choices.
+
+## I18N-02
+
+**Mandatory launch task · Q50–52 · 2026-12-30 · Plans 05 D, 13 B and 14.**
+Coordinate with [LEG-01](#leg-01). All tasks below must pass before opening
+the platform publicly. Stage work privately and record progress in the
+[approval tracker](launch-legal-review.md#policy-approval-tracker).
+
+- [ ] Reconcile the four source documents with the launch candidate.
+- [ ] Prepare full versions of all four in each of the [twelve locales](#i18n-01).
+- [ ] Complete Codex legal, translation and site checks and obtain owner approval for each exact
+      version. Resolve findings and record dated evidence for all 48 entries.
+- [ ] Verify all 48 approved versions on the candidate and reconcile the
+      document revisions against the tracker. Record candidate SHA, digest
+      and delivery test results in the launch report. Confirm 48/48 before
+      checking off [plan 14](14-launch-readiness.md#7-languages).
+
+**Current gap at `1234d11`.** The [policy page](../../../apps/web/src/pages/PolicyPage.tsx)
+eagerly imports matching Markdown in `docs/user/` and selects translations by
+filename. It has no review status check. Keep working drafts outside that
+import pattern. The [fallback message](../../../apps/web/src/locales/messages.ts)
+says only English is available. That becomes misleading when some translations
+are live. Use a notice in the requested language that explains this specific
+document is shown in English and identifies its effective version.
+
+**Brief.** Reconcile each source with implemented behaviour before translating.
+Prepare a glossary, source revision and clause mapping for all eleven translations
+per document. Track locale, document, revision, review outcome, reviewer reference,
+owner authorization, effective date and any [fallback clearance](launch-legal-review.md#policy-languages).
+Keep privileged advice private. Publish only approved current files. Check
+revision parity on source changes. Reopen affected entries after edits.
+An English fallback cannot satisfy the launch gate, even where permissible.
+Never silently substitute a draft. Preserve the exact terms version and language
+presented at registration for the consent review.
+
+**Acceptance.** Extend [policy tests](../../../audit/e2e/policies.spec.ts) and
+[locale journeys](../../../audit/e2e/localization.spec.ts) currently expecting
+English fallback for Russian or German, Arabic and Japanese. Verify all 48
+combinations against the approved publication list. Require the exact approved
+locale on each page. In separate negative fixtures ensure a missing file,
+stale translation or fallback fails the launch check. Test denied and permitted
+fallback behaviour separately from launch acceptance. Verify localized
+notice, article language and direction, working links, version and absence of
+unapproved drafts from public bundles. Recheck direct links, registration,
+privacy collection points and appeal notices. Preserve existing help routing.
+
+**Scheduling.** GPT-6.2 Astra at high reasoning effort for engineering.
+Estimate 2–4 engineering days for delivery controls and tests, excluding
+drafting, translation and review. Use GPT-6.3 Astra at max for clause and
+website analysis. The owner approves publication. Preview interface
+changes before implementation. Run `npm run check` and `npm run test:e2e`.
+On failure restore only a still-approved version or suspend the affected flow.
+
+**Optional after launch.** If the owner commissions independent human review,
+supply the versioned comparison and record corrections against the affected
+documents. No fee, external contact or automatic publication is authorized.

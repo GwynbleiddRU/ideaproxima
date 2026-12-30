@@ -352,6 +352,12 @@ then 1, 2.5, 5 and 10 seconds.
 
 ### Federated sign-in
 
+For initial launch apply [AUTH-01](../agents/production/launch-remediation.md#auth-01)
+worldwide. Prefer local email and password if eligible. Keep Google and GitHub off.
+Yandex ID is under investigation. Require working international registration
+and recovery without a Russian phone number before launch. The configuration
+reference below describes available adapters.
+
 Register the exact callback URL under `PUBLIC_BASE_URL`, for example `https://archive.example/v1/auth/oauth/google/callback`. The available provider path values are `google`, `github` and `yandex`. Their scopes are `openid email`, `user:email` and `login:info`. Each provider requires its own client ID and secret. All default to disabled. Production requires HTTPS and secure cookies. Rotating the shared OAuth cookie secret invalidates in-flight sign-in and registration cookies. Keep authorization codes and callback query strings out of proxy logs.
 
 Decision 13 keeps ORCID disabled until its S256 enforcement is verified, including rejection of an incorrect verifier. Tests exercise the candidate flow with a fake provider. [ORCID discovery](https://orcid.org/.well-known/openid-configuration) · [Google OIDC](https://developers.google.com/identity/openid-connect/openid-connect) · [GitHub OAuth](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps) · [Yandex PKCE](https://www.yandex.com/dev/id/doc/en/codes/code-url)
@@ -380,7 +386,7 @@ Read the subject, reports, author history and earlier decisions in case detail. 
 
 Apply the [content policy](../user/content-policy.md). Choose `no_action` with reason `none` for permitted or doubtful content. Hide a whole subject or redact a particular field for a policy violation. State the reason in public terms without quoting the harmful text, naming the reporter or including private evidence. The internal note is visible only to moderators. Restore and unredact decisions retain the earlier history.
 
-For suspected child-safety material, restrict access immediately and follow the [restricted handling procedure](runbooks/legal-removal.md). Hide confirmed material immediately. The project owner coordinates urgent reporting. When the owner is unreachable, the specially trained independent moderator coordinates under professionally reviewed procedures. Limit access and log every action. Appointment, training and approval of the jurisdiction-specific procedure remain open under [MOD-07](../agents/production/launch-remediation.md#mod-07).
+For suspected child-safety material, restrict access immediately and follow the [restricted handling procedure](runbooks/legal-removal.md). Hide confirmed material immediately. The project owner coordinates urgent reporting. When the owner is unreachable, the specially trained independent moderator coordinates under reviewed, owner-approved procedures. Limit access and log every action. Appointment, training and approval of the jurisdiction-specific procedure remain open under [MOD-07](../agents/production/launch-remediation.md#mod-07).
 
 For a legal notice, use the operator’s private contact channel and refer questions of validity or required erasure to the operator. Only the project owner may approve manual account erasure. Record the target, reason and a non-identifying sender reference through `POST /v1/moderation/notices`. The reference survives in the staff decision basis.
 

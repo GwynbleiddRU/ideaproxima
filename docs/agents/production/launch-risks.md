@@ -20,6 +20,20 @@ Verify uniform responses and real delivery before rollout. Track unverified cont
 permissions separately under [REG-01](launch-remediation.md#reg-01). The owner retains
 the launch decision.
 
+## AUTH-R1
+
+**Open launch dependency · Q53–54 · 2026-12-30 · Decisions 8 and 13.** Assuming
+that a Russian host makes any sign-in route eligible risks exposing covered
+users to an unqualified authorization flow. Overly broad restrictions may
+prevent foreign contributors from joining or recovering accounts. Both
+registration and recovery need evidence. [Article 13.55](https://www.consultant.ru/document/cons_doc_LAW_34661/eecaf3bcdcd8f21011f025127298179a3bfd8877/)
+sets an individual penalty of RUB 10,000–20,000 where the underlying duty
+applies and is breached. Applicability remains conditional. Require
+[AUTH-01](launch-remediation.md#auth-01) before relying on any route.
+Keep operator citizenship private. The worldwide policy requires international
+signup and recovery without a Russian number. A provider challenge that demands
+one could lock out returning users even after successful signup. No risk accepted.
+
 ## LEG-R1
 
 **Mandatory blocker · open 2026-12-29 · owner decisions 8 and 16.** Terms acceptance
@@ -29,9 +43,12 @@ honour a request to restrict further dissemination. Scope remains uncertain, par
 for attribution after deletion, exports and caches. Visibility controls and profile
 erasure do not remove identifying text from every historical record.
 
-Under Q20 the owner requires professional review before launch. Codex prepares
-[LEG-01](launch-remediation.md#leg-01). The owner obtains a scope determination
-and approves the final policies. Verify each required control, including any withdrawal
+Under Q52 Codex performs [LEG-01](launch-remediation.md#leg-01). The owner
+approves the final policies. Independent human review is optional after launch.
+AI analysis may miss legal changes, language errors or a jurisdiction-specific
+duty. Preserve source evidence and check the [service classification](launch-legal-review.md#initial-website-review)
+before relying on the proposed retention periods or cost estimates.
+Verify each required control, including any withdrawal
 path, before enabling the affected flow. No risk accepted.
 
 ## ERASE-R1
@@ -42,7 +59,26 @@ erase the wrong account. The personal security history removed by erasure cannot
 serve as the approval audit. Require [ERASE-01](launch-remediation.md#erase-01)
 and verify the [runbook](../../developer/runbooks/legal-removal.md). The owner
 alone approves new manual erasures. Review missed-deadline handling during
-absence with counsel. Preserve self-service and verified recovery replay.
+absence under LEG-01. Preserve self-service and verified recovery replay.
+No risk accepted.
+
+## I18N-R1
+
+**Open · Q47 · 2026-12-30 · Decisions 2 and 3.** All twelve languages are
+planned for launch. An inaccurate beta translation could mislead readers about
+account recovery, moderation or appeal rights. Preserve beta labels, verify
+critical journeys and obtain native approval before promotion under
+[I18N-01](launch-remediation.md#i18n-01). Q48 permits progressive native review
+starting with English and Russian. Independent checks of critical workflows
+remain due before launch. The English-only policy bodies require separate
+review. Q49 selects English for product copy and transactional emails only.
+
+**Mandatory blocker · Q50–52 · 2026-12-30.** Publishing a filename-matched draft
+or an obsolete translation could misstate a user's rights. Require Codex
+review and owner approval of [all 48 current versions](launch-legal-review.md#policy-approval-tracker)
+and [I18N-02](launch-remediation.md#i18n-02) delivery evidence before public
+launch. Fallback cannot clear the blocker. Optional external review has no
+committed cost or date.
 No risk accepted.
 
 ## MAIL-R1
@@ -57,7 +93,7 @@ responder and verify the [procedure](launch-legal-review.md#emergency-correspond
 No appointment, access or operational coverage is implied.
 
 The owner must confirm responsibilities, escalation and the authorized responder
-for each urgent category. Check deadlines in [professional review](launch-legal-review.md#public-operator-information)
+for each urgent category. Check deadlines in the [notice review](launch-legal-review.md#public-operator-information)
 and complete the [absence drill](launch-remediation.md#mail-01). Keep coverage open
 until proved. This role does not fill technical on-call or independent appeal duties.
 No risk accepted.

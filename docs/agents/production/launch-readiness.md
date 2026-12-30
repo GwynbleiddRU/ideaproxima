@@ -1,5 +1,21 @@
 # Launch readiness · Step 41 · 2026-12-27
 
+**Step 41A update · 2026-12-30.** Q47–48 confirm all twelve interface languages
+at launch. All remain beta. No full catalogue requires native sign-off before
+launch. Prioritize English and Russian for review. [I18N-01](launch-remediation.md#i18n-01)
+records structural coverage. Independent critical workflow verification remains
+open. Q49 keeps English as the interface fallback.
+
+**Mandatory launch blocker · Q50–51 · 2026-12-30.** [I18N-02](launch-remediation.md#i18n-02)
+requires all four policy documents in all twelve languages approved before
+public launch. [0/48 current versions have documented approval](launch-legal-review.md#policy-approval-tracker).
+Under Q52 verify Codex review, owner approval and candidate delivery for
+each version under the [launch checklist](14-launch-readiness.md#7-languages).
+Independent human legal and translation review is optional after launch.
+The [initial website review](launch-legal-review.md#initial-website-review)
+found unresolved operator, access, consent and retention issues.
+Fallback cannot clear an incomplete entry. Step 41 remains **In progress**.
+
 **Step 41A update · 2026-12-29.** The owner selected verified-first account creation and
 anonymous public reading. [SEC-2 requires a fix](launch-risks.md#sec-2). The [remediation
 register](launch-remediation.md) tracks the new launch requirements. For GD-05,
