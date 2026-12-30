@@ -43,6 +43,34 @@ honour a request to restrict further dissemination. Scope remains uncertain, par
 for attribution after deletion, exports and caches. Visibility controls and profile
 erasure do not remove identifying text from every historical record.
 
+**Q55 · 2026-12-30.** CC BY 4.0 covers eligible original writing. A retained
+person ID can still connect old and new credits, and deleting the account
+removes the account-level terms record. Missing rights evidence could expose
+contributors or cause incorrect licensing of revisions. Require
+[LIC-01](launch-remediation.md#lic-01) before public contribution and
+clear database rights separately before export.
+
+**Q60 · 2026-12-31 · Post-launch Step 44.** A database-wide CC BY label
+can obscure author credit, privacy restrictions or third-party rights.
+Require [EXP-01](launch-remediation.md#exp-01) before export. The licence
+choice alone does not establish ownership or authorize redistribution.
+
+**Q56 · 2026-12-30.** A chosen pseudonym may identify an author. A stale
+backup could republish withdrawn credit, or an impostor could remove it.
+Require explicit opt-in, a verified withdrawal path without an account and
+replay tests under [LIC-02](launch-remediation.md#lic-02). No risk accepted.
+
+**Q57 · 2026-12-30.** Treating submission as public licensing could expose
+material held for review. Treating archival permission as blanket retention
+authority could defeat lawful removals. Require [LIC-01](launch-remediation.md#lic-01)
+to distinguish submission, first publication and subsequent restrictions.
+The licence decision leaves PRIV-2 open.
+
+**Q58 · 2026-12-31.** An attributed excerpt can still exceed its lawful
+purpose. A page-wide CC BY label could mislead downstream users. Check the
+exclusion wherever borrowed text appears and reassess export rights. See
+[LIC-01](launch-remediation.md#lic-01). No risk accepted.
+
 Under Q52 Codex performs [LEG-01](launch-remediation.md#leg-01). The owner
 approves the final policies. Independent human review is optional after launch.
 AI analysis may miss legal changes, language errors or a jurisdiction-specific
@@ -50,6 +78,42 @@ duty. Preserve source evidence and check the [service classification](launch-leg
 before relying on the proposed retention periods or cost estimates.
 Verify each required control, including any withdrawal
 path, before enabling the affected flow. No risk accepted.
+
+## RET-R1
+
+**Investigate before launch · 2026-12-31 · PRIV-2.** An abandoned signup
+can leave a mailbox, profile and password hash or external identifier in
+the live database for about a month after the link stops working. A data
+exposure would affect people who never opened accounts. Expiry prevents
+verification. Current cleanup can exceed 30 days after expiry. Verify
+purpose, applicable deadlines, provider copies and recovery treatment under
+[RET-01](launch-remediation.md#ret-01). No risk accepted.
+
+## TERMS-R1
+
+**Open launch dependency · Q61 · 2026-12-31 · PRIV-2.** An overwritten
+version or missing locale could lead to enforcement of a different appeal
+window or licence from the text accepted. Require [TERMS-01](launch-remediation.md#terms-01)
+before relying on the record. Test a disputed earlier acceptance and restrict
+access to historical evidence. No risk accepted.
+
+## LIC-R1
+
+**Open · Q59 · 2026-12-31.** An author may believe a proposal is private
+until acceptance. Early disclosure can expose secrets or jeopardize patent
+rights, even if a steward later rejects the text. Require [LIC-03](launch-remediation.md#lic-03)
+before publication. Verify all write paths without breaking supported v1
+clients. Confirmation cannot guarantee patentability or undo disclosure.
+No risk accepted.
+
+## DRAFT-R1
+
+**Investigate before launch · 2026-12-31.** Two contributors sharing a
+browser profile may see one another's unsent ideas. Exposure could reveal
+confidential work or enable an accidental publication. Static inspection
+found a common storage key. Frequency and actual cross-account behaviour
+remain unverified. Codex to reproduce with [DRAFT-01](launch-remediation.md#draft-01)
+and correct confirmed leakage before launch. No risk accepted.
 
 ## ERASE-R1
 

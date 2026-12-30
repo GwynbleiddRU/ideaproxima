@@ -374,7 +374,14 @@ Include `mail` in the queues processed by at least one worker. SMTP receives a s
 Delivery is at least once. Retries reuse the link while its token is live. The development log transport
 prints working links and is intended for a private local console. Keep SMTP credentials and the worker key
 out of logs. Verify sender-domain SPF, DKIM and DMARC with the chosen provider before public deployment.
-After inviting existing members to verify, operators can set `TRUST_REQUIRE_VERIFIED_EMAIL=true` across API instances. The default is false. Keep `LEGAL_TERMS_VERSION` unset until the owner supplies the texts and step 32 serves `/policies/terms` and `/policies/privacy`. The age setting operates independently.
+After inviting existing members to verify, operators can set `TRUST_REQUIRE_VERIFIED_EMAIL=true` across API instances. The default is false. The age setting operates independently.
+
+Keep `LEGAL_TERMS_VERSION` unset until the approved texts are served.
+Before launch verify [TERMS-01](../agents/production/launch-remediation.md#terms-01).
+The current account fields alone cannot identify each accepted translation.
+For a dispute, retrieve the exact approved terms and language accepted at the
+relevant time. English is the drafting reference. A later locale preference
+or deployment must never replace that evidence.
 
 The daily `trust.recompute` job rebuilds the established marker. The daily `security_events.purge` removes events at least 90 days old. Owner-facing reads enforce the same cutoff between purges. The API exposes security history only to its owner. Any operator investigation must have a documented reason.
 
@@ -418,6 +425,12 @@ COMMIT;
 For account erasure, the self-service request revokes all sessions and queues the worker for fourteen days later. Manual account erasure requires identity verification, explicit project owner confirmation for the target account and a complete restricted audit trail. Follow the [erasure procedure](runbooks/legal-removal.md). The current command does not enforce these controls. [ERASE-01](../agents/production/launch-remediation.md#erase-01) tracks the gap.
 
 Erasure removes credentials, pending mailbox registrations, export data and private security history. The pseudonymous person still owns the original contributions. The public `person.deleted` entry contains no identifying payload.
+
+The current service assigns “Former contributor” to everyone on erasure.
+Q56 keeps this default and adds an optional continuing pen name to the launch
+requirements. [LIC-02](../agents/production/launch-remediation.md#lic-02)
+tracks the unimplemented choice, withdrawal via receipt or privacy request
+and restore checks. A retained person ID can still link contributions.
 
 Restrict the pseudonymous `erasure_log` to operators and retain it through the longest restorable backup.
 Configure `ERASURE_JOURNAL_DIR`, `ERASURE_RECEIPT_DIR` and `ERASURE_JOURNAL_KEY` for the worker and manual

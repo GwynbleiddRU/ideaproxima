@@ -223,7 +223,8 @@ The release operator records the advance notice and low-traffic window before ro
 **Review legal requirements and website behaviour · PRIV-2 · plans 04 B/C and 13 B.**
 High priority before launch. The [candidate report](launch-readiness.md#1-audit-dispositions)
 records missing policy approvals. [Terms](../../user/terms.md) still lack an operator,
-governing law and contribution licence. Q19 establishes personal funding only.
+governing law and contribution licence. Q55–58 supply the rights choices for
+drafting under [LIC-01](#lic-01). Q19 establishes personal funding only.
 
 **Implementation brief.** Trace anonymous reading, account creation, sign-in, linking,
 saved reading languages, ranking and public attribution using the contracts and actual
@@ -238,6 +239,14 @@ Record open issues, responsible reviewer, dated conclusions and owner approval b
 policy version. Keep sensitive identity details and privileged advice out of git.
 Require explicit resolution or a tested restriction for each affected flow before
 activation. A completed brief alone cannot clear PRIV-2 or authorize a provider.
+
+**Q62 · 2026-12-31.** Carry the [dispute procedure](launch-legal-review.md#dispute-forum)
+into all twelve terms versions. Check related contact, moderation and appeal
+copy. Walk through an unauthenticated legal enquiry, an international
+claim and urgent relief without an internal appeal. Verify voluntary contact,
+no compulsory arbitration, no exclusive venue or new waiting period and
+preservation of mandatory remedies and deadlines. Test routing with synthetic
+messages only. Check Q43 limits on who can respond or bind the operator.
 
 **Q20 revised by Q52 · 2026-12-30.** Expand the [initial assessment](launch-legal-review.md#initial-website-review) with draft
 clauses, redacted walkthroughs and the unresolved risk list. Separate terms acceptance,
@@ -255,6 +264,228 @@ to the endpoint catalogue. The owner confirms operator facts and approves the te
 Human legal review is optional after launch. No consultation or fee
 is authorized. Keep drafts unpublished and revisit conclusions when the operator,
 providers, markets or funding model change.
+
+## RET-01
+
+**Abandoned signup data · Q63 pending · 2026-12-31 · plans 04 and 10.**
+Resolve [retention](launch-legal-review.md#abandoned-registrations) and
+LEG-01 field obligations first. Scope cleanup to expired, unused signup
+rows without a person. Keep the 48-hour verification window. Distinguish
+used and superseded tokens, account verification, email changes and password
+resets. Preserve terms evidence for verified accounts under [TERMS-01](#terms-01).
+
+**Brief.** Extend the [token purge](../../../apps/api/src/modules/identity/tokens.ts)
+using bounded batches. Review indexes and the [worker schedule](../../../apps/api/src/modules/jobs/schedules.ts).
+Record aggregate overdue counts and oldest age. Alert on missed cleanup and
+reconcile overdue rows before reopening a restored database. Never log the
+address, profile, secret, link or credential. Reconcile the public notice,
+data map, [expiry runbook](../../developer/runbooks/retention.md) and provider
+and backup rules. A live purge cannot remove copies already held elsewhere.
+
+**Acceptance.** Extend [account mail tests](../../../apps/api/test/account-mail.test.ts)
+and federation coverage. Exercise both signup paths just before, at and
+after expiry, a new attempt with the same address, verification racing
+cleanup, delayed mail, repeated and missed runs, backlog over 500 rows
+and recovery. No valid replacement deleted, expired verification accepted
+or orphaned pending payload. Confirm the selected residual fields and
+deadline. Check the user-facing retry path and v1 error compatibility
+when a purged link is unknown. Run the full suite and PostgreSQL races.
+Allow 1–2 engineering days after policy and classification review.
+
+## TERMS-01
+
+**Evidence of accepted terms · Q61 · 2026-12-31 · PRIV-2, plans 04 and 13.**
+Mandatory before launch. Apply the [accepted-language rule](launch-legal-review.md#language-discrepancies)
+with [I18N-02](#i18n-02), LEG-01 and REG-02. Use synthetic approved fixtures
+for implementation until the owner approves the actual policy versions.
+
+**Gap at `94d2225`.** [Registration](../../../apps/api/src/modules/identity/registration.ts)
+accepts an omitted version with a checked box when terms are configured.
+The [verification flow](../../../apps/api/src/modules/identity/tokens.ts)
+carries the pending acceptance to account creation. The
+[schema](../../../apps/api/src/db/schema/people.ts) lacks the accepted locale
+and re-acceptance replaces the account's version and timestamp.
+[Terms links](../../../apps/web/src/components/TermsConfirmation.tsx) point
+to current pages. Test what a separate browser tab actually displays.
+
+**Implementation brief.** Archive each approved text once by document,
+version, actual language and digest. Bind the rendered document to an
+authenticated or pending registration context. Link each explicit acceptance
+to that exact artifact, account reference and server timestamp. Preserve
+earlier events under the reviewed retention and erasure rules. Minimize
+identifiers. Treat the latest account fields as a summary. Do not infer proof
+from preference, browser headers or an undisplayed default. Keep other
+consents separate. For legacy data mark missing evidence as unknown.
+
+Preserve [v1 compatibility](../architecture.md#adr-31-the-frozen-v1-contract).
+Investigate server-side binding when old clients omit the optional version.
+If the exact presentation cannot be established, require fresh acceptance
+through a supported path before applying terms. Escalate any incompatibility
+before changing the contract. Preserve verification before account creation.
+
+**Acceptance.** Exercise local and federated registration, verification,
+later acceptance and the account export. Cover all twelve languages, stale
+tabs, missing or tampered references, locale changes, duplicate requests
+and terms replaced between signup and verification. Never assign a newer
+text to an earlier click. Verify rollback and concurrent retries and retrieve
+both historical texts after a second acceptance. In a synthetic discrepancy
+case, reproduce the accepted appeal window after the user changes language.
+Check erasure and recovery against approved retention. Run the full suite,
+PostgreSQL races, browser and contract checks. Estimate 2–4 engineering days
+after compatibility design and approval of any interface preview.
+
+## LIC-01
+
+**Prove contribution rights and attribution · Q55–58 · Updated 2026-12-31 · PRIV-2,
+decision 8, plans 04 B and 13 B.** Required before public contributions.
+Coordinate with [LEG-01](#leg-01) and [I18N-02](#i18n-02). Codex can map
+text fields and revision paths now. Apply [Q56 credit rules](#lic-02) and
+the [Q57 archive grant](launch-legal-review.md#archive-permissions). Obtain
+owner approval for final notices and interface previews.
+
+**Brief.** Show [CC BY 4.0](launch-legal-review.md#public-reuse) before
+submission alongside the limited platform grant. Record the platform permission
+at submission and the public licence at first authorized publication of each
+eligible revision. Distinguish an unpublished submission from a published
+revision later hidden. Explain ownership, commercial reuse, adaptations, attribution,
+withdrawal limits and exclusions. Separate third-party material, personal data
+and private submissions. Identify publication authority for every author.
+Trace each revision to the applicable terms, locale, licence and acceptance
+event, including after account erasure. Minimize retained evidence and verify
+its legal basis. Never infer historic grants from the latest account setting.
+
+**Q58.** Reflect [quotation rules](launch-legal-review.md#third-party-material)
+in the content policy, terms, evidence editor and moderation guidance. Distinguish
+an original summary from a marked excerpt. Identify the author and source,
+purpose and extent. Present the exclusion beside the credit. Do not rely on
+a word count or assume that a link grants copying rights. Keep borrowed text
+outside the contributor’s grants. Review disputed excerpts under the existing
+intellectual property process, with no new automatic enforcement.
+
+**Acceptance.** Test two authors, a translation, a quoted excerpt, a terms
+change, missing grant, credit removal, deletion, moderation and restore.
+Verify that review-only copies and rejected unpublished text receive no public
+licence. Test first publication after review and duplicate publication attempts.
+After closure, retain lawful history under the platform grant. Verify a later
+legal restriction suppresses access across all public views and after restore
+without rewriting past licence events or reviving a removed credit.
+Verify credit, source, applicable notices, licence link and change history
+across public pages and API representations. Preserve v1 and append-only
+facts. No obsolete identity resurfaces in caches, search or restored views.
+Exclude material without established rights from licensed redistribution.
+Check an original summary, attributed quotation, translated passage, missing
+source and wholesale copy. Verify a reviewer can distinguish these cases.
+Preserve third-party credit after deletion of the submitting account.
+Check the approved wording and record synthetic evidence with candidate SHA.
+Carry the same fixtures into Step 44 for export testing after launch.
+
+## LIC-02
+
+**Optional credit after erasure · Q56 · 2026-12-30 · PRIV-2, plans 04 and 13.**
+Before launch, extend the [current default](launch-legal-review.md#attribution-after-deletion)
+after LEG-01 review and owner approval of the deletion preview. Preserve LIC-01,
+ERASE-01, v1 clients and the 14-day self-service grace period.
+
+**Brief.** Offer a separate, unchecked choice to enter a public pseudonym.
+Show the exact result. Never infer permission from a profile or prior request.
+Use “Former contributor” when no valid instruction exists, including manual
+erasure and older clients. Never delay erasure over optional credit. Bind
+the choice to this deletion request and clear it on cancellation. Keep the
+revocable byline separate from credentials, handles, immutable facts and
+public audit events. Do not retain email or a login for credit management.
+
+**Proposed withdrawal route.** Give the author a private single-use receipt
+that can only remove the byline. Store a verifier, keep the receipt out of
+URLs and logs and require confirmation. Provide a privacy mailbox route
+with proportionate proof for lost receipts. Reject impersonation and avoid
+revealing private identity or account existence. Record withdrawal in the
+restricted recovery process. Reconcile choices and withdrawals before serving
+a restored copy. Suppress optional credit if authority cannot be confirmed.
+
+**Evidence.** Test default, opt-in, invalid pen name, cancellation and fresh
+request, manual erasure, lost receipt, wrong or reused receipt, simultaneous
+withdrawal and restore from before withdrawal. Verify correct credit across
+pages, API, caches, search and future Step 44 fixtures. Ensure no restored
+login, former profile, removed credit or mutation of contribution facts.
+Run the account suite, PostgreSQL races, browser checks and restore rehearsal
+on synthetic data. Allow 3–5 engineering days plus review, subject to design.
+
+## LIC-03
+
+**Confirm sensitive disclosures · Q59 · 2026-12-31 · plans 12 and 13.**
+Before launch, obtain owner approval of a static preview for the
+[disclosure notice](launch-legal-review.md#confidentiality-and-patent-risks).
+In [new idea](../../../apps/web/src/pages/editor/NewIdeaPage.tsx) and
+[edit](../../../apps/web/src/pages/editor/EditIdeaPage.tsx) flows require
+an initially unchecked confirmation per submission. Cover title, body,
+tags and change note. Clear confirmation when the submission changes,
+including on draft recovery or rebase. Keep short warnings on other public
+writing, including evidence, comments and public decision notes.
+
+**Compatibility first.** [Current requests](../../../packages/contracts/src/requests.ts)
+carry no per-submission confirmation. Inventory clients before implementation.
+Prototype a separate authenticated confirmation step tied to the author,
+action, target, base, exact submission and notice version. Test unchanged
+v1 requests against this authorization, including a supported way for old
+clients to complete the step. Follow [ADR-31](../architecture.md#adr-31-the-frozen-v1-contract).
+Do not silently require a new field, equate a POST with confirmation or
+rely on a browser checkbox alone. If compatibility cannot be demonstrated,
+return the conflict for owner decision before changing the contract.
+
+**Acceptance.** Cover `proposeIdea` and every `submitRevision` intent.
+Missing, expired, wrong-author, changed or reused approval must create no
+fact, activity or public preview. Consume the authorization atomically with
+the write. Test concurrent reuse, rollback and safe retry. Keep minimal
+evidence without copying submission text into logs. Verify a proposal can
+be public immediately. For `decideRevision`, check the author's original
+confirmation for new proposals and preserve it on unchanged acceptance.
+The steward cannot confirm on someone else's behalf. Review legacy proposals
+without inventing evidence. Preserve LIC-01 publication history after rejection.
+Test direct API, old clients, all twelve UI languages and short notices
+without extra confirmation on other writing. Run contract, PostgreSQL and
+browser checks. Allow one engineering day to test feasibility before sizing
+implementation. Coordinate with [DRAFT-01](#draft-01) and [I18N-01](#i18n-01).
+
+## EXP-01
+
+**Public database attribution · Q60 · 2026-12-31 · Decision 8, plan 12 D.**
+Post-launch Step 44 only. Keep the existing launch and sequence gates.
+Verify which compilation and database rights the operator controls. Apply
+[CC BY 4.0](launch-legal-review.md#database-rights) within that scope.
+Require field-level permission and privacy review before redistribution,
+including public profile fields. Do not treat public readability as approval.
+
+**Acceptance.** In synthetic snapshots, verify archive attribution and a
+licence link in the manifest. Reconstruct the credit for a multi-author
+revision from exported data alone, including source, modification notices,
+an opted-in pen name and a subsequent withdrawal. Check that the next
+snapshot reflects the withdrawal. Include an uncleared quotation, a hidden
+record, held content and private fields. Assert no restricted text or
+identifiers appear in the files or manifest. Withhold an inseparable record.
+Fail validation if project attribution replaces author credits or an
+exception inherits the collection licence. Retain the checked manifest,
+fixture results, rights inventory and owner release decision. Reuse these
+checks for archival deposits. No dataset is being released in Step 41A.
+
+## DRAFT-01
+
+**Check unsent idea isolation · 2026-12-31 · plan 13, privacy review.**
+At `aa44249` [new ideas](../../../apps/web/src/pages/editor/NewIdeaPage.tsx)
+use a constant draft key. The [editor](../../../apps/web/src/pages/editor/IdeaEditor.tsx)
+restores by key and saves to local storage after 400 ms. Submission success
+clears the key. Static finding only. See [DRAFT-R1](launch-risks.md#draft-r1).
+
+**Brief and acceptance.** With synthetic accounts in one disposable browser
+profile, type a unique draft as A, wait for autosave, leave without submitting,
+sign out, sign in as B and open the editor. Check reload, expiry, account switch
+in a second tab, a pending save during logout and a legacy unowned draft.
+Record a redacted before/after browser test. B must never see, overwrite or
+submit A's draft through the app. If reproduced, isolate storage and cancel
+stale saves on account changes. Never assign a legacy draft to the next user.
+Preserve same-author recovery and verify successful submission clears the
+correct draft. Document shared-device limits and obtain preview approval for
+interface changes. Run browser checks and the repository suite. Allow one
+engineering day to reproduce and scope the fix. No production data needed.
 
 ## ERASE-01
 
@@ -1020,8 +1251,8 @@ owner authorization, effective date and any [fallback clearance](launch-legal-re
 Keep privileged advice private. Publish only approved current files. Check
 revision parity on source changes. Reopen affected entries after edits.
 An English fallback cannot satisfy the launch gate, even where permissible.
-Never silently substitute a draft. Preserve the exact terms version and language
-presented at registration for the consent review.
+Never silently substitute a draft. Verify [TERMS-01](#terms-01) for the
+exact approved terms version and language at every acceptance.
 
 **Acceptance.** Extend [policy tests](../../../audit/e2e/policies.spec.ts) and
 [locale journeys](../../../audit/e2e/localization.spec.ts) currently expecting

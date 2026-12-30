@@ -214,7 +214,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 |      |      |       | **Launch** (the owner's decision, on the report of step 41)                                                |                       |                 |
 | 42   | 12   | B     | Idempotency keys                                                                                           | —                     | Not started     |
 | 43   | 12   | C     | API keys, the generated typed client                                                                       | Decision 20           | Not started     |
-| 44   | 12   | D     | Open-data exports                                                                                          | Decision 8 (licence)  | Not started     |
+| 44   | 12   | D     | Open-data exports                                                                                          | Decision 8 (rights)   | Not started     |
 | 45   | 11   | A     | Embeddings and hybrid search                                                                               | —                     | Not started     |
 | 46   | 11   | B     | Similar-idea and similar-claim suggestions                                                                 | Mock-ups              | Not started     |
 | 47   | 08   | E     | Comparison on real traffic (at least 14 days after launch); routing, judge, quantisation; enforce proposal | Decisions 5, 6, 17    | Not started     |
@@ -344,7 +344,7 @@ Verify email before creating an account and before allowing contributions. See t
 | 5   | Which reasons may hide content automatically                                | Owner selects narrow, high-precision reasons per language after phase E      | Step 47          |
 | 6   | Hold new accounts' content for the seconds an assessment takes              | Only during active enforcement, with a strict timeout and fail-open release  | Step 47          |
 | 7   | Registration: immediate sign-in, or only after verifying the e-mail         | Verified-first for launch, confirmed by the owner on 2026-12-29              | Step 13          |
-| 8   | Terms, privacy notice, and the licence for contributions (question 12)      | Q51 requires all 48 policy approvals before launch. Licence pending.         | Launch; step 44  |
+| 8   | Terms, privacy notice, and the licence for contributions (question 12)      | Q55/60 CC BY 4.0. Q57 archive grant. Q51 requires all 48 approvals.          | Launch; step 44  |
 | 9   | Code licence (question 25)                                                  | Undecided                                                                    | Publication      |
 | 10  | Whether moderators are named in the public moderation log                   | Name the deciding moderator. Owner confirmed 2026-12-03                      | Step 19          |
 | 11  | Lenses default to the reader's languages or to all languages                | Reader's languages, one click to all. Owner confirmed 2026-11-29             | Step 18          |

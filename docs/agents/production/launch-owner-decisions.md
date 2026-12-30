@@ -8,7 +8,7 @@ the interview's starting revision. No fresh launch review or risk acceptance is 
 
 ## Interview position
 
-Last answered · Q54. No purchase, publication, DNS change or deployment has been approved.
+Last answered · Q62. No purchase, publication, DNS change or deployment has been approved.
 Ask one question at a time. Record each response with its date, rationale, dependencies and
 required proof. Skip matters already answered voluntarily. A request for clarification leaves
 the decision open.
@@ -166,8 +166,8 @@ optional after launch. Final approval remains with the owner.
 Propose Russian law for the terms, preserving applicable mandatory protections in
 other countries. This reflects the location of the individual operator and planned
 primary infrastructure. [Draft wording](launch-legal-review.md#governing-law-research)
-requires Codex review and final owner approval before launch. The dispute
-forum remains open. No exclusive venue or waiver of rights was approved.
+requires Codex review and final owner approval before launch. Q62 settles the
+dispute procedure without an exclusive venue or waiver of rights.
 
 **Q22 · Confirmed 2026-12-29 · Decisions 8 and 16**
 
@@ -497,11 +497,87 @@ without requiring it. For launch, defer Google and GitHub worldwide under this
 policy and retain the ORCID gate. Preserve Step 26 adapters. Require AUTH-01
 evidence before enabling a route. No external test or activation authorized.
 
-**Next question · Q55**
+**Q55 · Confirmed 2026-12-30 · Decision 8**
 
-Which reuse licence should cover contributors’ original public writing?
+Choose [CC BY 4.0 International](launch-legal-review.md#public-reuse) for
+contributors’ original public writing to maximize reuse and adoption. Contributors
+retain ownership. Require attribution under the licence and permit commercial
+reuse and adaptations. No additional licence fee. [LIC-01](launch-remediation.md#lic-01)
+must prove the grant, notices and revision history before launch. The decision
+does not license existing material retroactively, approve policy wording or
+settle database, export or software rights.
 
-See the [licence comparison](launch-legal-review.md#public-reuse).
+**Q56 · Confirmed 2026-12-30 · Decisions 8 and 16**
+
+Default to “Former contributor” after deletion. Let authors explicitly choose
+a continuing pseudonym for their contributions. Preserve optional credit
+without retaining a live profile or credentials. The current service only
+supports the default. [LIC-02](launch-remediation.md#lic-02) must demonstrate
+informed choice, a lawful publication basis, later withdrawal and safe restore.
+Keep the 14-day self-service grace period and Q44 manual safeguards unchanged.
+
+**Q57 · Confirmed 2026-12-30 · Decision 8**
+
+Obtain a [limited platform licence](launch-legal-review.md#archive-permissions)
+alongside CC BY 4.0 so later contributions can still refer to published history
+after an account closes. The grant is worldwide, non-exclusive, royalty-free
+and limited to operating and preserving Ideaproxima. Contributors retain
+ownership. Preserve Q56 credit choices, mandatory legal protections and lawful
+removal. [LIC-01](launch-remediation.md#lic-01) must evidence both grants
+and their different start points. Final terms still require owner approval.
+
+**Q58 · Confirmed 2026-12-31 · Decision 8**
+
+Allow original summaries, references and [limited lawful quotations](launch-legal-review.md#third-party-material)
+with proper attribution. This permits close analysis without a general republication
+service. Clearly distinguish borrowed material and exclude it from the contributor’s
+CC BY grant. Preserve source credit independently of Q56. [LIC-01](launch-remediation.md#lic-01)
+must cover mixed passages, translations and source attribution. Reassess
+redistribution before Step 44.
+
+**Q59 · Confirmed 2026-12-31 · Decisions 8 and 14**
+
+Require explicit author confirmation for every new idea, direct revision and
+proposed revision. Give short [confidentiality and patent warnings](launch-legal-review.md#confidentiality-and-patent-risks)
+on other public writing. This focuses the extra step on detailed disclosures.
+Proposals may be public before a steward acts. [LIC-03](launch-remediation.md#lic-03)
+must cover submission, all twelve locales and direct API use while preserving
+the v1 freeze. No permission to break existing clients or change the interface.
+
+**Q60 · Confirmed 2026-12-31 · Decision 8, Step 44**
+
+Use [CC BY 4.0 International](launch-legal-review.md#database-rights) for
+Ideaproxima’s own applicable rights in public export compilations. Maximize
+reuse while requiring attribution where the licence applies. Preserve each
+contributor’s rights and credit, including Q56 changes and Q58 exclusions.
+No licence fee. [EXP-01](launch-remediation.md#exp-01) requires rights and
+privacy checks before any release. This decision authorizes no export and
+leaves the software licence separate.
+
+**Q61 · Confirmed 2026-12-31 · Decisions 2 and 8**
+
+Use English as the drafting reference. Honour the [approved terms each user
+accepted](launch-legal-review.md#language-discrepancies), subject to mandatory
+law. Users must be able to rely on the language shown to them. Record the
+exact document version and language for every acceptance, including later
+updates. [TERMS-01](launch-remediation.md#terms-01) must prove that earlier
+acceptances survive changes of language or terms. Q51 still requires 48/48.
+
+**Q62 · Confirmed 2026-12-31 · Decision 8**
+
+Invite voluntary direct resolution through the project legal contact. Let
+[applicable law determine court jurisdiction](launch-legal-review.md#dispute-forum).
+Preserve mandatory international protections. No exclusive Russian venue,
+compulsory arbitration or additional mandatory internal process. This keeps
+remedies accessible worldwide. Q21 governing law remains unchanged.
+[LEG-01](launch-remediation.md#leg-01) must check every language and actual
+contact path before owner approval.
+
+**Next question · Q63**
+
+How long should Ideaproxima keep abandoned signup data after the verification link expires?
+
+See [abandoned registrations](launch-legal-review.md#abandoned-registrations).
 
 ## Inherited decisions
 
@@ -518,7 +594,7 @@ An implementation choice does not dispose of a launch risk.
 | 5   | After launch, Step 47                                                    | Require independent review and language-specific evidence before choosing any automatic hiding reasons.                                          |
 | 6   | After launch, Step 47                                                    | No publication holds in shadow mode.                                                                                                             |
 | 7   | Verified-first for launch, confirmed 2026-12-29                          | Prove REG-01 and REG-02, including anonymous access and no duplicate-address disclosure.                                                         |
-| 8   | Q21 proposes Russian law subject to review                               | Confirm operator disclosures, licence, retention, approved texts and consent version. Check export rights before Step 44.                        |
+| 8   | Q21 Russian law. Q55–60 contribution and database rights                 | Confirm disclosures, retention, final texts and acceptance evidence. Check export scope and rights at Step 44.                                   |
 | 9   | Open for repository publication only                                     | Select software licence separately from contributions. No application launch dependency.                                                         |
 | 10  | Named deciding moderators approved 2026-12-03                            | Q33–46 define review, timing, access and child-safety cover. Verify appointments, training, language coverage and absence drills.                |
 | 11  | Reader languages by default with access to all, confirmed 2026-11-29     | Preserve discovery across languages.                                                                                                             |

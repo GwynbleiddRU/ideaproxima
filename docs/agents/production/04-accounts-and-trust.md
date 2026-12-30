@@ -103,8 +103,13 @@ breached"; default `off` in development and tests.
 
 **Terms and licence.** `LEGAL_TERMS_VERSION` (unset = not required). When set, `RegisterRequest` requires
 `acceptTerms: true`, and the account stores `terms_version` and `terms_accepted_at`; a later version prompts
-re-acceptance at next sign-in through `MeResponse.termsAcceptanceRequired`. The texts themselves, and the
-licence for contributions (open question 12), are owner decisions; this plan only builds the mechanism. The
+re-acceptance at next sign-in through `MeResponse.termsAcceptanceRequired`.
+Q61 requires the exact approved version and language accepted on each occasion.
+[TERMS-01](launch-remediation.md#terms-01) tracks the missing history and locale.
+Q55 selects CC BY 4.0
+for original public writing at publication. Q57 adds a limited platform grant at submission.
+[LIC-01](launch-remediation.md#lic-01) requires evidence of both grants for each published
+revision. Policy wording still needs owner approval. The
 pages that show the texts are built in [13](13-public-web.md).
 
 **Minimum age.** `MINIMUM_AGE` (default `16`, the highest digital-consent age under the GDPR; `0` disables):
@@ -172,10 +177,11 @@ create table account_identities (
   `accounts.deletion_requested_at`, ends every session, and hides nothing. Signing in during the grace period
   cancels the deletion. This is deliberately not the moderation deactivation (`people.deactivated_at`), which
   `login()` refuses today and must keep refusing. Then a job performs the documented erasure: delete `accounts`, `sessions`,
-  tokens, identities and TOTP rows; anonymise the `people` row (handle `former-<short id>`, display name
-  "Former contributor", empty bio and affiliation). Contributions remain, attributed to the anonymised
-  person, exactly as the operations guide already prescribes. The ledger records `person.deleted` without
-  personal data.
+  tokens, identities and TOTP rows; pseudonymise the `people` row (handle `former-<short id>`, display name
+  "Former contributor", empty bio and affiliation). Contributions remain linked to that record.
+  Q56 retains this default and requires an optional chosen pseudonym for credit.
+  [LIC-02](launch-remediation.md#lic-02) tracks implementation and withdrawal.
+  Keep the byline out of the `person.deleted` ledger entry.
 - Every erasure (self-service or operator) also writes a row to `erasure_log(person_id, erased_at)`:
   operational, pseudonymous and access-controlled, retained through the longest restorable backup. Plan 10 keeps a separately recoverable journal and verifies its watermark. After a backup is
   restored, plan 10's procedure re-runs the erasure for every id logged after the backup was taken, so a

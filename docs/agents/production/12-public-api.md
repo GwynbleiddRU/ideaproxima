@@ -111,9 +111,16 @@ the hand-written modules in `apps/web/src/api` and is the reference client for i
   can be recomputed and must not be mistaken for ground truth.
 - Format: one compressed JSON Lines file per table plus a manifest with schema version, row counts, checksums
   and the licence; stored in object storage; listed by `GET /v1/exports`.
-- People appear by id, handle and display name as on their public profile; deleted accounts appear as the
-  anonymised person.
-- The licence for contributions (open question 12) must be decided before the first export is published.
+- Verify which public identifiers can be redistributed. Apply the approved
+  [deleted-account credit policy](launch-legal-review.md#attribution-after-deletion) to each revision.
+- Q60 selects CC BY 4.0 for database rights held by Ideaproxima. Identify the
+  archive, snapshot, source, changes and licence in the manifest. Under Q55,
+  separately carry [LIC-01](launch-remediation.md#lic-01) credit, source, licence,
+  changes and exceptions for original public writing. Verify the rights holder
+  and clear personal data separately before publishing any files.
+- Under [Q58](launch-legal-review.md#third-party-material), keep quotations outside
+  the contributor’s CC BY grant. Test an excerpt that loses its critical context
+  when exported. Omit uncleared text or withhold the record if inseparable.
 - The yearly archival snapshot (roadmap P3-18) is one of these exports deposited with a long-term archive.
 
 Webhooks and OAuth for third-party applications are deliberately out of scope until someone needs them.
@@ -134,12 +141,15 @@ Webhooks and OAuth for third-party applications are deliberately out of scope un
 - Keys: scope enforcement per endpoint (a table-driven test over the catalogue), revocation takes effect
   immediately, a key never reaches a moderation endpoint.
 - An export contains no private column and no hidden subject (a test that seeds both and inspects the files).
+- [EXP-01](launch-remediation.md#exp-01) verifies database and item attribution separately.
 - `npm run check`, `npm run test:pg`.
 
 ## Decisions for the owner
 
 1. Decision 14 approved the 2026-12-27 freeze. The launch decision remains separate.
-2. The contribution licence, before any export.
+2. Q55 and Q60 select CC BY 4.0 for original public text and applicable
+   [database rights](launch-legal-review.md#database-rights). Confirm the eligible
+   fields, rights evidence and release separately before exporting.
 3. Whether API keys are self-service (default) or granted on request at first.
 
 ## Implementation notes

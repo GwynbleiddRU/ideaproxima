@@ -86,7 +86,8 @@ when finalizing each version. The review does not grant risk acceptance.
    [erasure transaction](../../../apps/api/src/modules/identity/erasure.ts)
    leaves contribution text intact. Test identifying content in a historic
    revision, derived indexes, exports and recovery copies separately from
-   account deletion. The contribution licence and removal process remain open.
+   account deletion. Q55 selects CC BY 4.0 for original public writing.
+   Q56 sets the credit policy. Implementation and removal evidence remain open.
 
 ## Sign-in scenarios
 
@@ -176,14 +177,14 @@ pending proof. No foreign delivery, challenge or OAuth round trip tested.
 
 ## Public reuse
 
-**Q55 · Options researched 2026-12-30 · Decision 8 open.** Contributors retain
+**Q55 · A selected 2026-12-30 · Decision 8 partially resolved.** Contributors retain
 their rights in each original public text. Under [Civil Code art. 1259(5)](https://www.consultant.ru/document/cons_doc_LAW_64629/be05678dc42ddc67aae5be9ba9beebd367fb9a3f/)
 copyright does not cover the underlying ideas or facts. Scope the offer to
 rights the contributor controls. Exclude private material, third-party excerpts
 and personal data permissions. Warn before submission about public disclosure
 of confidential or patent-sensitive information. No patent grant follows.
 
-- **A · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode.en), recommended.**
+- **A · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode.en), selected.**
   Allow sharing, translation and adaptation including paid publications. Require
   appropriate credit, licence information, source where supplied and change
   notices. An adapter may reserve rights in their own additions. This eases
@@ -200,8 +201,8 @@ of confidential or patent-sensitive information. No patent grant follows.
 
 The CC options add no licence fee. Existing compliant recipients can generally
 keep using copies after withdrawal or account deletion. Explain this before
-publication. Keep the original licence version per revision. Plan a separate
-platform grant covering preservation, indexing, display and moderation.
+publication. Keep the original licence version per revision. Q57 adds a separate
+[platform grant](#archive-permissions) for preservation, indexing, display and moderation.
 Preserve history through separate revisions and visibility controls, subject
 to lawful removal. Test deleted-account attribution and requests to remove
 credit where reasonably practicable under CC §3(a)(3). Prevent hidden content
@@ -216,6 +217,201 @@ termination grounds. Respect [authorship and pseudonyms](https://www.consultant.
 and [translation rights](https://www.consultant.ru/document/cons_doc_LAW_64629/dffcf0b87b80ff38f430dc822a0074e76ccd41a0/).
 Keep translations labelled and distinguishable from the author's text. Check
 capacity for contributors aged 16–17. No licence applied or legal approval given.
+
+### Attribution after deletion
+
+**Q56 · B selected 2026-12-30.** At `6a345a1` the
+[erasure service](../../../apps/api/src/modules/identity/erasure.ts) replaces
+the public name with “Former contributor” and normally builds the new handle
+from the first eight characters of the retained person ID. The
+[existing test](../../../apps/api/test/account-leaving.test.ts) checks that
+the facts survive deletion. A stable ID can link posts to earlier records.
+Describe this as pseudonymisation. Review identifying content separately.
+
+[CC BY §3(a)](https://creativecommons.org/licenses/by/4.0/legalcode.en#s3)
+allows designated pseudonyms. Upon the licensor's request, remove the
+specified attribution information to the extent reasonably practicable.
+[Article 1265](https://www.consultant.ru/document/cons_doc_LAW_64629/01cf40c9e42efacdb8dff7cdd410e2542bbbfdf4/)
+protects the author's choice of name, pseudonym or anonymity. Respect separate
+[personal data restrictions](#registration-and-public-records). Account
+deletion alone does not establish a request to change attribution.
+
+- **A · Default within B.** Explain before publication and at deletion that the
+  contributor directs the site to replace their name and handle with “Former
+  contributor” when erasure completes. Record the instruction without retaining
+  the old name in immutable credit text. Closest to current behaviour.
+- **B · Optional continuing credit, selected.** Default to A but allow a separately
+  chosen pen name to survive. Requires a basis for publication, a way to
+  authenticate later removal requests without an account and extra testing.
+- **C · Remove author labels.** Publish affected revisions without a byline
+  at the author's direction. Check public links and metadata throughout the
+  API and website. Readers may find it harder to distinguish authors.
+
+In every case retain licence and modification notices, credit other authors
+and preserve lawful revision history. Handle credit removal independently of
+account closure. Disclose the limits on changing earlier third-party copies.
+No option adds a provider fee.
+
+**Policy drafting requirement.** Update the [privacy notice](../../user/privacy.md)
+and deletion confirmation together. Preview the exact public credit. Warn that
+even a pen name may identify the author or link past posts. Explain how to
+withdraw it without signing in. Check the separate publication basis, duration
+and approved fields in each locale. [LIC-02](launch-remediation.md#lic-02)
+tracks the unimplemented choice and recovery safeguards.
+
+## Archive permissions
+
+**Q57 · A selected 2026-12-30.** The [product concept](../../../concept.txt)
+calls for a persistent, open archive. Imagine an author deleting their account
+after others have translated or challenged a revision. The history should
+remain intelligible while the author’s public credit follows Q56.
+
+- **A · Selected.** Obtain a non-exclusive, royalty-free, worldwide grant
+  limited to operating and preserving Ideaproxima. For original writing
+  submitted for publication, cover intake, necessary copies, private moderation
+  and labelled review translations before release. For published revisions
+  cover hosting, indexing, display, labelled translations, backups, restoration
+  and historical access for the duration of applicable rights, including after
+  account closure. Preserve attribution and original wording. Use separate
+  visibility controls for moderation. No independent resale or unrestricted
+  sublicensing under this grant. Extra drafting and acceptance evidence.
+- **B · Narrower grant.** Cover intake and moderation until publication.
+  Then rely on CC BY alone for copyright permissions to operate the public
+  archive. Less overlap but the operator depends on continuing licence
+  compliance for each revision. Both options permit preservation after closure.
+
+The platform grant starts at submission for publication. Contributors retain
+ownership. CC BY starts at first authorized publication. Keep private
+reports, drafts and rejected material outside the public licence. Limit
+retention of unpublished material to justified purposes and deadlines.
+Respect lawful removals, third-party rights, privacy and Q56 withdrawal.
+Document any processor permissions separately. Neither route adds royalties
+or changes Q55 public rights. [CC BY §§2, 6 and 7](https://creativecommons.org/licenses/by/4.0/legalcode.en)
+cover copying, adaptations, termination for breach and separate arrangements.
+
+For the separate grant, identify the covered work, permitted uses, territory,
+duration and absence of payment. Preserve evidence of written acceptance and
+verify electronic form. An omitted territory can default to Russia and an
+omitted term to five years under [Civil Code art. 1235](https://www.consultant.ru/document/cons_doc_LAW_64629/640cbca01ece35bc535ffe5e6d96b7988d2daf6b/).
+Check [art. 1286](https://www.consultant.ru/document/cons_doc_LAW_64629/5023e7ec1885fe99c14e29a9e328c664a001f599/),
+the [translation and integrity limits](#public-reuse) and separate processing
+grounds before approval. A rights term sets no personal data retention schedule.
+
+## Third-party material
+
+**Q58 · A selected 2026-12-31 · Research 2026-12-30.** At `252ec01`,
+[evidence requests](../../../packages/contracts/src/requests.ts) accept a
+source, reference or initiative outcome, an original summary and optional
+limitations and locator. Author metadata is optional. No field distinguishes
+quoted passages from original prose. The [content policy](../../user/content-policy.md)
+lists quotation and citation as counterexamples to infringement. Qualify
+that example in the reviewed draft. Citing a work alone cannot authorize copying.
+
+[Russian Civil Code art. 1274(1)(1)](https://www.consultant.ru/document/cons_doc_LAW_64629/84bbd636598a59112a4fe972432343dd4f51da1d/)
+allows quotation, including in translation, from lawfully disclosed works
+for specified purposes such as criticism, information or research. Identify
+author and source and limit the amount to what the purpose justifies.
+[Berne Convention art. 10](https://www.wipo.int/edocs/pubdocs/en/wipo_pub_287-accessible1.pdf#page=17)
+also addresses fair practice, proportionate extent and attribution. Check
+applicable local rules. Neither source supplies a universal word limit.
+
+- **A · Selected.** Encourage original summaries and references. Also
+  permit clearly delimited, necessary, lawful quotations with author, source
+  and context. For example, cite one passage to challenge a paper's conclusion
+  and explain the objection in original prose. Exclude bulk copying at launch.
+- **B · References and original summaries only.** Simplest moderation and
+  export handling. Limits close analysis of contested wording.
+- **C · A plus longer reproductions with verified rights.** Check public
+  domain status, licences or explicit permission for each intended use,
+  including translation, archiving and redistribution. More evidence handling
+  and review work for a small moderation team.
+
+No purchase is required. Follow [Creative Commons marking guidance](https://wiki.creativecommons.org/Marking/Creators/Marking_third_party_content).
+Exclude borrowed text from the contributor's grants. Preserve its own terms
+and attribution separately, including after Q56 deletion. Test clear boundaries
+in text, translations and API views. Reassess rights
+before Step 44 because extracting a quotation can lose its original context.
+Omit uncleared passages or withhold the mixed record if it cannot be separated
+safely. Address disputes through the rights complaint procedure.
+
+## Confidentiality and patent risks
+
+**Q59 · A selected 2026-12-31.** A detailed public
+description can count against patent novelty. [WIPO on disclosure](https://www.wipo.int/en/web/patents/faq_patents/)
+explains why inventors should consider filing before disclosure. In Russia
+[Civil Code art. 1350(3)](https://www.consultant.ru/document/cons_doc_LAW_64629/4b30fa7ca4e5733597a1bc9b2b12351cc5c430e6/)
+allows twelve months for specified invention disclosures, with proof on the
+applicant. Under [EPC art. 54](https://www.epo.org/en/legal/epc/2020/a54.html)
+public disclosures can form prior art. [Article 55](https://www.epo.org/en/legal/epc/2020/a55.html)
+has narrow exceptions for abuse and qualifying exhibitions. Do not promise
+a worldwide grace period or that deletion reverses disclosure. Loss of
+confidentiality can end Russian [know-how protection](https://www.consultant.ru/document/cons_doc_LAW_64629/d38291d12acca233c5000a3ae563f82c1e0cac14/).
+[CC BY §2(b)](https://creativecommons.org/licenses/by/4.0/legalcode.en)
+does not grant patent rights. Archive timestamps do not establish patent priority.
+
+**Proposed wording and placement for review.** Warn before typing and before submission.
+Explain that material intended for publication may be copied, translated and
+preserved. Exclude confidential information, employer or partner secrets
+and material subject to non-disclosure duties. Suggest withholding sensitive
+details and seeking patent advice before disclosure. A temporary moderation
+hold offers no confidentiality guarantee. Provide a prompt private reporting
+route for accidental disclosure. Avoid repeating sensitive text in alerts.
+
+- **A · Selected.** Require explicit confirmation on each new idea,
+  revision or proposed revision. Show a short warning on other public writing.
+  Focus the extra step on detailed descriptions while keeping discussion easy.
+- **B · Every public written contribution.** Also covers evidence, comments
+  and similar entries. More interruptions may encourage routine dismissal.
+- **C · Warnings only.** Least friction and no explicit confirmation at
+  submission. A contributor may overlook the risk.
+
+No separate provider fee. This choice concerns disclosure warnings only.
+Keep evidence of applicable terms and publication rights under Q55–58.
+Check all twelve languages, API paths and [local drafts](launch-remediation.md#draft-01).
+
+**Draft confirmation for preview.** “I’m authorized to share this text
+publicly. It contains no confidential information. I understand that
+publication may affect patent rights and that others may keep copies.”
+
+**Short reminder.** “Keep confidential details out of public posts. Sharing
+an invention may affect patent rights.”
+
+At `672085a` the [revision reader](../../../apps/api/src/modules/ideas/queries.ts)
+can show proposed revisions to visitors when visible. A [steward decision](../../../apps/api/src/modules/ideas/service.ts)
+uses the recorded content. Warn at proposal submission. For LIC-01, record
+first public visibility even if the proposal is subsequently rejected.
+Steward acceptance and first disclosure can happen at different times.
+See [LIC-03](launch-remediation.md#lic-03).
+
+## Database rights
+
+**Q60 · A selected 2026-12-31 · Step 44.** Distinguish the
+compilation from individual works. [Civil Code art. 1260](https://www.consultant.ru/document/cons_doc_LAW_64629/26eaf5de7ca59025f4388fe2980d3dd03dd5e775/)
+addresses selection and arrangement. [Article 1334](https://www.consultant.ru/document/cons_doc_LAW_64629/c8b26358cbae2a98f328bd8cb495a08f7e11caff/)
+addresses substantial investment in a database. At 10,000 independent
+information elements a rebuttable presumption of substantial investment
+applies. User counts and raw table rows do not establish this test.
+Document the maker, rights holder, selection, investment and applicable
+scope before offering rights. Claim no exclusive rights in bare facts.
+
+- **A · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode.en#s4),
+  selected.** Permit commercial reuse and adaptation. Credit the archive
+  when sharing substantial extracts under covered database rights. Section 4
+  covers applicable EU and essentially equivalent database rights. Check local
+  coverage before release. This uses the same licence family as the writing.
+- **B · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/legalcode.en).**
+  Waive the operator's database rights where possible, with a fallback licence.
+  Easier integration but no database credit condition under CC0.
+- **C · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).** Require
+  attribution and share-alike for publicly used derivative databases, with
+  access obligations. Adds work for projects combining multiple datasets.
+
+No licence fee. Preserve Q55 author credit, Q56 changes,
+Q58 exclusions and separate privacy checks. [Step 44](12-public-api.md)
+must distinguish the database licence, item terms, credit, changes and
+exclusions in the manifest. [EXP-01](launch-remediation.md#exp-01) checks
+mixed-rights samples and export filtering.
+This choice neither publishes data nor licenses the software.
 
 ## Review method
 
@@ -250,8 +446,8 @@ Resolve discrepancies and record evidence before requesting owner approval.
 ## Governing law research
 
 **Q21 · Owner's drafting instruction · 2026-12-29.** Propose Russian law given the
-operator's location and planned primary infrastructure. Leave court jurisdiction
-and dispute procedures for separate review. The following text is for review only.
+operator's location and planned primary infrastructure. Q62 sets the
+[dispute procedure](#dispute-forum). The following text is for review only.
 
 > The laws of the Russian Federation govern these terms. You retain any protections
 > that applicable law gives you and that an agreement cannot take away.
@@ -265,12 +461,51 @@ their country. Determine whether these rules apply to this free, individually op
 service and its outreach. Assess statutory privacy and content duties independently.
 Sources checked 2026-12-29.
 
+### Dispute forum
+
+**Q62 · A selected 2026-12-31.** Q21 addresses the
+law governing the terms. A separate question is which court can hear a claim.
+
+- **A · Selected.** Let applicable jurisdiction rules determine the court.
+  Invite voluntary contact through the project legal address without creating
+  an additional prerequisite. This keeps access simple across markets. A
+  foreign claim may still require translation, advice or representation.
+- **B · Designate Russian courts for eligible disputes.** More predictable
+  locally if enforceable. Requires a precise, valid clause and exceptions by
+  claim and territory. A foreign court may still hear the matter.
+
+Neither option adds a subscription. Litigation costs are uncertain and
+outside the infrastructure estimate. Preserve access to urgent relief,
+regulators and any procedures required by law. Internal moderation appeals
+and voluntary correspondence must not delay statutory remedies. No arbitration
+service, mediation contract or external communication authorized.
+
+**Draft for review alongside Q21**
+
+> You may contact us directly to try to resolve a dispute. This is voluntary.
+> Applicable law determines which courts can hear your claim. We do not
+> require arbitration or an internal appeal before you seek a legal remedy.
+> You retain all mandatory protections, including those that apply in your
+> country. Contacting us does not by itself extend any legal deadline.
+
+Russian Civil Procedure Code [art. 402](https://www.consultant.ru/document/cons_doc_LAW_39570/b34668a4a62510400df7742ff3e5c69fea8adf6e/)
+includes the defendant's Russian residence as a jurisdictional basis in
+cross-border cases. [Articles 32](https://www.consultant.ru/document/cons_doc_LAW_39570/3ade91a0ab93c9dfd1c970acd099f665ef138af0/)
+and [404](https://www.consultant.ru/document/cons_doc_LAW_39570/200a990739c00ebd7dd484f0597604724ac01d55/)
+allow certain forum agreements with exceptions. Where Russian consumer
+law applies, [art. 17](https://www.consultant.ru/document/cons_doc_LAW_305/e38dd0dc96d081c4325d34a3d2a1cd3d037e7fec/)
+offers venue choices and [art. 16](https://www.consultant.ru/document/cons_doc_LAW_305/9eb0f127ead4dc57e7d0a9d4954cf264c4b3cea8/)
+restricts clauses limiting those choices or adding mandatory pretrial steps.
+For qualifying EU consumer contracts, [Brussels I bis arts. 17–19](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=celex%3A32012R1215)
+can preserve access to a consumer's home courts even for a defendant outside
+the EU. Check actual professional activity, targeting and claim type before
+applying these examples to a free, personally operated platform.
+
 ## Policy languages
 
 **Q49 · 2026-12-30.** English is authoritative for interface and system copy
 and transactional mail. Q50 covers publication languages for the policies.
-Confirm the legal effect of each version and the treatment of discrepancies
-separately. Governing law alone does not settle that drafting choice.
+Q61 sets the [terms discrepancy rule](#language-discrepancies).
 
 At `1430901` the [policy page](../../../apps/web/src/pages/PolicyPage.tsx)
 selects a matching locale file or labels an English fallback. Only English
@@ -286,6 +521,43 @@ indicate necessary English fallback in the reader's language only where
 legally permissible. Fallback never satisfies the launch requirement.
 This scope excludes the help guide. The English documents need reconciliation
 with the approved launch behaviour, including registration and moderation.
+
+### Language discrepancies
+
+**Q61 · A selected 2026-12-31.** Q49 governs interface
+and message text. Q51 requires all 48 policy approvals regardless of how
+contract discrepancies are resolved. For example, an approved translation
+could give an author a longer appeal window than the English terms.
+
+- **A · Selected.** Use English as the drafting reference. Honour the
+  approved terms shown and accepted by the user, subject to mandatory law.
+  Preserve the longer window in the example if that was the accepted text.
+  This supports informed reliance but requires evidence of the text displayed.
+- **B · Russian prevails where permitted.** One reference aligned with Q21.
+  Users who relied on another version may need to contest an unexpected term.
+- **C · English prevails where permitted.** One reference aligned with Q49.
+  The same reliance risk remains for other languages, including Russian.
+
+Preserve the displayed locale, exact approved document and acceptance event.
+At `94d2225` the [account schema](../../../apps/api/src/db/schema/people.ts)
+has terms version and time without a dedicated accepted-language field.
+[TERMS-01](launch-remediation.md#terms-01) covers sign-up and later acceptance.
+A current preference
+cannot establish the language previously shown. Correct discrepancies,
+reopen affected approvals and assess notification or renewed acceptance.
+Do not silently rewrite past terms or rely on a precedence clause to cure
+an inaccurate privacy notice. No additional provider fee.
+
+[Russian Civil Code art. 431](https://www.consultant.ru/document/cons_doc_LAW_5142/44e7bdf9e5f734faf41d0ac516872d11b0b52366/)
+directs courts to consider wording, context and, where needed, common intent.
+[State language law art. 3](https://www.consultant.ru/document/cons_doc_LAW_53749/4f8f696dc43e2fb3765d8c428d6a13139b5e2d62/)
+requires equivalent content and presentation in covered multilingual uses.
+Check scope for this free service. Where applicable, [EU unfair terms
+directive art. 5](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=celex%3A31993L0013)
+protects consumers in interpreting ambiguous terms in individual disputes.
+[GDPR art. 12](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) separately
+requires intelligible privacy information where it applies. No option
+predetermines a court's interpretation or overrides mandatory protections.
 
 ### Policy approval tracker
 
@@ -467,6 +739,46 @@ For personal data authorised for dissemination, [Article 10.1](https://www.consu
 addresses separate consent and field selection. Both checked 2026-12-29. Determine the
 applicable basis per field before designing new controls. A contribution licence alone
 cannot establish consent for every use of personal data. Track [LEG-R1](launch-risks.md#leg-r1).
+
+## Abandoned registrations
+
+**Q63 · Research 2026-12-31 · Owner choice pending.** Static review at
+`d317919` of the verified-first route selected for launch. An email link
+expires after 48 hours. Until successful verification there is no account.
+The [pending row](../../../apps/api/src/db/schema/people.ts) already holds
+the mailbox, handle, display name, preference and acceptance details.
+[Local signup](../../../apps/api/src/modules/identity/tokens.ts) includes
+a password hash. [Federated signup without a verified claim](../../../apps/api/src/modules/identity/federation.ts)
+instead carries a provider identifier and browser binding.
+
+Verification or replacement clears the pending payload, leaving the token
+row and email until cleanup unless erased earlier. An abandoned link stops
+working at expiry but its full row can remain. The [daily schedule](../../../apps/api/src/modules/jobs/schedules.ts)
+deletes rows older than 30 days **past expiry**. That is roughly 32–33
+days from issue at normal cadence, longer during worker outages. A later
+retry cannot reactivate it. The [privacy draft](../../user/privacy.md)
+mentions link cleanup but omits the pending profile and credential details.
+
+- **A · Recommended.** Remove the entire abandoned signup row on the next
+  hourly cleanup after expiry. Retain aggregate counts only for routine
+  diagnostics. A missing link may yield a generic invalid-link message.
+- **B · Minimal diagnostic receipt for seven days.** Use the same prompt
+  removal of signup details. Keep only a restricted link reference, expiry
+  and status to distinguish expired links for support, then purge. Justify
+  the purpose and account for continued linkability.
+- **C · Daily cleanup after expiry.** Remove the entire row on the next
+  daily pass. Reuse the current schedule at the cost of a longer exposure
+  window. No option extends link validity or requires a new provider.
+
+Apply the choice to abandoned signup data in the live database. Separate
+provider logs, successful registrations, abuse controls, backups and any
+legally required records. [152-FZ art. 5](https://www.consultant.ru/document/Cons_doc_LAW_61801/96fbc469f91f57235cc842a85e0516a99f23dc85/)
+requires purpose-limited storage. [Article 21(4)](https://www.consultant.ru/document/Cons_doc_LAW_61801/d3fe43a7c415353b17faab255bc0de92bea127da/)
+generally sets a 30-day outer limit for destruction once the purpose is
+achieved, subject to exceptions. Establish the applicable trigger and any
+independent obligation first. A 30-day threshold plus queue delay cannot
+guarantee that deadline. Verify [service classification](#initial-website-review)
+before enforcement. See [RET-01](launch-remediation.md#ret-01).
 
 ## Materials and outcome
 

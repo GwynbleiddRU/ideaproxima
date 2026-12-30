@@ -1,5 +1,10 @@
 # Launch readiness · Step 41 · 2026-12-27
 
+**Decision 8 update · 2026-12-30.** Q55 selects CC BY 4.0 for contributors’
+original public writing. [LIC-01](launch-remediation.md#lic-01) tracks the
+remaining implementation and evidence. PRIV-2 stays open. The audit rows
+below describe the December 27 candidate.
+
 **Step 41A update · 2026-12-30.** Q47–48 confirm all twelve interface languages
 at launch. All remain beta. No full catalogue requires native sign-off before
 launch. Prioritize English and Russian for review. [I18N-01](launch-remediation.md#i18n-01)
