@@ -11,6 +11,21 @@ Part of the [production-readiness program](README.md). Prompt for the implementi
 
 ## Outcome
 
+**Step 41A · 2026-12-30.** [Q39–41](launch-owner-decisions.md#interview-position)
+require a temporary restriction whenever a human moderator refers a contribution
+for additional proficient review. At 48 hours automatically lift that restriction,
+preserve independent hides and redactions, notify the author and escalate the
+still-open review. The four-hour critical response target remains unchanged.
+[MOD-04](launch-remediation.md#mod-04) tracks the pending exception to the
+visibility rule below. Policy wording and implementation are outstanding.
+The existing policy remains in effect.
+
+**Q45 · 2026-12-30.** [Case-specific access](launch-remediation.md#mod-06)
+is required before launch. The current general moderator role exceeds the
+independent and volunteer scopes. Enforce access on the server, protect
+reporter identities from volunteers and log all access. Existing broad case
+views below describe the implementation before this change.
+
 Anyone can report content; moderators work a prioritised queue instead of browsing; every decision is a
 structured, public record with a reason; the person affected is told and can appeal to a different moderator;
 every piece of user text in the system can be hidden; and nothing hidden leaks

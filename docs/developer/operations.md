@@ -380,7 +380,9 @@ Read the subject, reports, author history and earlier decisions in case detail. 
 
 Apply the [content policy](../user/content-policy.md). Choose `no_action` with reason `none` for permitted or doubtful content. Hide a whole subject or redact a particular field for a policy violation. State the reason in public terms without quoting the harmful text, naming the reporter or including private evidence. The internal note is visible only to moderators. Restore and unredact decisions retain the earlier history.
 
-For confirmed child-safety material, hide it immediately. Limit handling of the material, keep personal details out of the public record and escalate to the operator for the applicable reporting procedure. For a legal notice, use the operator’s private contact channel and refer questions of validity or required erasure to the operator. The owner still needs to designate the erasure authority and jurisdiction-specific child-safety reporting procedure. Record the target, reason and a non-identifying sender reference through `POST /v1/moderation/notices`. The reference survives in the staff decision basis.
+For suspected child-safety material, restrict access immediately and follow the [restricted handling procedure](runbooks/legal-removal.md). Hide confirmed material immediately. The project owner coordinates urgent reporting. When the owner is unreachable, the specially trained independent moderator coordinates under professionally reviewed procedures. Limit access and log every action. Appointment, training and approval of the jurisdiction-specific procedure remain open under [MOD-07](../agents/production/launch-remediation.md#mod-07).
+
+For a legal notice, use the operator’s private contact channel and refer questions of validity or required erasure to the operator. Only the project owner may approve manual account erasure. Record the target, reason and a non-identifying sender reference through `POST /v1/moderation/notices`. The reference survives in the staff decision basis.
 
 For a deactivated author who contacts the operator, verify their identity against the account through the private contact channel. Use the same endpoint with the original decision ID, appellant ID, reference and their statement. A reviewer independent of the intake moderator and original decision maker can uphold the decision with `no_action` or reverse its original action. Reinstatement preserves profile redactions.
 
@@ -407,7 +409,9 @@ INSERT INTO activity_notes (activity_id, note) SELECT erased.id, 'legal request 
 COMMIT;
 ```
 
-For account erasure, the self-service request revokes all sessions and queues the worker for fourteen days later. The same erasure transaction is available to an authorised operator through `node apps/api/dist/erase-account.js <person-uuid>`. It removes credentials, pending mailbox registrations, export data and private security history. The anonymised person still owns the original contributions. The public `person.deleted` entry contains no identifying payload.
+For account erasure, the self-service request revokes all sessions and queues the worker for fourteen days later. Manual account erasure requires identity verification, explicit project owner confirmation for the target account and a complete restricted audit trail. Follow the [erasure procedure](runbooks/legal-removal.md). The current command does not enforce these controls. [ERASE-01](../agents/production/launch-remediation.md#erase-01) tracks the gap.
+
+Erasure removes credentials, pending mailbox registrations, export data and private security history. The pseudonymous person still owns the original contributions. The public `person.deleted` entry contains no identifying payload.
 
 Restrict the pseudonymous `erasure_log` to operators and retain it through the longest restorable backup.
 Configure `ERASURE_JOURNAL_DIR`, `ERASURE_RECEIPT_DIR` and `ERASURE_JOURNAL_KEY` for the worker and manual

@@ -34,13 +34,27 @@ Under Q20 the owner requires professional review before launch. Codex prepares
 and approves the final policies. Verify each required control, including any withdrawal
 path, before enabling the affected flow. No risk accepted.
 
+## ERASE-R1
+
+**Open launch blocker · Q44 · 2026-12-30.** The current manual tool does not
+verify project owner approval. An operator with sufficient credentials could
+erase the wrong account. The personal security history removed by erasure cannot
+serve as the approval audit. Require [ERASE-01](launch-remediation.md#erase-01)
+and verify the [runbook](../../developer/runbooks/legal-removal.md). The owner
+alone approves new manual erasures. Review missed-deadline handling during
+absence with counsel. Preserve self-service and verified recovery replay.
+No risk accepted.
+
 ## MAIL-R1
 
 **Open · 2026-12-30 · decision 16.** A time-sensitive notice may go unanswered
 while the sole mailbox operator is unavailable. The owner will choose an emergency
-correspondence backup before launch under Q24. No person, alert route or authority
-to act has been verified. A backup who can only contact the absent owner may be
-unable to resolve a notice. No access to private records is implied.
+correspondence backup before launch under Q24. Q43 limits action to logged
+acknowledgement, requests for temporary protection and professional escalation
+under reviewed procedures. A request requiring disclosure, deletion or a binding
+decision can still go unanswered during an absence. Identify an authorized
+responder and verify the [procedure](launch-legal-review.md#emergency-correspondence).
+No appointment, access or operational coverage is implied.
 
 The owner must confirm responsibilities, escalation and the authorized responder
 for each urgent category. Check deadlines in [professional review](launch-legal-review.md#public-operator-information)
@@ -92,4 +106,78 @@ backup before 30 minutes. A missing alternate could leave the alert unattended
 even when the timer works.
 Verify the [deadline and alternate](launch-remediation.md#obs-03) before closing
 this risk. Preserve the Q28 overnight call limit.
+No risk accepted.
+
+## MOD-R1
+
+**Mandatory staffing gap · 2026-12-30 · decisions 10 and 17.** Q33 assigns the
+owner to initial review. An absence, language gap or conflict can leave a report
+unreviewed or an appeal without an eligible decision maker. The [permission policy](../../../packages/domain/src/rules/permissions.ts)
+protects independent review. Shadow assessments do not substitute for a reviewer.
+
+Q34 commits to identifying one independent moderator. If the owner appeals a
+decision about their own content, neither the owner nor the original reviewer may
+decide it. A reserve may also be conflicted. The existing moderator role exposes
+private evidence beyond the assigned appeal. Q45 requires narrower access.
+
+Q35 designates the planned independent moderator as substitute for first review.
+An appeal during the owner's absence can still leave no eligible reviewer. Confirm
+reserve availability and test the handover. Q36 requires immediate alerts and
+30-minute escalation. The existing overdue alarm fires only after four hours.
+The [queue](../../../apps/api/src/modules/moderation/cases.ts) can also filter
+cases by the moderator's saved languages. Confirm [critical intake coverage](launch-remediation.md#mod-02)
+for every language, including unknown languages, independently of queue filters.
+
+**Q37 · 2026-12-30.** The owner reads Russian and English. Other coverage
+remains unverified. A mistranslated denial or quotation can invert the meaning
+of a threat, and a page translator can expose private reports. Keep originals
+available to eligible reviewers. Require [offline checks](launch-remediation.md#mod-03)
+before reliance. The cost of additional human coverage is open.
+
+**Q38 · 2026-12-30.** Proficient review of originals is required for ambiguous
+or high-impact decisions and appeals. A single proficient reviewer may be
+ineligible on appeal. The requested temporary restriction could suppress
+legitimate speech indefinitely in less staffed languages or enable abuse via
+reports. [MOD-04](launch-remediation.md#mod-04) tracks the controls.
+Recruitment must remain voluntary and separate from the author's case.
+
+**Q39 · 2026-12-30.** Human referral now requires temporary non-public review
+in the launch plan. A referral cannot recall copies already seen.
+The [screening assessment](launch-remediation.md#mod-05) found both missed
+violations and false alarms in historical tests. Neither keywords nor models
+have approval to suppress content. Pre-referral exposure remains unresolved.
+
+**Q40 · 2026-12-30.** The 48-hour maximum for proficient review cannot extend
+the four-hour critical response target. Delayed expiry can unfairly restrict
+authors. An unconditional restore can expose independently hidden material.
+A missed deadline provides no evidence about the content.
+
+**Q41 · 2026-12-30.** Only the temporary restriction expires automatically.
+Keep the review open, notify the author and escalate. Without a separate
+protective decision, unreviewed content can become public again. Retain the
+critical response route and verify [deadline and concurrency tests](launch-remediation.md#mod-04)
+before rollout, including late delivery and overlapping safety restrictions.
+
+**Q42 · 2026-12-30.** Four hours for critical, 48 hours for standard and seven
+days for low-priority cases remain response targets. Completed decisions alone
+can mask an overdue queue. Include open-case age and handover timing in
+[MOD-01](launch-remediation.md#mod-01). Verify urgent notice coverage separately
+under [MAIL-01](launch-remediation.md#mail-01).
+
+**Q45 · 2026-12-30.** A volunteer could see reporter IDs, private notes or
+unrelated case history through the current general moderator role. Restrict
+evidence at the API boundary, limit temporary cover, log every access and
+prove denial after revocation under [MOD-06](launch-remediation.md#mod-06).
+Review free-text identification and reviewer locations before granting access.
+
+**Q46 · 2026-12-30.** The specially trained independent moderator will
+coordinate urgent child-safety reporting if the owner is unreachable. The
+appointment, reviewed procedure, training and audited restricted access
+remain unverified. If both handlers are conflicted or absent, the general
+reserve has no automatic authority. Verify a qualified fallback and exercise
+[MOD-07](launch-remediation.md#mod-07) before launch.
+
+The owner must confirm appointments, conflict handling and absence coverage.
+Verify the [staffing drill](launch-remediation.md#mod-01) before launch. Keep private
+reports restricted to authorized staff and retain the named decision policy.
 No risk accepted.

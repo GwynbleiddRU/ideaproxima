@@ -8,7 +8,7 @@ the interview's starting revision. No fresh launch review or risk acceptance is 
 
 ## Interview position
 
-Last answered · Q32. No purchase, publication, DNS change or deployment has been approved.
+Last answered · Q46. No purchase, publication, DNS change or deployment has been approved.
 Ask one question at a time. Record each response with its date, rationale, dependencies and
 required proof. Skip matters already answered voluntarily. A request for clarification leaves
 the decision open.
@@ -190,8 +190,8 @@ remain open. No account has been provisioned and no second person has access.
 
 Before launch the owner will identify a trusted backup for urgent correspondence during
 absences. Limit the role to emergency responsibilities with no permanent access to the
-mailbox, database or server administration credentials. The person and exact authority
-remain unconfirmed. No temporary access has been granted. This appointment would cover
+mailbox, database or server administration credentials. Q43 defines the scope.
+The person remains unconfirmed. No temporary access has been granted. This appointment would cover
 correspondence only. Verify [absence handling](launch-remediation.md#mail-01) and
 close [MAIL-R1](launch-risks.md#mail-r1) before relying on it.
 
@@ -264,9 +264,160 @@ manual work. Database cutover always requires explicit owner approval. Retain th
 Q28 limit on overnight phone calls. AI remains advisory if introduced. The backup
 appointment, [escalation drill](launch-remediation.md#obs-03) and recovery proof remain open.
 
-**Next question · Q33**
+**Q33 · Confirmed 2026-12-30 · Decisions 10 and 17**
 
-Who will handle the initial review of user reports at launch?
+The owner will personally review incoming user reports at launch, using automatic
+queue ordering and available AI assessments as supporting evidence. This keeps
+initial staffing small. Preserve named human decisions and shadow mode in every
+language. The owner must recuse from cases involving their own content or reports.
+[MOD-01](launch-remediation.md#mod-01) covers staffing and verification. Independent
+appeal review and absence coverage remain separate decisions. No role granted.
+
+**Q34 · Confirmed 2026-12-30 · Decision 10**
+
+The owner will identify one trusted independent moderator before launch to review
+appeals against the owner's decisions and cases involving the owner's own content.
+Plan additional coverage when both are ineligible. [MOD-01](launch-remediation.md#mod-01)
+proposes an independent reserve for these cases. No appointment, access grant,
+availability commitment or compensation is assumed. The owner must confirm the
+people and their authority. [MOD-R1](launch-risks.md#mod-r1) remains open.
+
+**Q35 · Confirmed 2026-12-30 · Decision 10**
+
+During an owner absence, the independent moderator temporarily handles initial
+review wherever eligible. This keeps the queue moving without a permanent second
+shift. Appeals against that moderator's decisions go to a different eligible
+reviewer. Arrange reserve coverage if the owner is still absent, conflicted or
+cannot review in time. [MOD-01](launch-remediation.md#mod-01) requires a handover
+drill before relying on this arrangement. Appointments remain open.
+
+**Q36 · Confirmed 2026-12-30 · Decisions 10 and 17**
+
+Notify the owner immediately, 24/7, for critical moderation cases. Escalate to
+the independent moderator after **30 minutes from dispatch without acknowledgement**.
+During owner absence notify the independent moderator first. Exclude conflicted
+moderators at every stage. This leaves time to act before the four-hour decision
+target. [MOD-02](launch-remediation.md#mod-02) proposes an eligible reserve when
+the normal route is unavailable. Actual coverage and delivery remain unverified.
+
+**Q37 · Confirmed 2026-12-30 · Decisions 2, 10 and 17**
+
+The owner can review originals directly in **Russian and English**. Investigate
+[private translation](launch-infrastructure.md#private-moderation-translation)
+for the other ten interface languages within the existing budget. Reviewer
+coverage for other languages and during absences remains unknown. This does
+not approve a tool, processing private records on the development PC, releasing
+a locale or changing shadow mode. See the [pilot brief](launch-remediation.md#mod-03).
+
+**Q38 · Confirmed 2026-12-30 · Decisions 4, 10 and 17**
+
+Allow on-device translation for triage and straightforward low-risk cases.
+For ambiguous or high-impact decisions and every appeal, a proficient human
+must read the original. Preserve independent appeal review, immediate protection
+where required and shadow mode. Verify [MOD-03](launch-remediation.md#mod-03).
+
+The owner also requests that contributions awaiting such review be hidden from
+other readers. Show the author **On moderation** with a link explaining why the
+item was referred and inviting volunteers to help shorten review queues. No one
+may review their own contribution. This would change the [approved policy](../../user/content-policy.md)
+that doubtful cases remain visible. Q39 resolves the trigger.
+[MOD-04](launch-remediation.md#mod-04)
+records the proposed change. No automatic hiding or policy amendment is in effect.
+
+**Q39 · Confirmed 2026-12-30 · Decisions 4, 5, 6, 10 and 17**
+
+Whenever an eligible human moderator determines that additional proficient
+review is necessary, temporarily remove the contribution from public view.
+Keep the author informed under Q38. This applies even without a separate
+finding of serious risk. Record who referred it and why. A language tag, report,
+appeal filing or model score alone cannot trigger this restriction. This is a
+new requirement for [MOD-04](launch-remediation.md#mod-04). The current public
+policy and implementation still require reconciliation before launch.
+
+The owner also requested evaluation of AI or keyword screening before publication
+with a human making the decision. [MOD-05](launch-remediation.md#mod-05) records
+the evidence and limitations. No approval to activate automated actions or
+change the Step 47 gate. There can be public exposure before a human intervenes.
+
+**Q40 · Confirmed 2026-12-30 · Decisions 4 and 10**
+
+Limit the Q39 restriction to **48 elapsed hours** from first restriction for
+that review. Keep the **four-hour critical response target** on its original
+clock. This caps the wait for scarce language coverage even for low-priority
+cases. Handover and duplicate reports must not restart either clock.
+[MOD-04](launch-remediation.md#mod-04) covers deadline tests. Q41 sets expiry.
+
+**Q41 · Confirmed 2026-12-30 · Decisions 4 and 10**
+
+At 48 hours automatically end the temporary restriction and restore visibility
+to the extent permitted by independent policy and safety restrictions. Keep
+the case open, notify the author of the actual outcome and escalate the overdue
+review. This prevents indefinite suppression due to a language coverage gap.
+Expiry leaves any appeal unresolved and the requirement for proficient review
+intact. Verify retries, overlapping restrictions and worker outages in
+[MOD-04](launch-remediation.md#mod-04). The implementation remains outstanding.
+
+**Q42 · Confirmed 2026-12-30 · Decision 10**
+
+Keep the [moderator handbook](../../developer/operations.md#moderator-handbook)
+targets of **48 hours for standard cases** and **seven days for low-priority
+cases**, alongside the four-hour critical target confirmed in Q40. This keeps
+the initial workload manageable for an owner-led team. Measure from opening
+to decision and track open cases separately in [MOD-01](launch-remediation.md#mod-01).
+Earlier safety actions and applicable legal deadlines take precedence. The
+48-hour limit on temporary restrictions runs from referral under Q40–41.
+
+**Q43 · Confirmed 2026-12-30 · Decisions 8 and 16**
+
+When the owner is unreachable, the Q24 backup may acknowledge urgent notices,
+request temporary protection from an authorized moderator and escalate to a
+designated legal professional under professionally reviewed procedures. Log
+every action. The backup has no independent authority to disclose personal
+data, authorize permanent deletion, admit liability or make binding commitments.
+This permits urgent routing while retaining owner control over consequential
+decisions. Verify the [scope and templates](launch-legal-review.md#emergency-correspondence)
+and complete [MAIL-01](launch-remediation.md#mail-01) before relying on this role.
+Appointment, access, professional review and any fees remain outstanding.
+
+**Q44 · Confirmed 2026-12-30 · Decisions 8 and 16**
+
+Only the project owner may approve a manual account erasure. Verify identity,
+confirm the exact account and scope explicitly and log all actions. The
+correspondence backup, technical administrator and moderators cannot substitute
+for the owner. This limits irreversible errors. Keep the 14-day self-service
+process unchanged. A verified replay during recovery reapplies an existing
+erasure. [ERASE-01](launch-remediation.md#erase-01) must prove separation
+of these paths. Approval of this policy grants no right to erase any account.
+
+**Q45 · Confirmed 2026-12-30 · Decisions 8 and 10**
+
+Use role-based, case-specific access and log every access. Protect reporter
+identities and limit volunteer exposure to evidence necessary for the assignment.
+Keep decision conflicts and appeal independence in force for every role.
+
+| Reviewer    | Case scope                                              | Evidence and identity limits                                                                           |
+| ----------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Owner       | Assigned and unassigned cases                           | Reports and reporter identities. Appeal evidence only when eligible.                                   |
+| Independent | Assigned cases and unassigned queue during active cover | Relevant reports, reporter identity only when necessary and appeal evidence only for assigned appeals. |
+| Volunteer   | Assigned cases only                                     | Minimum redacted evidence, never reporter identities. Appeal evidence requires specific authorization. |
+
+The current moderator role is broader. Require [MOD-06](launch-remediation.md#mod-06)
+before granting access. No appointment, access grant or implementation is implied.
+
+**Q46 · Confirmed 2026-12-30 · Decisions 8, 10 and 16**
+
+The owner is primary. When unreachable, the specially trained independent
+moderator coordinates urgent child-safety reporting under professionally
+reviewed procedures. Restrict access to authorized handlers and log all access
+and actions. This provides continuity during an absence without exposing
+sensitive evidence to general volunteers. Preserve Q36 conflict exclusions,
+Q43 correspondence limits and Q44 owner-only manual erasure approval.
+Appointment, training, reporting channels, procedure approval and a successful
+[synthetic drill](launch-remediation.md#mod-07) remain outstanding.
+
+**Next question · Q47**
+
+Which interface languages should be available at launch?
 
 ## Inherited decisions
 
@@ -279,19 +430,19 @@ An implementation choice does not dispose of a launch risk.
 | 1   | Models obtained 2026-11-17                                               | Verify pinned files on the chosen host.                                                                                                          |
 | 2   | Open. Twelve beta locales, English source and fallback                   | Confirm launch list, required releases and acceptable policy fallback.                                                                           |
 | 3   | Beta until native approval, confirmed 2026-12-26                         | Record reviewer and sign-off per promotion.                                                                                                      |
-| 4   | Content policy, 12 reasons and severities approved 2026-12-03            | Retain policy and verify coverage and escalation.                                                                                                |
+| 4   | Content policy, 12 reasons and severities approved 2026-12-03            | Q39–41 require temporary hiding on human referral, automatic expiry at 48 hours and escalation. Update policy and prove MOD-04.                  |
 | 5   | After launch, Step 47                                                    | Require independent review and language-specific evidence before choosing any automatic hiding reasons.                                          |
 | 6   | After launch, Step 47                                                    | No publication holds in shadow mode.                                                                                                             |
 | 7   | Verified-first for launch, confirmed 2026-12-29                          | Prove REG-01 and REG-02, including anonymous access and no duplicate-address disclosure.                                                         |
 | 8   | Q21 proposes Russian law subject to review                               | Confirm operator disclosures, licence, retention, approved texts and consent version. Check export rights before Step 44.                        |
 | 9   | Open for repository publication only                                     | Select software licence separately from contributions. No application launch dependency.                                                         |
-| 10  | Named deciding moderators approved 2026-12-03                            | Confirm staffing and independent appeals.                                                                                                        |
+| 10  | Named deciding moderators approved 2026-12-03                            | Q33–46 define review, timing, access and child-safety cover. Verify appointments, training, language coverage and absence drills.                |
 | 11  | Reader languages by default with access to all, confirmed 2026-11-29     | Preserve discovery across languages.                                                                                                             |
 | 12  | Five minutes maximum loss and four hours to recover confirmed 2026-12-23 | Q15 sets 99.5% then 99.9%. Owner administers with restricted backup (Q25–26). Name backup and providers. Test recovery, access and human paging. |
 | 13  | Google, GitHub and Yandex selected in Step 26                            | Verify each enabled flow. Keep ORCID disabled pending S256 evidence.                                                                             |
 | 14  | v1 freeze approved 2026-12-27                                            | Preserve the baseline and existing clients in every correction.                                                                                  |
 | 15  | Minimum age 16 confirmed 2026-11-26                                      | Reflect the rule in approved terms and review market requirements.                                                                               |
-| 16  | Q22 minimum disclosure. Q23 owner monitors six aliases with MFA.         | Approve identity and address, verify domain and sender, prove delivery and arrange absence cover before replacing placeholders.                  |
+| 16  | Q22 minimum disclosure. Q23 owner monitors six aliases with MFA.         | Approve identity and address, verify domain and sender, prove delivery and rehearse Q24/Q43 coverage before replacing placeholders.              |
 | 17  | Shadow in every language confirmed 2026-12-06                            | Preserve observation only. Step 47 requires at least 14 days of real traffic and independent review.                                             |
 | 18  | Both manifest files approved 2026-12-06                                  | Measure distinct-text capacity and memory headroom with both models and `judge_all`.                                                             |
 | 19  | Description and preview card approved 2026-12-21                         | Verify preview at the public edge.                                                                                                               |

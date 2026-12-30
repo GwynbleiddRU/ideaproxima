@@ -86,6 +86,73 @@ receipt, acknowledgement by a responsible person, escalation, decision, action a
 reply times. Compare them with the reviewed deadlines. Preserve a restricted case
 record under the [legal removal procedure](../../developer/runbooks/legal-removal.md).
 
+## Emergency correspondence
+
+**Q43 · 2026-12-30 · Scope for professional review.** When the owner is
+unreachable, permit the appointed backup to acknowledge receipt, request
+temporary protective action from an authorized moderator and escalate to a
+designated legal professional. Each recipient acts under their own authority.
+The backup cannot independently disclose personal data, authorize permanent
+deletion, admit liability or bind the operator. Log every action privately.
+
+Review the activation and handback conditions, acknowledgement wording, allowed
+channels, minimum case access, audit retention and contact arrangements. Check
+whether any formal delegation is needed. Identify a lawful response path for
+requests beyond the backup's authority if the owner remains unreachable. Confirm
+how to meet urgent deadlines without forwarding personal data or granting broad
+access. Test [MAIL-01](launch-remediation.md#mail-01) with synthetic notices only.
+
+**Draft acknowledgement for review**
+
+> We have received your notice and referred it for review. Please use the
+> assigned reference when contacting us about this matter.
+
+Use only after referral. Obtain approval of templates and the exact procedure
+before activation. No professional has been engaged by this decision.
+
+## Reviewer access and child safety
+
+**Q45 · 2026-12-30.** Review the [access matrix](launch-owner-decisions.md#interview-position)
+and [MOD-06](launch-remediation.md#mod-06). Confirm reviewer confidentiality
+terms, locations, any cross-border access, permitted evidence fields, identity
+reveal conditions, audit retention and revocation. Include a synthetic report
+that names its sender in free text. Confirm which cases require specially
+authorized handlers and which may be safely excerpted for language review.
+
+**Urgent routing · Q46 · 2026-12-30.** The owner coordinates urgent reporting.
+When unreachable, the specially trained independent moderator takes over under
+professionally reviewed procedures. Confirm training, authority for each external
+action, coverage if both are ineligible, restricted access, audit retention and
+the handback process. Verify the [absence drill](launch-remediation.md#mod-07).
+Distinguish authority to coordinate from permission to disclose specific data.
+
+The [existing procedure](../../developer/runbooks/legal-removal.md)
+requires immediate restricted handling and escalation. Keep suspected material
+out of general volunteer review, alerts, copies and translations. Use only
+synthetic placeholders in drills. [INHOPE reporting guidance](https://inhope.org/what-we-do/how-to-report)
+advises reporting suspected imagery through the proper channel without sharing
+files. Confirm the applicable Russian reporting route separately for text, links,
+suspected imagery and immediate danger. Verify external authority, deadlines,
+minimum necessary disclosure, preservation, absence and conflict procedures.
+
+Check [149-FZ Article 15.1](https://www.consultant.ru/document/cons_doc_LAW_61798/38c8ea666d27d9dc12b078c556e316e90248f551/)
+parts 5 and 8 with counsel. Distinguish an ordinary user report from a hosting
+provider's registry notice requiring immediate page removal. Verify the response
+across origin, caches and discovery. Do not rely on the internal four-hour
+target or automatic expiry to satisfy an independent safety restriction.
+Sources checked 2026-12-30. Appointment and professional approval remain open.
+
+## Manual account erasure
+
+**Q44 · 2026-12-30.** The project owner alone approves each manual account
+erasure after identity verification and explicit confirmation. Review the
+minimum evidence for an account holder, representative or official request,
+the required authority, preservation exceptions, deadlines during owner absence
+and retention of the restricted audit trail. Distinguish account erasure from
+removal of contributed text. Review the [runbook](../../developer/runbooks/legal-removal.md)
+and [ERASE-01](launch-remediation.md#erase-01). Normal self-service deletion
+and recovery of previously acknowledged erasures remain separate.
+
 ## Registration and public records
 
 Static inspection at `46db166`, 2026-12-29. The [configuration](../../../apps/api/src/config.ts)

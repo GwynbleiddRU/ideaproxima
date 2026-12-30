@@ -198,6 +198,45 @@ arranges professional review and approves final texts and law. No consultation o
 is authorized. Keep drafts unpublished and revisit conclusions when the operator,
 providers, markets or funding model change.
 
+## ERASE-01
+
+**Owner-only manual erasure · Q44 · 2026-12-30 · Plans 04 and 10.**
+Required before launch. At `786ad62` the [manual command](../../../apps/api/scripts/erase-account.ts)
+accepts a person UUID and passes a null actor. The
+[erasure service](../../../apps/api/src/modules/identity/erasure.ts) uses the same
+operator mode for a new manual request and [journal replay](../../../apps/api/scripts/erasure-journal.ts).
+The journal proves prior erasure for recovery. It does not record owner approval
+of a new manual action. See [ERASE-R1](launch-risks.md#erase-r1).
+
+**Brief.** Require verified requester identity or authority, a checked target
+and scope, authenticated project owner approval and explicit confirmation for
+that account before a new manual erasure. Bind a time-limited, single-use
+approval to the case, account and environment. Enforce it at the manual entry
+point and execution boundary. Restrict command and database privileges. Keep
+approval evidence outside the erased account's security history. Record actor,
+time, opaque case and target references, checks, confirmation, attempts,
+denials, transaction result and independent receipt status in a restricted
+audit trail. Exclude credentials, identity documents and private request text.
+Use [LEG-01](#leg-01) to confirm retention and handling during an absence.
+
+**Acceptance.** Use disposable accounts only. Deny missing, expired, wrong-target,
+reused and non-owner approvals, including a direct invocation with just a UUID.
+Fail safely if required audit records cannot be written. Race duplicate requests
+and verify a single committed erasure. Check rollback and a crash before journal
+acknowledgement. Reconcile the receipt without a second erasure. Verify the
+[self-service tests](../../../apps/api/test/account-leaving.test.ts), including
+sign-in cancellation before day 14 and scheduled erasure when due. Preserve
+verified replay of already acknowledged erasures only, with no arbitrary target
+or new approval prompt during restore. Rehearse the [recovery gate](../../../deploy/recovery/README.md#recovery-gate)
+with an approved synthetic fixture. Keep production cutover owner-controlled.
+
+**Scheduling.** GPT-6.2 Astra at high reasoning effort, high complexity, estimated
+2–4 engineering days plus recovery rehearsal. Codex can implement local controls
+and tests. The owner verifies the production identity and access arrangements.
+Run `npm run check`, `npm run test:pg` and an isolated recovery drill. If checks
+fail, block new manual operations and preserve scheduled deletion and the journal.
+Reconcile committed actions using the [runbook](../../developer/runbooks/legal-removal.md).
+
 ## MAIL-01
 
 **Verify contact routing and separation · decision 16 · plans 13 B and 10 D/E.**
@@ -227,6 +266,18 @@ timely completion by an authorized responder. Test a missed backup acknowledgeme
 and a normal owner response. Record redacted timings, denied access outside the role
 and expiry of any separately approved case access. Require a path that works without
 the absent owner granting access. An alert alone cannot close [MAIL-R1](launch-risks.md#mail-r1).
+
+**Q43 · Limited authority.** Obtain [professional review](launch-legal-review.md#emergency-correspondence)
+of the procedure and templates. Simulate acknowledgement, a request to an
+authorized moderator for temporary protection and escalation to a designated
+legal professional. Require a separate moderator decision. Use synthetic
+recipients. Verify refusal and escalation of demands for personal data,
+permanent deletion, admissions or commitments outside the backup's authority.
+Check the backup cannot browse unrelated messages or use administrator credentials.
+Reconcile every action and denied attempt against a restricted log with actor,
+time, opaque case reference, procedure version, action and outcome. Exclude
+message bodies and attachments. Test access expiry, revocation and owner handback.
+Record any deadline with no authorized responder as a coverage gap.
 
 **Scheduling.** GPT-6.2 Sol at medium reasoning effort, moderate complexity, 1–2
 engineering days plus provider setup and owner tests. Codex can prepare local fixtures
@@ -436,3 +487,382 @@ software is needed. Codex can prepare isolated fixtures after planning. Run
 `npm run check` and alert rehearsals. External tests require the Q32 route, named
 participants and separate authorization. Preserve the prior notification route
 and pending incidents on rollback. Keep the gate open if escalation fails.
+
+## MOD-01
+
+**Prove moderation staffing and independent review · MOD-4 · plan 07 B–D.**
+Required before launch. The [December 27 review](launch-readiness.md#6-moderation)
+records synthetic workflow coverage and an outstanding staffing check. Q33 assigns
+first review to the owner. AI stays in shadow. Neither operations backup role
+automatically carries moderation authority.
+
+**Current behaviour at `a35e27a`.** [Report handling](../../../apps/api/src/modules/moderation/cases.ts)
+uses [priority rules](../../../packages/domain/src/rules/moderation.ts) based on severity,
+weighted reports, author trust tier and waiting time. [Case detail](../../../apps/web/src/pages/moderation/CasePage.tsx)
+shows available classifier assessments. Shadow observations do not open cases,
+increase queue priority, hold publication or hide material. Review the evidence
+even when inference is unavailable. Follow the [moderator handbook](../../developer/operations.md#moderator-handbook).
+
+**Brief.** Prepare a private roster and conflict checklist by role, language and
+coverage period. Identify who handles reports when the owner is absent or involved.
+Name an eligible independent reviewer per appeal. With a deactivated author, account
+for the staff member who records the appeal via private contact. If intake and the
+original decision involve different people, both are excluded. Arrange another
+eligible reviewer. Confirm willingness to be named publicly as a deciding moderator
+and to handle private evidence. No staff appointment is implied by these tests.
+
+**Q34 · Conflict coverage plan · 2026-12-30.** The owner will identify the independent
+moderator. Propose a third trusted person available on request as a reserve. Agree
+coverage before launch. Confirm availability, training, privacy duties, language
+competence, role permissions and MFA for each person. Recheck eligibility on each
+case, including the reserve. Keep the roster private. Confirm actual cost before
+relying on a volunteer arrangement.
+
+| Situation                                                                      | First decision        | Eligible appeal reviewer if otherwise uninvolved            |
+| ------------------------------------------------------------------------------ | --------------------- | ----------------------------------------------------------- |
+| Ordinary report about a member                                                 | Owner                 | Independent moderator                                       |
+| Ordinary report during owner absence                                           | Independent moderator | Eligible reserve or eligible owner back in time             |
+| Report about the owner's contribution                                          | Independent moderator | Reserve because the owner is the author                     |
+| Report filed by the owner                                                      | Independent moderator | Reserve because the owner filed the report                  |
+| Owner decided and independent moderator recorded a deactivated author's appeal | Owner                 | Reserve because both decision and intake staff are excluded |
+| Both regular reviewers conflicted at initial review                            | Eligible reserve      | Another eligible reviewer must be found if appealed         |
+
+These are staffing examples. Follow [case eligibility](../../../apps/api/src/modules/moderation/cases.ts)
+and [contact intake](../../../apps/api/src/modules/moderation/appeals.ts) for the actual actors.
+If nobody qualifies, flag the unassigned case for urgent staffing, preserve the
+deadline and record any breach. Never bypass a conflict through another account.
+Keep an independent route for urgent safety escalation.
+
+**Q35 · Absence procedure.** Before a planned absence, transfer duty and outstanding
+deadlines privately, redirect alerts and release active claims for eligible staff
+to reclaim. Confirm acceptance of the handover. During an unexpected absence the
+[assignment check](../../../apps/api/src/modules/moderation/cases.ts) protects an active
+claim for up to 30 minutes from the last claim or renewal. Test both a released claim
+and a timed-out claim. Escalate urgent safety concerns immediately through the
+authorized procedure even while a claim is active. Preserve the original case clock.
+
+The substitute cannot decide an appeal against their own action. Route these appeals
+to a different eligible moderator without waiting for the owner's return if that
+would miss a deadline. Test a conflict during the absence and recheck eligibility
+at handback. Verify no duplicate decisions and no private evidence in notifications.
+Record the next responsible person and outstanding deadlines for every open case.
+
+**Access caveat.** The [permission policy](../../../packages/domain/src/rules/permissions.ts)
+grants moderators queue and case review beyond a single appeal. An assignment or
+language filter does not restrict evidence access. Q45 requires [MOD-06](#mod-06)
+before independent, reserve or volunteer access. Test denial of unrelated cases.
+No operational credentials are needed to review appeals.
+
+**Acceptance.** Use separate synthetic sessions for author, reporter, first reviewer
+and appeal reviewer. Exercise ordinary and contact appeals. Verify that authors,
+reporters, original decision makers and contact intake staff cannot decide the
+affected case or appeal. Confirm an eligible reviewer can reverse a hide, anonymous
+visibility updates and private evidence stays out of notices and the public log.
+Include a synthetic appeal by the owner after the independent moderator's decision.
+Require denial for both and successful review by the eligible reserve. Repeat with
+the reserve conflicted and verify the case stays open without an unauthorized decision.
+Repeat with the owner absent and with inference unavailable. Record redacted
+coverage, acknowledgement and decision times. Keep technical paging separate.
+
+**Q40 and Q42 · 2026-12-30.** Measure opening to decision against four hours
+for critical cases, 48 hours for standard cases and seven days for low-priority
+cases. The [decision metric](../../../apps/api/src/modules/moderation/service.ts)
+records elapsed time on commit. It cannot reveal cases still waiting. Include
+the age of open cases by severity in the staffing drill, regardless of language
+filter or claim. Test each boundary with a pending case and a decided case.
+Record any missed target even if the case is later resolved. Do not equate
+acknowledgement with a decision. Verify that referral at hour 40 of a standard
+case leaves eight hours on its original target. The separate [restriction](#mod-04)
+expires at hour 88 if still unresolved. Route urgent notices under [LEG-01](#leg-01)
+without waiting for a queue target. Preserve immediate protective action.
+
+**Scheduling.** GPT-6.2 Astra at high reasoning effort, moderate complexity, 1–2
+engineering days plus staffing and drills. Codex can prepare fixtures and the roster
+template after planning. Start with `moderation-cases.test.ts` and
+`moderation-workflow.test.ts` in [API tests](../../../apps/api/test). Run
+`npm run check` for changes and exercise the separate browser actors for UI changes.
+The owner appoints reviewers and authorizes any role changes separately. If coverage
+fails, leave [MOD-R1](launch-risks.md#mod-r1) open, remove temporary test access
+and preserve conflict checks and existing case history.
+
+## MOD-02
+
+**Implement immediate critical case notification · MOD-4, GD-08 · plans 07 B and 10 B/F.**
+Required before launch under Q36. The [policy](../../user/content-policy.md)
+prioritizes child safety, violent threats and privacy reports. At `7a5ef81`,
+[`CriticalCaseOverdue`](../../../deploy/alerts/origin.yml) selects the worker's
+[oldest undecided critical case age](../../../apps/api/src/modules/moderation/control.ts)
+above 14,400 seconds. This detects a missed target. It cannot provide timely intake
+or distinguish a second critical case while the first remains open.
+
+**Q36 · 2026-12-30.** Preserve the overdue alarm. Notify the owner immediately
+at all hours when a case opens as critical or becomes critical. Escalate to the
+independent moderator after 30 minutes from first dispatch without acknowledgement.
+When the owner is absent or conflicted, notify the eligible independent moderator
+immediately. Skip conflicted people even on retries, escalation and handover.
+Propose the eligible reserve as alternate during absences and conflicts. If no one
+qualifies, raise a staffing alert without exposing case information. No technical
+administrator gains moderation authority. For child-safety cases apply the
+additional [training and authorization requirements](#mod-07) before routing.
+
+**Brief.** Trigger delivery only after the case transaction commits. Reuse the
+[eligibility rules](../../../apps/api/src/modules/moderation/cases.ts) and check
+again before sending. Keep evidence, identities and links out of notifications.
+Require explicit acknowledgement by an eligible moderator. Keep this timer separate
+from the 30-minute case claim and from technical incidents. Preserve the case's
+original decision deadline across retries and handover. Never wait for escalation
+to take an already required immediate safety action. Preserve shadow mode.
+
+**Acceptance.** In isolated fixtures, exercise two concurrent critical cases, a
+duplicate report, escalation from standard, a rolled-back write, worker outage and
+missed acknowledgement. Expect zero sends on rollback or to conflicted reviewers.
+Test a timely acknowledgement at 29 min 59 s and a single escalation at 30 min
+when missing. Include an absent owner, a new conflict after dispatch, an appeal
+against the substitute's decision, no eligible reserve and cases outside the
+default language filter, including `und`. Verify prompt dispatch for each distinct
+case and no duplicate incident on retry. Record dispatch, human acknowledgement
+and decision timestamps. Check the original overdue alarm still
+fires and clears. Add any new alerts to [OBS-02](#obs-02) and prove human delivery.
+
+**Scheduling.** GPT-6.2 Astra at high reasoning effort for 07 B. Estimate 2–3
+engineering days, moderate complexity, plus authorized delivery drills. Codex can
+prepare local fixtures after planning. Live tests require a confirmed roster and
+separate authorization. Verify backup coverage independently of technical paging.
+Run `npm run check` and PostgreSQL tests for transaction or concurrency changes.
+On failure disable the added route, keep the existing alarm and require staffed
+queue checks until delivery is verified.
+
+## MOD-03
+
+**Private translation pilot · Q37–38 · 2026-12-30 · Proposed for plan 07.**
+Identify eligible language reviewers with [MOD-01](#mod-01). Q38 allows on-device
+assistance for triage and straightforward low-risk cases. Exercise a low-risk case
+with independent supporting evidence, an ambiguous quote, a high-impact decision
+and an appeal. For the last three require a proficient human to review the original
+before final disposition. Check appeal independence even when only one person
+speaks the language. Escalate a coverage gap immediately. Preserve required
+urgent safety action and the existing deadlines.
+Prove human coverage before launch for cases where translation cannot be relied on.
+The [pilot](launch-infrastructure.md#private-moderation-translation) is optional
+if staff can cover every case directly. Keep [critical routing](#mod-02)
+independent of language filters, model availability and download delays.
+
+**Brief.** Start with a synthetic offline harness. Before any interface work
+obtain mock-up approval for the [case view](../../../apps/web/src/pages/moderation/CasePage.tsx).
+Translate only a passage selected by authorized staff on an approved device.
+Keep the original visible and authoritative. Label machine output, keep it in
+memory only and discard it on navigation, logout or loss of access. Never put
+case text or translations into telemetry, error reports, clipboard automation,
+storage or alert payloads. No remote translation fallback, public output,
+automatic judgment or change to the frozen API. Keep shadow mode.
+
+**Acceptance.** On each candidate device record versions, pair, pack size,
+download success from Russia, latency and memory. After prefetch, test offline,
+with a missing pack and with network inspection using unique synthetic markers.
+Require zero marker leakage or persistence, including on failure. Prove session
+cleanup, explicit unavailability and immediate routing to eligible humans.
+Test all ten pairs into English with fluent reviewers on at least 20 synthetic
+examples per pair including negation, threats, quoted speech, slang and mixed
+scripts. Record missed threats and false accusations per pair. Block reliance
+on any pair with an unresolved reversal of meaning. A small pilot cannot prove
+safety. Verify that appeals retain reviewer independence and urgent protection
+never waits for translation. Disable failed pairs and use human review.
+
+**Scheduling.** GPT-6.2 Astra at high reasoning effort. Estimate 1–2 engineering
+days for the local pilot, moderate complexity. Schedule reviewer time and any
+approved integration separately. Codex can prepare synthetic cases and checks.
+The owner must authorize real-data handling and arrange reviewers. Run
+`npm run check` and `npm run test:e2e` for any later interface change.
+
+## MOD-04
+
+**Author notice and temporary visibility · Q38–41 · 2026-12-30 · Required before launch.**
+An eligible named human moderator who determines that additional proficient
+review is required must temporarily restrict public visibility at referral.
+Record the referral, rationale, time and original visibility atomically. Show
+the author the Q38 notice. Route immediately to an eligible proficient reviewer.
+Check independence again for appeals. Keep this procedural action separate from
+any finding of a violation. Preserve the twelve reasons and their severities.
+
+The [approved policy](../../user/content-policy.md) keeps doubtful cases visible.
+The [automated hold](../../../apps/api/src/modules/moderation/holds.ts) belongs
+to screening in enforcement mode. Do not repurpose it for human review, enable
+enforcement or let reports, language, an appeal filing or a translation alone
+change visibility. Preserve existing protective actions and appeal rights.
+
+**Q40 timing.** Compute one deadline 48 elapsed hours from the first temporary
+restriction for this review. Show the deadline to the author and reviewer.
+Reassignment, duplicate reports, retries and outages cannot extend it. Preserve
+the [critical alert path](#mod-02) and original four-hour critical response
+target. The [queue targets](../../developer/operations.md#moderator-handbook)
+still apply even if the case was already open when referred. The seven-day
+low-priority target cannot extend this restriction.
+
+**Q41 expiry.** At the deadline automatically lift only the temporary restriction.
+Keep an unfinished case or appeal open for proficient review. Notify the author
+that review continues and describe the effective visibility, including any
+remaining restrictions. Escalate the overdue review to eligible staff, skipping
+conflicted recipients. Raise a staffing alert if no eligible reviewer is available.
+Preserve earlier alerts and deadlines. Do not reopen an already resolved case.
+
+**Implementation constraints.** Derive effective visibility from the deadline
+and current independent restrictions even while workers are stopped. Never
+blindly restore a snapshot taken at referral. Bound cache lifetimes accordingly.
+The [visibility writer](../../../apps/api/src/modules/moderation/visibility.ts)
+tracks one active decision per target and field. Preserve its lock and decision
+identity checks so stale expiry work cannot undo a subsequent decision or
+decide an appeal. Record expiry durably and deliver notices and escalation
+with retry and deduplication per referral. Reconcile overdue work on restart.
+Verify search and cache recovery. Review proposed policy wording with the owner and
+include it in [professional review](launch-legal-review.md#materials-and-outcome).
+
+**Proposed brief for plan 07 B–D.** Preview the author-only **On moderation**
+status and explanation page in a mock-up for approval. Explain the specific
+reason for referral, next action, expected timing and recourse without revealing
+reporters, private notes or classifier output. Invite volunteers to apply to help
+the wider language queue. Applying grants no permissions, private evidence,
+priority or influence over one's own case. Retain vetting and conflict checks.
+
+**Acceptance.** Exercise eligible and conflicted reviewers, author,
+anonymous and signed-in readers, direct API access, discovery, search, feeds,
+cached pages and exports. Verify restricted text is absent on every public path
+and the author sees the correct status and working link. Check the named action,
+reason, time, escalation, expiry, restoration and appeal history across retries
+and outages. Preserve append-only originals and the frozen v1 contract. Test
+that a volunteer cannot self-assign and a report alone cannot suppress a post.
+Test at 47 h 59 min 59 s and exactly 48 h with a stopped worker, duplicate
+referral, concurrent human decision, pre-existing redaction and pending appeal.
+Verify immediate return to public view when unrestricted, continued masking
+of independently redacted fields and continued hiding for an independent safety
+decision. For each unresolved expiry require one author notice reflecting the
+actual result, one escalation and a still-open case after retries. Verify no
+stale notification after early resolution. A critical case referred three
+hours after opening still has only one hour left on its response target.
+Run `npm run check`, PostgreSQL concurrency tests and `npm run test:e2e`.
+On rollback stop new restrictions and reconcile open cases individually without
+releasing independently hidden material. Estimate after the policy decision.
+
+## MOD-05
+
+**Pre-publication screening assessment · Q39 · 2026-12-30 · Plan 08 E.**
+The owner wants to reduce exposure before a human decides. A referral under
+[MOD-04](#mod-04) can occur after publication. A background classifier cannot
+guarantee that no reader sees the text first. Keep launch screening in shadow.
+No new launch gate or authorisation to change modes follows from this inquiry.
+
+**Evidence.** [Step 23](08-ai-moderation.md#step-23--phase-b--2026-12-10)
+recorded these synthetic results on 2026-12-10 (`70b971d`). At the strictest
+calibration cutoff, only 11 of 22 candidate hides matched the reference reason.
+The [combined route](../../../apps/api/eval/reports/qwen3guard-judge_all.md)
+flagged 62 of 252 permitted but difficult examples in held-out evaluation.
+These are simulated flags, not actual removals. The
+[spam rules](../../../apps/api/src/modules/moderation/classifiers/rules.ts)
+combine solicitation, links, payment patterns, repetition and posting context.
+[Rules alone](../../../apps/api/eval/reports/rules-screen_only.md) flagged
+2 of 15 violations and 0 of 6 critical examples in each language. A keyword
+can also appear in a quotation or prevention advice. The
+[hide cutoff](../../../packages/domain/src/rules/moderation.ts) remains disabled.
+
+**Recommendation and test.** Compare rules, local models and their combination
+offline on labelled original-language examples. Include benign quotes, negation,
+mixed scripts, repeated spam and independently sampled unflagged content.
+Report errors, reviewer workload, delay, resource use and publication timing.
+Do not upload private text or introduce another always-on service. Use the
+[existing evaluation gates](08-ai-moderation.md) and Step 47 after at least
+14 days of real traffic. For each proposed language and reason require independent
+review, zero hard-negative hides and a one-sided 95% exact precision lower bound
+of at least 98% (at least 149 independent predictions even with zero errors).
+Insufficient evidence leaves the mode unchanged. No keyword shortcut.
+
+**Later only.** Require explicit owner approval per eligible group. Existing
+pre-publication holds cover new or restricted accounts only under active
+enforcement, expire within ten minutes and allow publication during outages.
+Verify these limits, human confirmation, author notice, appeal, circuit breaker
+and rollback to shadow before any activation. A guarantee for every contribution
+would require a separate publication policy and staffing decision. Use the
+Step 47 evaluation estimate. No new spending or production work authorised.
+
+## MOD-06
+
+**Case-specific evidence access · Q45 · 2026-12-30 · Plan 07 B–D.**
+Required before launch and before reviewer grants. At `eac6b19` the
+[permission policy](../../../packages/domain/src/rules/permissions.ts) allows
+general moderation review. [Case detail](../../../apps/api/src/modules/moderation/cases.ts)
+checks that permission without requiring assignment. The
+[case page](../../../apps/web/src/pages/moderation/CasePage.tsx) displays
+reporter IDs and notes. The [v1 case schema](../../../packages/contracts/src/responses.ts)
+requires a reporter ID on each report.
+
+**Brief.** Apply the [Q45 matrix](launch-owner-decisions.md#interview-position)
+in domain policy and server queries. Keep full-detail operations restricted
+to roles entitled to their entire payload. Use an additive limited resource
+under [ADR-31](../architecture.md#adr-31-the-frozen-v1-contract) for narrower
+access. Never invent IDs, edit the baseline or rely on client-side masking.
+Scope queue, claim, detail, history, hidden subjects, evidence, decisions and
+appeal reads. Enforce assignment separately from a renewable queue claim.
+Prevent self-assignment from expanding access. Limit independent cover to an
+authorized period and record the reason for each necessary identity reveal.
+Keep reporter and conflict checks server-side even when identities are withheld.
+
+For volunteers supply only necessary, reviewed excerpts. Withhold raw reports,
+contact details, staff notes, external references, unrelated history and any
+free text that could identify the reporter. If safe redaction is uncertain,
+refer to an eligible authorized reviewer. Apply the same limits before local
+translation. Require specific permission for appeal evidence and check conflicts.
+Invalidate access on reassignment, expiry, loss of eligibility and handback.
+Clear client caches and prevent shared caching of private responses.
+
+**Audit and proof.** Record allowed and denied access in a restricted log with
+actor, role, time, opaque case or query reference, operation, scope, justification
+where needed and outcome. Omit evidence, identities of reporters and message text.
+Do not disclose private evidence if access cannot be logged. Exercise every
+matrix cell against the API and UI, including old clients, pagination, direct
+URLs, revoked assignments, active absence cover and simultaneous handback.
+Require zero unauthorized records or identifying fields in responses, caches,
+alerts and logs. Verify audit coverage against every attempt, including denied
+requests. Preserve independent review and existing public decision history.
+
+**Scheduling.** GPT-6.2 Astra at high reasoning effort, high complexity.
+Estimate 4–7 engineering days across focused contract, service and interface
+changes plus professional review. Owner approves role grants, mock-ups and
+audit retention. Codex can prepare synthetic fixtures independently. Require
+`npm run docs:api`, `npm run check`, `npm run test:pg` and `npm run test:e2e`.
+On failure suspend limited grants, retain audit evidence and route cases only
+to eligible staff. Never fall back to general moderator access.
+
+## MOD-07
+
+**Child-safety reporting coverage · Q46 · 2026-12-30 · Plans 07 C and 10 E.**
+Required before launch under the [moderation gate](launch-readiness.md#6-moderation).
+The owner coordinates urgent reporting. The independent moderator covers owner
+unreachability only after appointment, specific training and authorization under
+the [professionally reviewed procedure](launch-legal-review.md#reviewer-access-and-child-safety).
+Keep the roster, verified contacts and training evidence private.
+
+**Brief.** Update the [runbook](../../developer/runbooks/legal-removal.md) with
+approved steps by incident type, urgent contacts, deadlines, minimum disclosure,
+preservation, handover and conflict coverage. Apply [MOD-02](#mod-02) routing.
+Immediately route to the trained alternate during known absence or conflict.
+Otherwise retain escalation after 30 minutes without acknowledgement. Never
+delay protective action or an earlier required response for a timer. If both
+are unavailable or conflicted, invoke the reviewed contingency and alert on
+the coverage gap without evidence. A reserve moderator needs separate training
+and authorization. Preserve appeal independence and owner-only manual erasure.
+
+**Acceptance.** Use synthetic placeholders and simulated recipients only.
+Exercise normal response, absence, missed acknowledgement, a conflicted
+alternate, no qualified responder and handback. Verify immediate restriction,
+search and cache removal, and that Q41 expiry cannot lift a safety restriction.
+Check [MOD-06](#mod-06) denial for general volunteers, correspondence backups
+and expired grants. No material in notifications, translations or audit logs.
+Reconcile all access, denials, protective actions, escalation, reporting steps
+and handover with a restricted log of actors, times, opaque references, procedure
+version and outcomes. Compare the full timeline with approved deadlines.
+
+**Scheduling.** GPT-6.2 Astra at high reasoning effort for 07 C. Allow one
+engineering day for fixtures and the drill script plus training, review and
+rehearsal time. Codex can prepare the local exercise. The owner arranges
+professional review, appoints trained responders and approves the procedure.
+Check links and formatting for the runbook. Test routing and permissions with
+MOD-02 and MOD-06. On failure revoke test access, retain protective restrictions
+and keep the gate open until an authorized response path passes.

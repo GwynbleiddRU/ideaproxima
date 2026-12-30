@@ -481,6 +481,52 @@ Incremental rental and hardware purchase for local synthetic tests are USD 0. El
 depends on measured wall power, run hours and local tariff. No permanent staging server is
 assumed. Allow separately for temporary external staging and the scheduled recovery environment.
 
+## Private moderation translation
+
+**Research · 2026-12-30 · Q37.** The owner reads Russian and English directly.
+Test translation into English for the other ten [interface languages](../../../packages/i18n/src/locales.ts)
+first. These are Simplified Chinese, Spanish, Arabic, Brazilian Portuguese,
+Indonesian, French, Japanese, German, Hindi and Korean. Reports, appeals and
+quoted material may use different or additional languages. Route unknown or
+mixed text to an eligible human when meaning is uncertain.
+
+1. **Desktop first.** Windows reports Edge 159.0.4402.72. Test the
+   [Edge Translator API](https://learn.microsoft.com/en-us/microsoft-edge/web-ai/translator-api)
+   for each pair. The API can work offline after model download. Keep
+   [ordinary page translation](https://learn.microsoft.com/en-us/legal/microsoft-edge/privacy#translate)
+   off on staff pages because it can send page text to Microsoft. As a second
+   candidate, [Chrome's desktop Translator API](https://developer.chrome.com/docs/ai/translator-api)
+   lists all ten source languages. Check availability at runtime and verify
+   `zh-Hans` and `pt-BR` with real variant examples even if the API only
+   accepts `zh` and `pt`. Display the original beside a labelled temporary
+   translation of a selected passage. No copying to online tools or extensions.
+2. **Phone for non-sensitive excerpts.** Apple's
+   [Translate app list](https://www.apple.com/ios/feature-availability/)
+   includes all ten. On the iPhone 13 Pro Max, verify installed OS and regional
+   pack availability, download both languages and set
+   [On-Device Translation to Always](https://support.apple.com/en-ae/guide/iphone/iphddb6e7264/ios).
+   Automatic can use servers if a pack is absent. Disable
+   [improvement sharing](https://www.apple.com/legal/privacy/data/en/translation/).
+   Limit manual use to synthetic or non-sensitive public text. Clipboard,
+   history and sync exposure are unresolved for confidential material.
+3. **Offline fallback for testing.** [Meta M2M100 418M](https://huggingface.co/facebook/m2m100_418M)
+   lists the ten languages, English and Russian under an MIT model licence.
+   One [checkpoint](https://huggingface.co/facebook/m2m100_418M/tree/main)
+   is 1.94 GB on disk. Runtime memory and speed need measurement. The
+   [development PC](#development-pc) with 32 GiB RAM and 12 GB VRAM is a
+   plausible on-demand synthetic test host. Pin and verify model and runtime
+   before testing. This adds packaging and maintenance work.
+
+**Budget.** Estimate USD 0 for additional translation API fees, hardware and
+monthly rental using existing devices. Excludes electricity, downloads, engineering
+and fluent reviewer time. No dedicated GPU server, shared Beget workload or
+always-on PC required. No model was installed or tested. Downloads from Russia,
+offline operation, confidentiality and accuracy must pass [MOD-03](launch-remediation.md#mod-03)
+before reliance. Q38 permits on-device assistance for triage and straightforward
+low-risk cases. Budget for proficient human review of originals in ambiguous or
+high-impact cases and every appeal. These options concern staff assistance only. They leave public
+content translation, native locale approval and enforcement unchanged.
+
 ## Existing services
 
 **Q17 · Owner inventory and provider checks · 2026-12-29.** Two VPSs each have two CPU
@@ -548,6 +594,13 @@ Propose a separate notification containing only an opaque reference and a callba
 instruction when the owner misses an acknowledgement. Exclude sender, subject, body,
 attachments and access links. Route it early enough for an authorized person to act
 within the reviewed deadline. Do not wait 24 hours to start escalation.
+
+**Q43 · Limited authority.** Use the [reviewed procedure](launch-legal-review.md#emergency-correspondence)
+once approved. Provide a restricted way to acknowledge a specific notice,
+request moderator action or escalate to the designated professional. Keep an
+audit record of every action. Verify case access can expire without relying on
+the owner's return. Do not expose the shared mailbox or automate disclosure.
+The route, reviewer availability and potential fees remain unverified.
 
 [Timeweb's filter guide](https://timeweb.com/ru/docs/pochta/web-interface-timeweb-mail/rabota-s-filtrami/)
 documents sorting and forwarding. It does not establish a content-free escalation
