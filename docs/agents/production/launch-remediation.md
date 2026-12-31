@@ -25,10 +25,11 @@ paths until fixed. Never waive a finding solely to keep compatibility.
 
 ### DEP-01
 
-**15.1.1 and 15.2.1 · Missing policy and ageing evidence · 10 D.**
+**15.1.1 and 15.2.1 · Q76 confirmed 2026-12-31 · 10 D.**
 Use the [dated advisory register](launch-risks.md#dependency-deadlines)
-for DEP-R1–R3. Prepare the version fixes independently of Q76. Confirm
-those deadlines before adopting policy. Medium complexity, 0.5–1 day
+for DEP-R1–R3. Fix all three before launch and within the approved deadlines.
+The earliest is fflate on 2027-01-13. Codex can prepare the patch batch
+in the next authorized engineering session. Medium complexity, 0.5–1 day
 for direct remediation plus 1–2 days for policy automation.
 
 1. Recheck advisory ranges and maintained versions. In a clean worktree
@@ -42,12 +43,14 @@ for direct remediation plus 1–2 days for policy automation.
    matches for the three IDs. Recheck the image scan and digest-linked
    SBOM after the separately authorized build and publication. Revert
    manifest and lock together on incompatibility and keep release blocked.
-3. Document the selected service levels and routine updates. Track first
+3. Automate the [approved policy](../../developer/developer-guide.md#dependency-policy). Track first
    affected use, notice, severity, exposure, owner, due time, mitigation,
    verified fix and rollout evidence. Test exactly due, overdue, changed
    severity, missing scan, missing patch and repeat detection. A stale
    or failed scan must alert and cannot count as success. Preserve
    existing CI security gates and verify the dated backlog at release.
+   Rehearse immediate containment and Q32 paging even for a low-rated
+   component under active exploitation. Require separate proof of repair.
 
 ### SEC-A
 
@@ -125,6 +128,80 @@ approved TLS versions only and at least one year of HSTS on all HTTPS
 response classes. Verify SEC-D response and log checks, including provider
 errors. Record dated external results, endpoint, configuration and release.
 On failure keep access closed and restore a verified edge configuration.
+
+## EDGE-01
+
+**Prove edge controls and purge · mandatory · 09 C, 10 D, 14 §6 · SEC-1,
+PERF-8, OPS-6.** The [review](launch-readiness.md#6-moderation) has
+stub evidence only. Q80 sets [static assets only](launch-infrastructure.md#public-delivery-options).
+Provider selection, authorized isolated staging and actual cost remain open.
+
+**Brief.** Trace [purge paths](../../../apps/api/src/modules/moderation/cache-purge.ts)
+and the [HTTP adapter](../../../apps/api/src/modules/moderation/http-cache-purger.ts)
+through a provider bridge following [deploy/edge.md](../../../deploy/edge.md).
+Test bounded retries, a 400-path batch, partial acknowledgement and
+lost responses locally. Return 204 only on effective invalidation. Do
+not leak credentials on errors. Keep the application contract frozen.
+
+**Acceptance.** On isolated provider staging warm synthetic HTML, API,
+preview and sitemap variants by ID, slug, language, query and encoding.
+Verify anonymous, member and moderator responses in both fill orders,
+with cookies and bearer credentials. Require zero private or rate-limit
+header leaks. Measure worst hide-to-purge and restore delays in each
+region. Require zero stale hits after acknowledgement, including on
+origin failure. Clear test entries and verify launch rules separately.
+
+**Q80 launch profile.** Use the exact active and previous release asset
+lists. Demonstrate repeat hits for eligible hashed files, correct bytes
+for supported encodings and zero shared hits or stored entries for HTML,
+previews, sitemaps, API, debug files, missing assets and requests with
+credentials. Verify origin receipt on repeated dynamic reads even when
+public cache headers are present. Test visibility changes, failover,
+origin errors, upgrade and rollback. Include regional measurements and
+the 100-reader test without any cache savings for API traffic. Check
+origin authentication, trusted client addresses, distinct budgets, flood
+and bot controls, [SEC-E](#sec-e), geographic access and protected
+fallback at the spending limit. Preserve results for the tested digest.
+Disable sharing and clear affected entries on any failed or uncertain
+purge. Keep the launch gate open if provider proof is missing.
+
+**Scheduling.** GPT-6.2 Astra at high effort, high complexity, estimate
+3–5 engineering days plus provider setup. Codex can extend the local
+`visibility` and `http-cache-purger` suites first. Run `npm run check`
+and exercise the real provider only with separate authorization.
+
+## WEB-01
+
+**Keep frontend source private · Q81 confirmed · 10 A/D, 13 B · OPS-6, WEB-5.**
+Mandatory before public packaging. At `b6452de` an [in-memory production build](launch-infrastructure.md#frontend-source-distribution)
+included 120 exact frontend source files in maps. The owner retains
+publication authority. Decision 9 remains separate.
+
+**Brief.** Codex can disable production maps in the [Vite build](../../../apps/web/vite.config.ts)
+and extend tests independently after planning. Keep local debugging.
+Check [static serving](../../../apps/api/src/http/web.ts), the
+[base](../../../Dockerfile) and [paired release](../../../deploy/Dockerfile.release)
+images. Prevent debug files entering distributable layers. Gate
+[CI upload](../../../.github/workflows/ci.yml) and verify the actual
+[exported archive](../../../deploy/scan-image.sh). Check both inputs
+to [release](../../../deploy/release.mjs) before migration. Refuse an
+unsafe older image in either direction. A later layer hiding files
+cannot remove them from earlier layers. Preserve Q80 and old-tab support.
+
+**Acceptance.** Require zero frontend source files, external or inline
+maps and source map references in public web artifacts. Cover ordinary
+and SHA-stamped builds. Inspect both release directions and require 404
+for known map paths at the origin and edge. Test contaminated prior
+and candidate inputs and prove rejection before any rollout. Verify
+the current and previous lazy chunks across rollback and resolve a
+local development breakpoint to the original source. Run
+`npm run check`, `npm run test:e2e` and isolated release rehearsals.
+Keep the last compliant digest on failure. Remove unexpected public
+artifacts and clear caches under authorized incident procedures.
+
+**Scheduling.** GPT-6.2 Sol at medium effort, moderate complexity,
+0.5–1 engineering day plus release evidence. No external publication
+or registry change without separate authorization.
 
 ## REG-01
 
@@ -253,6 +330,107 @@ Run `npm run check`, `npm run test:pg` for transaction changes and
 `npm run test:e2e` for changed sign-in journeys. On failure keep affected
 methods disabled, protect existing accounts and keep the launch gate open
 until an eligible worldwide path is demonstrated.
+
+## Performance corrections before sizing
+
+Use the [December 26 growth results](game-day.md#growth-measurement) for
+`d2fbc17` as historical evidence. Each correction below is a separate
+mandatory pre-launch engineering session. Codex can prepare them locally.
+Use GPT-6.2 Astra at high effort. Run DEP-01 first, then establish a
+baseline on the patched tree. Prioritize writes, timeline and search
+before increasing capacity. Instrument the ledger before the next sizing
+decision. Repeat the combined test with [CAP-01](#cap-01) and the
+[100-reader journey](launch-infrastructure.md#publicity-spikes).
+
+Use isolated, equivalent fresh copies for each comparison. Preserve the
+[four scenarios](../../../load/scenarios.js), order, counts, limits,
+timeouts and fixture distribution. Report cold and warm runs, errors,
+missed starts, CPU, memory, query plans, lock and pool waits and readiness.
+Compare individually and together. Run `npm run check` and `npm run test:pg`
+for SQL and transactional changes. Keep history guards and v1 intact.
+Rollback to the last compatible implementation if correctness regresses.
+Failed budgets remain open regardless of relative improvement.
+
+## PERF-W1
+
+**GD-03/04, PERF-1 · 02 B and 09 B/C · high, 3–5 engineering days.**
+Q77 confirmed 2026-12-31 subject to testing. Compare the
+[two refresh modes](launch-infrastructure.md#metric-freshness-and-write-latency)
+on isolated synthetic data. Keep the synchronous default pending successful
+qualification and separately authorized rollout. Verify effective configuration.
+The [reference Compose file](../../../deploy/compose.production.yml)
+does not pass the refresh switch. A worker alone does not select async.
+
+Trace [stance and evaluation transactions](../../../apps/api/src/modules/signals/service.ts),
+activity recording, [queue locks](../../../apps/api/src/modules/jobs/queue.ts)
+and [metric computation](../../../apps/api/src/modules/metrics/service.ts).
+Record per-idea waits, coalescing, completion age, retries and final values.
+Keep facts, activity and required refresh scheduling atomic. Test concurrent
+votes on one idea and on separate ideas, changes during a running job,
+rollback, timeout, retry, worker interruption and successful catch-up.
+Extend [maintenance tests](../../../apps/api/test/maintenance.test.ts).
+Pause the worker. Confirm the committed contribution and the writer's
+choice are immediately readable where authorized. Apply a moderation
+decision and check its immediate effect on direct reads, timelines, search
+and cached views for the author and other readers. Verify that delayed
+refresh cannot expose restricted material or undo moderation after restart.
+
+**Acceptance.** For 60 signed-in writes and 200 distinct concurrent votes
+separately require p95 ≤250 ms, errors below 0.1% and continuous readiness.
+Match synthetic client outcomes to committed facts and activities after
+draining. Reconcile ambiguous outcomes from authoritative personal state
+before retrying. Do not equate origin status counts with committed changes.
+Prove no duplicate effect, missing activity or silent late vote. Preserve
+immediate personal state and verify final aggregates against a full rebuild.
+For queued mode require p95 below two seconds from commit to correct
+aggregate at the origin. Measure each affected write, including every
+write sharing a refresh. For each workload separately report the fraction
+visible within two seconds, p95, maximum and missing observations. Require
+at least 95% on time. Count missing updates as misses. Use fixture-specific
+commit markers and observed values or a later correct state incorporating
+the write. A job completion or unchanged row timestamp cannot prove freshness.
+Measure worker outage and catch-up separately, including oldest outstanding
+age. Report browser cache delay and ranking snapshots separately. Revert to
+synchronous refresh on failed qualification, drain pending work safely and reconcile.
+
+## PERF-R1
+
+**Timeline · GD-01 · 09 A/B · high, 2–4 engineering days.** At 20 million
+activities, 24 of 36 timeline requests failed. Inspect [ideaTimeline and
+page](../../../apps/api/src/modules/history/service.ts) for array membership,
+visibility, sort, keyset and enrichment costs. Compare PostgreSQL execution
+plans and buffers for sparse and popular ideas. Evaluate indexed containment
+first, then a rebuildable per-idea lookup only if measured plans justify it.
+Preserve current visibility, redactions, public moderation records, stable
+pagination and multi-idea activities. Verify identical ordered results and
+zero skipped or duplicated rows. Require browse p95 ≤150 ms and errors
+below 0.1% across 324 requests including all timeline requests. Preserve
+the previous query while validating any new index and its write costs.
+
+## PERF-R2
+
+**Search · GD-02, PERF-4 · 06 B and 09 B · high, 2–4 engineering days.**
+Profile [per-kind selection](../../../apps/api/src/modules/search/service.ts)
+and [language expressions](../../../apps/api/src/modules/search/query.ts).
+Measure matching, ranking, sorting and result loading per language. Compare
+indexed filtering and reuse of query expressions before increasing hardware.
+Reject shortcuts that silently truncate candidates or bypass access filters.
+Test all twelve languages, hidden content, locale fallback, stable ordering
+and continuation. Require equivalent results, p95 ≤300 ms and errors below
+0.1% on the original 60 queries. Revert the query on correctness loss.
+
+## PERF-L1
+
+**Ledger monitoring · PERF-10 · 09 A and 10 B · medium, 1–2 days.**
+Extend [inventory](../../../load/inventory.sql) with recurring bounded
+row estimates and per-index and total index bytes for the activity ledger.
+Record the database memory budget and its source. Use private aggregate
+metrics and a dashboard. Alert on missing samples or unknown memory and
+test below, at and above both thresholds with synthetic values. Verify
+human delivery with [OBS-02](#obs-02). Monitor from launch and keep a
+manual sizing check if collection fails. Revisit partitioning under T2
+at roughly 50 million rows or indexes exceeding available memory. Leave
+partitioning itself for the documented trigger.
 
 ## CAP-01
 
@@ -719,7 +897,7 @@ transition. Never delete existing backups as part of this planning task.
 Map the [selected window](launch-legal-review.md#database-backup-retention)
 across logical dumps, preflight volumes, object versions, provider snapshots,
 transaction logs and recovery scratch space. Confirm any base backup needed
-for a full 14-day managed recovery window. Resolve incompatible lifetimes
+for a full 14-day recovery window. Resolve incompatible lifetimes
 before deployment. Never break a recovery chain to enforce an age limit.
 Handle mandatory evidence separately. Keep the journal and receipts through
 every restorable copy. No authorization to prune protected history.
@@ -1007,7 +1185,8 @@ Reconcile committed actions using the [runbook](../../developer/runbooks/legal-r
 **Verify contact routing and separation · decision 16 · plans 13 B and 10 D/E.**
 Required before launch. The [candidate report](launch-readiness.md#11-owner-decisions)
 records placeholders. Q23 approved [six aliases](launch-infrastructure.md#project-contacts)
-and one owner-monitored inbox with MFA. The sender and provider remain open.
+and one owner-monitored inbox with MFA. Q82 approves the
+[sender policy](launch-infrastructure.md#automated-sender-and-replies). Provider proof is open.
 
 **Brief.** Prepare synthetic fixtures for the [contact page](../../user/contact.md)
 and [security reporting route](../../../deploy/edge.md#vulnerability-reports).
@@ -1023,6 +1202,26 @@ recovery, access restrictions, filtering and absence escalation. Verify from pro
 permissions that application credentials cannot read or administer the mailbox.
 Rehearse revoking the automated sender independently. Record handling of an urgent
 notice under [LEG-01](#leg-01). Verify automated delivery separately under [REG-02](#reg-02).
+
+**Q82 · Confirmed 2026-12-31.** Require `MAIL_FROM=no-reply@ideaproxima.org`
+for launch. Preserve synthetic addresses in tests. Use send-only credentials
+with no mailbox access. Never route direct replies or bounces to support.
+Add a shared localized footer to the [seven account messages](../../../apps/api/src/modules/mail/templates/account.ts)
+and the separately rendered [moderation notice](../../../apps/api/src/modules/mail/jobs.ts).
+Use a prominent `mailto:support@ideaproxima.org` link with no parameters
+and a visible plain address. Explain how to start a new message without
+quoting or forwarding the original. Preserve accessible appeal instructions.
+
+Test all 8 message types × 12 locales × HTML and plain text (192 bodies),
+including English fallback and right-to-left rendering. Assert the exact
+support destination, no prefilled fields or tracking and no support
+`Reply-To`. Keep required action links in the intended message only.
+Use synthetic verification, reset, address change and export links.
+Test direct reply rejection, a new support message,
+an accidental forward and a delivery failure separately. Require no
+live tokens in diagnostics or support links, no personal address leakage
+and no silent loss of messages accepted for support. Verify [RET-10](#ret-10)
+and [RET-11](#ret-11) independently. Confirm moderation appeals stay in product.
 
 **Q24 · Absence drill.** Record the backup's agreement and authorized duties privately.
 Test a synthetic urgent notice with the owner unreachable throughout. Verify escalation
@@ -1085,6 +1284,45 @@ reasoning effort for 10 A/F, high complexity, 2–3 engineering days plus host t
 Run `npm run check` and isolated failure rehearsals. Host changes, receiver setup and
 external messages require separate authorization. On regression disable the added
 automation, retain monitoring and use the rehearsed manual procedure.
+
+## DB-01
+
+**Qualify database management · Q78 confirmed · 10 C/F · OPS-7, GD-07.**
+Mandatory before selection. Compare the [management options](launch-infrastructure.md#database-management-options)
+on identical PostgreSQL 17 fixtures. Require automated maintenance and
+tested PITR under either model. Codex can prepare isolated comparisons. External
+accounts, provisioned hosts and production changes require separate authority.
+
+**Brief.** Verify database permissions, collation, migrations, TLS, restricted
+network access, maintenance and patch coverage. Identify independent physical
+base backups and WAL archive, logical backups, journal, receipts and keys.
+For self-management test a maintained backup tool such as [pgBackRest](https://pgbackrest.org/user-guide.html)
+on a disposable fixture. Keep application and inference limits in force.
+Automate routine vacuuming, statistics, backup verification, retention
+and patch checks. Rehearse staged updates and rollback. Monitor disk
+pressure, stalled maintenance, queue delays, last durable remote transaction
+and archive gaps. Test independent alerts for missed backups and lag.
+Stop accepting writes before the gap between acknowledged commits and
+verified remote recovery exceeds five minutes. Fail closed if that gap
+cannot be bounded. Record the effect on availability.
+
+**Acceptance.** Demonstrate recovery at the oldest required boundary
+and a recent transaction with the primary unavailable. Test low traffic,
+peak writes, archive interruption and a failed restore. Simulate a silent
+uploader stall and loss of lag telemetry. Prove the write fence, independent
+page and recovery of acknowledged transactions within the loss limit.
+Verify a continuous 14-day window and all [REC-01](#rec-01) and
+[RET-12](#ret-12) gates.
+Require staffed recovery and release drills, protected independent
+receipt storage and daily cost evidence including peak billing months.
+Reject unaffordable or unproved variants. Keep the last verified recovery
+chain intact and any candidate isolated on failure. Disable automatic
+production promotion. Only the owner may approve production cutover.
+
+**Scheduling.** GPT-6.2 Astra at high effort, high complexity. Estimate
+3–5 engineering days for the comparison harness, plus archive history,
+three scheduled weekly drills and provider verification. Add actual setup
+and recurring costs to all scenarios before crediting savings.
 
 ## REC-01
 
@@ -1190,6 +1428,14 @@ Reject unauthenticated subscriptions and wrong-role requests. Verify that only
 approved metadata leaves the incident receiver. After separate authorization,
 pilot [ntfy on one shared VPS](launch-infrastructure.md#alert-delivery-options).
 Compare resource use and existing project latency before and during the trial.
+Under [Q79](launch-infrastructure.md#notification-placement), establish a
+week of baseline peaks and compare equivalent load with caps on CPU,
+memory, disk and transfer. Record incremental billing. Stop on any
+regression, out-of-memory kill or exposure of another project's data.
+Switch off the PC, stop the origin, then separately isolate Beget and
+the iOS upstream. Require independent detection and email when push
+fails. Prove no raw annotations, application credentials or case details
+reach the relay. Restrict its own credentials to the required topics.
 Measure end-to-end delivery on each duty phone using Russian residential Wi-Fi
 and cellular data. Include a locked screen, power saving, network handover, restart,
 quiet hours and reconnection. Record firing, push arrival, email arrival, human
@@ -1246,6 +1492,12 @@ with the same alert name. Confirm automated recovery cannot acknowledge an alert
 trigger a phone call outside Q28 or authorize cutover. Repeat with the actual receiver
 in [OBS-02](#obs-02) and record redacted dispatch, acknowledgement, escalation and
 recovery timestamps. Verify receipt by the designated alternate.
+
+**Q79 failure drill.** Simulate receiver loss during an unacknowledged
+incident. Verify an independent monitor alerts the owner directly,
+restore pending state and prove exactly one eligible escalation at the
+original deadline. Repeat after acknowledgement and require no escalation.
+If a single receiver cannot pass, price and test a redundant route.
 
 **Scheduling.** GPT-6.2 Sol at medium reasoning effort for 10 B, moderate complexity,
 1–2 engineering days for receiver configuration and tests. Re-estimate if custom

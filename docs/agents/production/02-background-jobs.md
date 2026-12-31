@@ -152,12 +152,16 @@ First schedules:
   `dedupeKey = ideaId` and returns. The handler runs the existing computation under the existing advisory
   lock. Many votes on one idea within a tick collapse into one recomputation.
 
-Consequences of `async`, to document for clients: `signals` may lag a write by one tick (target p95 below 2 s);
-`signals.computedAt` already tells them how fresh the values are. The write's own response is unaffected,
-because stance and evaluation responses carry viewer state, not aggregates.
+**Q77 · 2026-12-31.** The owner permits asynchronous aggregate refresh after
+[PERF-W1](launch-remediation.md#perf-w1) passes. Measure commit to visible
+aggregate at the origin per affected write, targeting p95 below two seconds.
+Keep contributions, activity, personal choices, moderation and visibility
+immediate and durable. Stance and evaluation responses carry viewer state.
+`signals.computedAt` can stay unchanged when recomputation leaves stored
+values intact. Verify observed results independently of this timestamp.
 
-Switch to `async` when measurements say so: sustained more than ~5 signal writes per second on one idea, or
-write p95 above 150 ms with lock waits visible in `pg_stat_activity`. Both modes must stay tested: the suite
+Evaluate `async` for sustained activity above about five signal writes per second on one idea
+or write p95 above 150 ms with lock waits visible in `pg_stat_activity`. Both modes must stay tested. The suite
 runs once per mode for `signals.test.ts` and `concurrency.test.ts`, draining jobs before asserting in `async`.
 
 While here, stop rewriting unchanged rows (PERF-1): replace "delete all, insert all" in

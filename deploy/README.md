@@ -15,13 +15,15 @@ load balancer that drains one instance at a time and waits for its replacement's
 1. Obtain owner approval for the providers, publication and deployment. Verify reachability from the target
    countries. Prepare a Linux host with Docker Engine, the integrated Docker builder, Compose supporting
    `--wait` and `!override`, Node ≥ 22.19, encrypted persistent Docker storage and space for dumps and images.
-   Provision managed PostgreSQL 17 with at least 14 days of point-in-time recovery, UTF8 and ICU or built-in `C.UTF-8`.
+   Provision managed or self-managed PostgreSQL 17 with UTF8 and ICU or built-in `C.UTF-8`.
+   Verify automated maintenance, security and at least 14 days of point-in-time recovery
+   under [DB-01](../docs/agents/production/launch-remediation.md#db-01).
    Provision the [journal and backup jobs](recovery/README.md) before rollout. On first installation
    apply the release migrations and initialise the journal before starting workers.
    Verify the database role can migrate, seed, dump all tables and run the application.
 2. Point the site's DNS to the host. Caddy terminates HTTPS and replaces the API's client address header
    with the socket peer. Keep the public origin reachable from the host for smoke tests. Follow the
-   [edge requirements](edge.md) before enabling a CDN or shared HTML/API caching.
+   [edge requirements](edge.md) before enabling a CDN. Cache only versioned static assets at launch.
    Recreate Caddy after changing its mounted Caddyfile. The admin listener is disabled.
 3. Put the approved models in an absolute directory on the host. Verify both files against
    [the manifest](../models/manifest.json) with `npm run models:verify` before provisioning.
@@ -39,6 +41,13 @@ load balancer that drains one instance at a time and waits for its replacement's
    workflows could use it. If runner isolation is unavailable, run the reviewed command directly on the host.
 
 ## Publish and release
+
+**Public build prerequisite.** [Q81 and WEB-01](../docs/agents/production/launch-remediation.md#web-01)
+require original frontend source and source maps to stay private. Current
+builds still include maps. Before publication verify the original image
+and exported candidate archive. Before rollout verify the previous input,
+the release pair and the reverse rollback pair. Reject unsafe inputs.
+Preserve local development debugging and test both generations of chunks.
 
 For routine releases at launch, give advance notice and schedule the change during a
 low-traffic period. [Q16](../docs/agents/production/launch-owner-decisions.md) allows up to

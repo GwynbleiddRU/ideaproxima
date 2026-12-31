@@ -18,7 +18,7 @@ service worldwide is in place ([audit](api-audit.md): OPS-6, OPS-7, OPS-8, PRIV-
 ## Target topology
 
 ```text
- readers ─▶ CDN / WAF ─ TLS, HTTP/3, cache for /assets and public GETs, flood and bot rules
+ readers ─▶ CDN / WAF ─ TLS, HTTP/3, versioned static assets only, flood and bot rules
                │
                ▼
         load balancer ──▶ api × N       stateless: web app + /v1          ┐ one image,
@@ -31,16 +31,17 @@ service worldwide is in place ([audit](api-audit.md): OPS-6, OPS-7, OPS-8, PRIV-
           (Valkey/Redis)      only when the rate-limit store needs it (plan 03, phase D)
 ```
 
-One region to begin with. "Worldwide" is delivered by the CDN for reads; writes travel to the origin. A second
-region is a later decision with its own costs (replication, data residency) and is not part of this plan.
+Start in one region. Under [Q80](launch-infrastructure.md#public-delivery-options)
+all live reads and writes reach the origin. Measure international performance with
+only static assets cached. A second region remains a separate decision.
 
 ### Stages
 
-| Stage                     | Compute                                                                     | Database                                             | Notes                                                         |
-| ------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------- |
-| Launch (≤ 10,000 monthly) | One 4 vCPU, 8 GB machine: API, worker and both moderation models in compose | Managed, 2 vCPU, 4 GB, 50 GB, point-in-time recovery | A second small machine if availability matters more than cost |
-| Growth (~100,000)         | API × 2–3 (2 vCPU, 2 GB), worker × 1–2, one 8-core, 16 GB inference machine | 4–8 vCPU, 16–32 GB, one replica, a pooler            | Rate-limit store on PostgreSQL                                |
-| Large (~1,000,000)        | API × 4–6 autoscaled, workers × 3–4, one GPU inference node                 | 16+ vCPU, 64 GB, two replicas, partitioned ledger    | Valkey for limits; consider a second region for reads         |
+| Stage                     | Compute                                                                     | Database                                            | Notes                                                 |
+| ------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------- |
+| Launch (≤ 10,000 monthly) | Size API, worker and both models together under load                        | PostgreSQL 17 under Q78 with point-in-time recovery | Prove capacity, recovery and peak monthly cost        |
+| Growth (~100,000)         | API × 2–3 (2 vCPU, 2 GB), worker × 1–2, one 8-core, 16 GB inference machine | 4–8 vCPU, 16–32 GB, one replica, a pooler           | Rate-limit store on PostgreSQL                        |
+| Large (~1,000,000)        | API × 4–6 autoscaled, workers × 3–4, one GPU inference node                 | 16+ vCPU, 64 GB, two replicas, partitioned ledger   | Valkey for limits; consider a second region for reads |
 
 Order of magnitude for running costs, which vary three- to five-fold between budget and hyperscale providers:
 tens of dollars a month at launch, a few hundred at growth, low thousands at large. Sizes come from the
@@ -52,8 +53,10 @@ them with measured values.
 The application is twelve-factor already (configuration from the environment, stateless processes, one image),
 so the platform is a choice, not a constraint:
 
-- **Launch default: one virtual machine with Docker Compose and Caddy** for TLS, plus a managed PostgreSQL.
-  It is the layout CI already exercises, it has the fewest moving parts, and it costs the least.
+- **Launch reference: one virtual machine with Docker Compose and Caddy** for TLS, plus PostgreSQL 17.
+  Q78 supersedes the managed-only assumption in the historical notes below. Qualify managed or
+  self-managed service under [DB-01](launch-remediation.md#db-01) within the overall
+  [USD 50 monthly budget, up to USD 60 for a material improvement](launch-infrastructure.md#conditional-budget).
 - **Growth:** a managed container platform (any of the mainstream ones) running the same image with separate
   `api` and `worker` services. Moving there is configuration.
 - **Kubernetes:** only with a team to operate it.
@@ -90,6 +93,10 @@ external), a `Caddyfile`, an example environment file listing every secret, and 
   A test builds twice, serves the second build with the first build's chunks present, and loads a lazy route
   from a page of the first build; another forces a chunk 404 and asserts exactly one reload.
 
+  Q81 requires [WEB-01](launch-remediation.md#web-01) before public packaging.
+  Keep frontend source maps local. Verify both original builds and both
+  combinations of their assets before rolling either direction.
+
 ### B. Observability stack
 
 - Metrics: Prometheus-compatible scraping of `api`, `worker`, `llama-server` and PostgreSQL (through a standard
@@ -120,7 +127,7 @@ external), a `Caddyfile`, an example environment file listing every secret, and 
 
 ### C. Backups that are known to work
 
-- Managed point-in-time recovery, 14 days or more.
+- Automated database maintenance and verified point-in-time recovery, 14 days or more.
 - A nightly logical dump (`pg_dump --format=custom`) encrypted and copied to object storage at a **different
   provider or region**. Q74 on 2026-12-31 requires 30 daily copies and no monthly
   full backups. [RET-12](launch-remediation.md#ret-12) must replace the Step 35
@@ -143,13 +150,17 @@ external), a `Caddyfile`, an example environment file listing every secret, and 
 - Dependency updates by a bot, weekly, grouped, respecting the documented pins; `npm audit` fails CI on high
   severity; a scheduled image scan; a software bill of materials attached to each image; secret scanning;
   GitHub Actions pinned by commit.
+- Apply the [Q76 dependency deadlines](../../developer/developer-guide.md#dependency-policy)
+  and immediate containment rule. Verify [DEP-01](launch-remediation.md#dep-01)
+  before launch, including all three lower-severity findings.
 - Runtime: the container already runs as an unprivileged user; add a read-only root filesystem, dropped
   capabilities, memory and CPU limits, and network rules so that only `api` is reachable from the load
   balancer and the inference and internal ports are reachable from nowhere else.
 - Edge: HSTS (preload once stable), TLS 1.2 or newer, the WAF rules that implement layer L0 of
   [03](03-rate-limiting.md), `TRUST_PROXY_HOPS` or `CLIENT_IP_HEADER` set to match the edge exactly, and the
   `CachePurger` adapter of [09](09-read-scalability.md) for the chosen CDN's purge API, so content hidden by a
-  moderator is purged. Measure hide-to-purge time on staging with a warmed response. Bypass shared-cache
+  moderator is purged. Measure hide-to-purge time with synthetic content on isolated staging.
+  Keep HTML and API caching off at public launch even after the drill. Bypass shared-cache
   lookup and storage for requests carrying Cookie or Authorization. Do not cache per-identity rate-limit
   headers or Set-Cookie. Verify with anonymous, member and moderator requests in both cache-fill orders.
 - Secrets live in the platform's secret store; a rotation runbook covers the database password,

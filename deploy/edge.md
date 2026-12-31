@@ -18,12 +18,19 @@ available for redirection and the selected certificate validation method.
   documented client address header. Change the upstream value to Caddy's verified client IP. Verify
   that submitted address headers cannot change the observed identity and that two distinct clients get
   distinct budgets. Keep raw client addresses and credentials out of logs.
-- Leave shared HTML and API caching off until the real provider tests pass. Configure lookup and storage
-  bypass for **any** Cookie or Authorization header. Store only explicitly public successful GET
-  responses, respect the origin's shared TTL and every supported Vary dimension, and include the query
-  string in the key. Respect private and no-store, reject responses with Set-Cookie, and exclude
-  RateLimit, RateLimit-Policy and Retry-After from stored responses. Disable stale replay for moderated
-  content, including stale on errors. Keep immutable hashed assets on their origin cache policy.
+- [Q80](../docs/agents/production/launch-infrastructure.md#public-delivery-options)
+  limits launch caching to verified content-hashed scripts, styles and fonts from the active
+  release and its rollback partner. Use the actual build inventory. A path prefix alone can
+  include debug files and missing assets. Cache only successful public asset GETs of the
+  expected type. Respect the origin lifetime, query string and encoding variants.
+- Under [Q81](../docs/agents/production/launch-infrastructure.md#frontend-source-distribution)
+  exclude source maps from the public build itself. Check known map paths return 404
+  from the origin and edge after upgrade and rollback. Cache bypass alone allows downloads.
+- Bypass lookup **and** storage for every other request, including HTML, previews, sitemaps,
+  API reads and requests with any Cookie or Authorization header. Apply this at every tier
+  even when origin headers permit shared caching. Reject private, no-store and Set-Cookie
+  responses. Never store RateLimit, RateLimit-Policy or Retry-After. Disable stale replay
+  on errors. Clear any old shared content before opening traffic.
 
 ## Purge bridge contract
 
@@ -35,7 +42,12 @@ retries after partially successful batches. Return HTTP 204 only once invalidati
 provider has a batch or request-size limit, split requests inside the bridge. Scope its provider
 credential to purging the one zone and alert on failed `cache.purge` jobs.
 
-On isolated staging, publish a synthetic idea. Warm the ID and slug URLs, their API equivalents and
+The following dynamic cache drill is mandatory on isolated staging. Passing it leaves the
+static-only launch rule in effect. Keep synthetic content and cache namespaces isolated
+from the public service. For this drill allow only explicitly public successful anonymous
+GET responses. Honor the origin's shared TTL, every supported Vary dimension and the full
+query string. Retain all credential, private-response and stale replay safeguards above.
+Publish a synthetic idea. Warm the ID and slug URLs, their API equivalents and
 the sitemap across representative query, locale and encoding variants. Verify hits through the
 provider's cache status headers. Run anonymous, member and moderator reads in both fill orders using
 Bearer and Cookie. Record hit and bypass status and verify that cookies and per-identity headers

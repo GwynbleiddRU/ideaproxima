@@ -264,8 +264,10 @@ The ranges are judgement, not measurement. What moves them most:
 | Growth | 100,000       | ≈ 30                      | 2–3           | 4–8 vCPU, 16–32 GB | 2,000–11,000        | One 8-core, 16 GB machine |
 | Large  | 1,000,000     | ≈ 300                     | 4–6           | 16+ vCPU, 64 GB    | 20,000–110,000      | One GPU with 8 GB or more |
 
-The first deployment fits on one 4 vCPU, 8 GB machine plus a small managed database. Assumptions and the
-arithmetic are in [09](09-read-scalability.md#capacity-model) and [08](08-ai-moderation.md#sizing).
+The table gives estimates from [09](09-read-scalability.md#capacity-model) and
+[08](08-ai-moderation.md#sizing). Reference container limits total 8.75 GiB before
+PostgreSQL and the OS. Measure actual demand and verify [database recovery and
+monthly cost](launch-infrastructure.md#database-management-options) before selecting a host.
 
 ## The moderation model
 

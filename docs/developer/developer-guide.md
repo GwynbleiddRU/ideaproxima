@@ -67,6 +67,20 @@ Linux. `docker compose up` and `npm run dev` both use port 3000: stop one, or mo
 
 ### Dependency policy
 
+**Security deadlines · Q76, effective 2026-12-31.** Fix or remove affected
+components within 72 hours for critical, seven days for high, 30 days for
+moderate and 90 days for low findings. Count elapsed time from the later
+of first credible notice and first affected use in this project. A new
+scan or delayed patch does not restart the clock. Contain active exploitation
+immediately at any severity and alert the owner. Escalate unavailable fixes.
+Track verification and rollout in the [advisory register](../agents/production/launch-risks.md#dependency-deadlines).
+Fix all three recorded advisories before launch, even if a deadline is later.
+
+Check advisories daily, triage weekly, batch routine compatible updates
+monthly and review majors, pins and support dates quarterly. Apply shorter
+security deadlines first. [DEP-01](../agents/production/launch-remediation.md#dep-01)
+tracks automation and evidence. Keep the existing high-severity CI gate.
+
 - **Install scripts** are denied explicitly in the root `package.json` (`allowScripts`, npm ≥ 11): esbuild and
   `@parcel/watcher` (via sass) get their platform binaries through optional dependencies, and Vite never uses the
   watcher. The Docker build uses `--ignore-scripts` for the same reason. Approve a new entry only for a package that genuinely

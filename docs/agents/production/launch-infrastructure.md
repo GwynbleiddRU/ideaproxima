@@ -2,7 +2,8 @@
 
 ## Initial budget analysis · 2026-12-29
 
-[Q01](launch-owner-decisions.md) sets a hard USD 50 monthly limit. Private testing looks
+[Q01](launch-owner-decisions.md) sets USD 50 per month by default, with a
+[conditional exception under Q79](#conditional-budget). Private testing looks
 affordable. A public deployment meeting every [launch condition](launch-readiness.md)
 within that amount remains unproven. Only the domain provider is selected. Compare offers available
 to an individual operating from Russia. Under Q07, plan for Russian cards or SBP domestically
@@ -16,17 +17,31 @@ the combined cost of all setup sessions before provisioning. Every purchase need
 separate authorization. No setup funds have been committed in this interview.
 
 Keep first-year domain registration, subsequent renewals, scheduled recovery drills
-and ongoing services in the monthly operating budget. Twelve months of operations
-plus setup have a combined ceiling of USD 650. Each month's USD 50 operating limit
-still applies independently.
+and ongoing services in the monthly operating budget. Check each month separately.
 
 **Q19 · Funding.** Model the first year with personal funding and zero donations.
-Exclude donation collection from launch. Show the cost of growth above USD 50 as a
-funding gap. For a future budget review, distinguish one-time gifts from reliable
+Exclude donation collection from launch. Show any excess over the applicable
+ceiling as a funding gap. For a future budget review, distinguish one-time gifts from reliable
 monthly funds after fees and any applicable obligations. Estimate how long existing
 reserves would sustain the higher bill if donations stopped. Recheck legal, tax,
 payment provider and privacy requirements before collection. The owner may raise the
-cap based on donations. No increase or automatic scaling expenditure is authorized.
+cap based on donations. No automatic scaling expenditure is authorized.
+
+### Conditional budget
+
+**Q79 · 2026-12-31.** Minimize cost within USD 50 per month. Allow up to
+USD 60 only for a material improvement. Compare the same workload and
+failure drill at both prices. Document a specific gain such as keeping
+escalation working through a host outage, meeting a recovery objective
+or avoiding measured memory exhaustion. Prefer the cheaper configuration
+when both deliver the same result. Preserve all launch gates.
+
+At the [31 December rate](#database-management-options) the two ceilings
+are ₽4,150.14 and ₽4,980.17. A ₽1,780 renewal leaves ₽2,370.14 or
+₽3,200.17 for everything else. Budget with actual payment costs and
+headroom. Theoretical yearly maxima are USD 600 normally or USD 720
+if justified every month, plus USD 50 total setup. No averaging across
+months, automatic purchases or reliance on future donations.
 
 ### Public read availability
 
@@ -72,7 +87,7 @@ repository at `9ee97c0`. No production configuration has been verified.
   [rollback](../../../deploy/README.md#after-a-failure) handles application images.
 - **Database recovery.** The recovery host schedules nightly backup verification at
   01:15 UTC and a separate Sunday drill at 07:15 UTC. A nightly dump alone cannot
-  meet the five-minute loss limit. Verify provider point-in-time recovery separately.
+  meet the five-minute loss limit. Verify point-in-time recovery separately.
   Automate checks on an isolated target and present the measured recovery point,
   journal verification and smoke results to the owner. The [recovery gate](../../../deploy/recovery/README.md#recovery-gate)
   reserves production cutover for the owner. Include detection and approval time in
@@ -231,6 +246,64 @@ through the incident receiver. A successful publish proves no human receipt.
   responder path during a data outage under [OBS-02](launch-remediation.md#obs-02).
   No live Russian delivery result is available.
 
+### Notification placement
+
+**Q79 · Delegated choice · 2026-12-31.** Pilot ntfy on the less busy
+Beget VPS after isolation checks. Prefer the other city from the origin
+when capacity is comparable. Keep both projects running. Leave the second
+VPS available for an optional domestic cross-check. Do not expose private
+metrics, grant access to either project or place database keys on the relay.
+
+| Placement          | Incremental rent | What happens during an outage                                                                                                            |
+| ------------------ | ---------------: | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Development PC     |            USD 0 | Sleep, power loss or a home connection failure stops delivery. Use for simulations only.                                                 |
+| Application VPS    | USD 0 if it fits | The same reboot, host loss or memory pressure can silence push. Keep only the origin collector and outbound alert sender here.           |
+| Existing Beget VPS | USD 0 if it fits | Can still deliver during origin loss. A Beget outage or another project's peak can disable it. Require independent email and escalation. |
+
+**Traffic estimate.** At 100 redacted deliveries per day including retries
+and clears, 4 KiB each for 31 days is 12.1 MiB per hop before transport
+overhead. This is a sizing example. The [external probe](../../../deploy/observability/external-prometheus.yml)
+checks two targets every 30 seconds, or 178,560 requests in 31 days.
+At 16 KiB per response on average that is 2.72 GiB before overhead.
+Record actual transfer and memory for ntfy, Prometheus, Blackbox and
+Alertmanager separately. The [uptime stack](../../../deploy/compose.uptime.yml)
+currently declares no resource limits. A small message body says little
+about the cost of retaining metrics.
+
+**Pilot design.** Route origin alerts and independent probe failures to a
+receiver outside the application and Beget providers. Keep dispatch time,
+authenticated acknowledgement and the Q32 deadline there. Send email
+directly and publish only redacted metadata to ntfy over authenticated
+HTTPS in parallel. Never require the phone to reach the failed application
+to acknowledge. The [current webhook](../../../deploy/observability/alertmanager.yml)
+supports a single destination. Filtering, delivery and the timer still
+need proof. Use a short tested cache for the [iPhone fetch](https://docs.ntfy.sh/config/#ios-instant-notifications),
+deny anonymous access and disable attachments. Keep a direct independent
+owner alert on receiver failure. Test loss of the receiver during a pending
+incident under [OBS-03](launch-remediation.md#obs-03).
+
+Use the Beget probe stack only with an origin outside Beget. Retain
+[independent overseas checks](#monitoring-locations) of the website,
+relay and receiver. [HetrixTools](https://hetrixtools.com/pricing/uptime-monitor/)
+lists webhooks on all plans. Check authenticated delivery, independent
+email and missed heartbeat detection before relying on it. If the origin
+is also at Beget, move external monitoring and push to another provider
+and reassess shared failures.
+
+**Price test.** First qualify any included incident receiver against Q32.
+For a separate receiver only, [FirstVDS SSD Прогрев 10.0](https://firstvds.ru/docs/tariffs.html)
+lists one CPU, 1 GB RAM, 15 GB SSD, IPv4 and 100 Mbit/s at ₽299/month
+(USD 3.60, USD 43.23/year). Require a different provider from the origin,
+verify Russian location, ordinary billing, tax, patching, capacity and
+recovery. One small VPS alone does not assure durable escalation.
+
+Adding ₽299 to the [partial HOSTKEY estimate](#database-management-options)
+gives ₽2,766.70 (USD 33.33) normally, ₽4,546.70 (USD 54.78) with renewal
+and ₽34,980.40 (USD 421.44) in a renewal year. A tested independent
+receiver could justify the higher ceiling in that month. Only ₽433.47
+remains then at USD 60, before the edge, erasure stores, standby, drills,
+mail usage, CI, extra traffic and fees. No configuration is yet qualified.
+
 ### iPhone alert channel
 
 **Q30 · 2026-12-30.** The owner uses an iPhone 13 Pro Max. Test self-hosted ntfy
@@ -301,6 +374,51 @@ aggregate submissions, jobs per submission, burst rates, queue age and resource 
 these assumptions. Recalculate costs and rerun the measured workload if volumes or the
 mix change materially. Keep user text and identifiers out of sizing reports.
 
+### Metric freshness and write latency
+
+**Q77 · A selected 2026-12-31.** [Step 39 on 2026-12-26](game-day.md#growth-measurement)
+tested `d2fbc17` with 100,000 ideas and 200,000 accounts. This growth
+fixture is larger than Q09's initial user base. It supplies regression
+targets. Use Q09 and Q10 for launch demand. No new load test during planning.
+
+- **GD-01 and GD-02.** Browse p95 was 5,008.3 ms. All 24 failures among
+  324 requests were timeline responses. Search p95 was 4,939.3 ms for
+  60 queries. Investigate these read paths independently of write changes.
+- **GD-03 and GD-04.** The 60 signed-in writes reached 1,960.4 ms p95
+  against 250 ms. During 200 concurrent votes on one idea, p95 approached
+  60 seconds and readiness failed twice. Only 22 timely successes reached
+  clients. The [launch review](launch-readiness.md) records 40 committed
+  after drain. A timeout can leave the voter unsure whether to retry.
+  The earlier [Step 30 measurements](09-read-scalability.md) identified
+  synchronous recomputation and lock waits as major costs.
+
+At `447913f` the [reference deployment](../../../deploy/compose.production.yml)
+uses a worker but leaves the [refresh setting](../../../apps/api/src/config.ts)
+at synchronous. The [existing alternative](../../../apps/api/src/modules/metrics/service.ts)
+allows many changes on one idea to share a pending recomputation. The
+[write path](../../../apps/api/src/modules/signals/service.ts) commits a
+stance or evaluation and its activity with that refresh request. It returns
+the member's own choice immediately. Public counts and rating summaries
+can lag. A new idea can initially have no computed signals.
+
+- **A · Allow queued aggregate refresh after proof, selected.** Target
+  p95 under two seconds from commit to updated aggregate at the origin,
+  measured per affected write even when several share one refresh.
+  Keep actual contributions, personal state, access, moderation and
+  visibility decisions immediate. Reuse the dedicated worker. Test queue
+  delay, contention, failure recovery and capacity before adoption.
+- **B · Require synchronous aggregate refresh.** Totals update within the
+  write transaction. Optimize computation and locking within that tighter
+  constraint. More capacity may be needed. No price or performance
+  improvement established for either option.
+
+The [Step 5 light test](02-background-jobs.md) on 2026-11-25 measured 299 ms p95 from
+response to visible attention over 20 changes. It cannot establish the
+commit-to-visibility budget under contention. [Ranked lists](../../../apps/api/src/modules/metrics/rankings.ts)
+reuse a generation for up to one minute and keep pagination stable for
+up to ten minutes. Measure list ordering and client cache delays separately.
+Use [PERF-W1](launch-remediation.md#perf-w1) before buying additional capacity.
+
 ### Publicity spikes
 
 **Q10 · 2026-12-29.** The owner set a target of 100 simultaneous readers within USD 50
@@ -343,7 +461,7 @@ the five-minute loss objective.
 For comparison, [DigitalOcean PostgreSQL Standard](https://www.digitalocean.com/pricing/managed-databases)
 lists 2 vCPUs, 4 GiB and 60 GiB at $60.90 monthly. Its
 [seven-day restore window](https://docs.digitalocean.com/products/databases/postgresql/details/features/)
-also falls short of the [14-day managed recovery requirement](../../../deploy/README.md#before-the-first-release).
+also falls short of the [14-day recovery requirement](../../../deploy/README.md#before-the-first-release).
 This rules out that example. It does not establish a market minimum.
 
 ### What must be proved
@@ -354,7 +472,7 @@ This rules out that example. It does not establish a market minimum.
   on `d2fbc17` measured separate peaks of about 1.74 and 5 GiB including cache. The judge hit
   its limit. Test distinct texts with CPU inference and resource isolation before sizing.
 - A single host running PostgreSQL as well would share its failure domain with the application.
-  Self-managed recovery would need a separate owner decision about the managed requirement,
+  Under Q78 self-management requires automated maintenance,
   continuous off-host recovery records, independent erasure receipts and measured restoration.
   Keep the approved five-minute loss and four-hour recovery limits, three weekly passes and
   failover evidence in scope.
@@ -376,11 +494,158 @@ provider or region. Keep separate credentials and verify the journal's storage s
 Use a portable domain, independent external probes and globally reachable HTTPS. No region,
 provider or production configuration has passed verification.
 
-| Placement             | Benefit                                                                                     | Limitation and decision                                                                                                                                                                                                                |
-| --------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Russian origin        | Simplifies domestic collection and administration under the current single-database design. | Foreign readers and crawlers can encounter slow or failed responses. Test this first.                                                                                                                                                  |
-| Foreign origin        | Keeps many international readers off cross-border routes into Russia.                       | Risks domestic administration and user access. Foreign-only collection is unresolved for Russian citizens. Reconsider only after legal and provider review.                                                                            |
-| Split public delivery | Static assets can load closer to distant readers.                                           | A foreign proxy can receive IP addresses and cookies. It cannot repair a failed live API path. Consider only after measuring the need and reviewing transfers. Keep shared HTML and API caching off pending purge and isolation proof. |
+| Placement             | Benefit                                                                                     | Limitation and decision                                                                                                                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Russian origin        | Simplifies domestic collection and administration under the current single-database design. | Foreign readers and crawlers can encounter slow or failed responses. Test this first.                                                                                                                  |
+| Foreign origin        | Keeps many international readers off cross-border routes into Russia.                       | Risks domestic administration and user access. Foreign-only collection is unresolved for Russian citizens. Reconsider only after legal and provider review.                                            |
+| Split public delivery | Static assets can load closer to distant readers.                                           | A foreign proxy can receive IP addresses and cookies. It cannot repair a failed live API path. Verify transfers and regional access. Keep shared HTML and API caching off throughout launch under Q80. |
+
+### Public delivery options
+
+**Q80 · A selected 2026-12-31.** Limit the content delivery network (CDN)
+cache to verified versioned scripts, styles and fonts at launch. Keep
+HTML, previews, sitemaps and all API responses live at the origin. Retain
+[real staging purge and isolation tests](launch-remediation.md#edge-01),
+flood protection and traffic limits. Assume zero CDN reduction in origin
+API demand at [100 simultaneous readers](#publicity-spikes). A proxy can
+still receive IP addresses and credentials on bypassed routes. Review
+its processing separately.
+
+**Why explicit bypass matters.** The [contract](../../../packages/contracts/src/endpoints.ts)
+allows 30 seconds in shared caches and another 30 of stale revalidation
+for public content. [Page and API middleware](../../../apps/api/src/http/cache.ts)
+apply public rules to eligible anonymous responses. Configure bypass
+before lookup and storage regardless of these headers. Preserve v1 and
+browser semantics. Test the effective policy at every provider tier.
+
+**International measurement plan.** Reuse the [browser audit routes](../../../audit/e2e/performance.spec.ts)
+and [regional matrix](#reachability-and-eligibility). On the same release,
+fixtures, networks and device profiles compare a protected origin baseline
+with static-only delivery. Separate cold and repeat visits, peak and quiet
+periods. Record sample counts, errors, incomplete pages, asset hit ratios,
+bytes, p75 largest contentful paint (LCP), p95 first byte and p95 API
+time per region. Repeat after launch with synthetic probes. Do not infer
+international speed from the [local audit](13-public-web.md) or collect
+visitor identifiers for this comparison.
+
+**Later review only.** Investigate repeated regional p75 LCP above
+2.5 seconds as a proposed diagnostic trigger using the [Web Vitals
+guidance](https://web.dev/articles/defining-core-web-vitals-thresholds).
+Preserve the existing local budgets and origin latency tests separately.
+Consider an anonymous cache trial only if repeated public reads explain
+the delay after query and network fixes. Compare against static-only on
+the same workload. Require a reproducible gain, no private or stale
+responses, verified hide and restore, Q77 freshness and a new scope
+decision before changing public behaviour. Never share signed-in reads.
+
+**Price comparison.** [Timeweb Cloud](https://timeweb.cloud/docs/cdn/billing)
+lists ₽1 per resource plus ₽300 monthly prepaid for 250 GB. One resource
+costs ₽301 (USD 3.63 monthly, USD 43.52 annually) for either scope before
+overages. Extra traffic is ₽0.60/GB and requests above one billion per
+account cost ₽1.50 per 10,000. Confirm taxes, customer eligibility and
+actual regions. The [traffic limit](https://timeweb.cloud/docs/cdn/limit)
+suspends service by calendar month while the package renews on its billing
+date. Test alerts and a protected fallback before reaching the limit.
+Verify separate request caps and price [DDoS protection](https://timeweb.cloud/services/cdn)
+independently. The registrar choice does not select this CDN.
+
+Adding that resource to the [receiver example](#notification-placement)
+gives ₽3,067.70 normally, ₽4,847.70 (USD 58.40) at renewal and ₽38,592.40
+(USD 464.95) in a renewal year. Only ₽132.47 (USD 1.60) remains in the
+peak month under Q79 before the other exclusions. Do not approve the
+stack on this subtotal. Include a separate staging package when needed.
+
+Timeweb documents [path clearing](https://timeweb.cloud/docs/cdn/clear)
+and [stale replay during outages](https://timeweb.cloud/docs/cdn/settings/cache).
+Disable stale replay for moderated material. Verify API entitlement,
+purge confirmation and credential bypass. For comparison, [Yandex Cloud CDN](https://yandex.cloud/ru/docs/cdn/concepts/limits)
+lists one purge request per minute and ten paths per request. A single
+[name redaction](../../../apps/api/src/modules/moderation/cache-purge.ts)
+can submit 400 paths for 200 ideas in one batch. At those limits,
+40 separate path requests cannot finish inside the [five-second bridge
+timeout](../../../apps/api/src/modules/moderation/http-cache-purger.ts).
+Test a confirmed broader purge or reject that path. Never mark a queued
+request complete solely on submission.
+
+### Frontend source distribution
+
+**Q81 · A selected 2026-12-31.** At `b6452de` the
+[web build](../../../apps/web/vite.config.ts) enables production source
+maps. The [runtime image](../../../Dockerfile) copies the whole web output.
+The [server](../../../apps/api/src/http/web.ts) serves files under
+`/assets/` with a one-year immutable lifetime, including maps. The
+[release image](../../../deploy/Dockerfile.release) also copies the
+other release's assets. A CDN exclusion alone leaves origin access.
+No live site or published image was tested.
+
+From `apps/web` on Node 24.16.0 and Vite 8.3.8, call Vite's `build`
+with `build.write: false`. Use the existing configuration, then override
+only `build.sourcemap`. Count map assets, external JS references and
+distinct map sources resolving inside `apps/web/src` whose embedded
+UTF-8 text matches the local file exactly. All runs emitted 114 JS,
+28 CSS and 21 font files. Raw map bytes are separate from routine page
+transfer. No build output was replaced.
+
+| Mode     | Map files | Map bytes | JS references | Exact source files |
+| -------- | --------: | --------: | ------------: | -----------------: |
+| Current  |        73 | 4,318,079 |            73 |                120 |
+| Hidden   |        73 | 4,318,079 |             0 |                120 |
+| Disabled |         0 |         0 |             0 |                  0 |
+
+Both map-producing builds embedded content in 66 maps. In 51 maps
+at least one frontend file matched exactly. [Vite's hidden mode](https://vite.dev/config/build-options.html#build-sourcemap)
+only removes references. [Browser debugging](https://developer.chrome.com/docs/devtools/javascript/source-maps)
+can use the original source when maps are available.
+
+Keep original source private. Exclude maps from all public builds.
+Retain local debugging with no extra hosting charge. Verify a local
+breakpoint resolves to the original component. If ever needed for a
+specific incident, use a separate private build for [manual debugging](https://developer.chrome.com/docs/devtools/developer-resources).
+Compiled browser code remains readable. The [release script](../../../deploy/release.mjs)
+combines both images in each direction. [WEB-01](launch-remediation.md#web-01)
+must reject an unsafe older input even when the candidate is clean.
+The licence and repository publication decision remains open.
+
+### Build and registry costs
+
+**2026-12-31 · Cost evidence only.** Use a private repository scenario
+without changing visibility. [Run 33](https://github.com/GwynbleiddRU/ideaproxima/actions/runs/52041749282)
+on `6a3d889` has nine executed jobs. Subtract the first timestamp from
+the last in each job log and round each interval up to a minute.
+Security used about 1 minute, PostgreSQL 2, the two checks 3 each,
+Chromium 5, Firefox 20, WebKit 7, phone WebKit 4 and the stack 8.
+That gives **53 estimated runner-minutes**. This excludes unlogged
+time. Recovery failed before image scanning, artifact upload and
+publication. Measure a successful run and compare the actual usage report.
+
+[GitHub Free](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+lists USD 12 included monthly compute, 500 MB artifact storage and
+10 GB cache per repository. [Standard Linux x64](https://docs.github.com/en/billing/reference/actions-runner-pricing)
+at USD 0.006 per rounded job-minute gives 2,000 equivalent minutes if
+the full allowance is available. Model 65 minutes per complete run plus
+100 monthly minutes for retries and scheduled jobs. With the full allowance:
+
+| Runs/month | Minutes | Compute overage/month | Annualized |
+| ---------: | ------: | --------------------: | ---------: |
+|         20 |   1,400 |                 USD 0 |      USD 0 |
+|         40 |   2,700 |              USD 4.20 |  USD 50.40 |
+
+These are assumptions. At 20 runs with no remaining compute allowance,
+the same usage costs USD 8.40 before fees. Count push and pull request
+runs separately. Check actual plan, other projects, access from Russia,
+payment eligibility, tax and [spending stops](https://docs.github.com/en/billing/how-tos/set-up-budgets).
+Default to no paid overage. If blocked, pause optional runs and keep the
+required checks intact. No publication or billing change authorized.
+
+[CI](../../../.github/workflows/ci.yml) retains the candidate archive
+and SBOM for one day and failed browser artifacts for seven. Measure
+actual stored size and hours. For example, 20 uploads of 300 MB each
+held 24 hours average 200 MB over 30 days before failure artifacts and
+other usage. [GitHub Container Registry](https://docs.github.com/en/billing/concepts/product-billing/github-packages)
+currently lists image storage and bandwidth as free. Recheck registry
+access, package privacy and rates before selection. Price the self-hosted
+release runner and host transfer separately. Keep it isolated from
+untrusted change builds and both shared Beget projects.
 
 ### Reachability and eligibility
 
@@ -411,8 +676,8 @@ for the actual operator with each supplier. The Armenian card alone proves none 
 **Q52 · 2026-12-30.** Codex performs the pre-launch assessment. Independent
 human legal review is optional after launch and carries no committed fee.
 The [service classification review](launch-legal-review.md#initial-website-review)
-may affect the retention schedule, technical requirements and USD 50 monthly
-ceiling. Reprice the applicable requirements before confirming feasibility.
+may affect the retention schedule and technical requirements. Reprice
+them against the [monthly budget](#conditional-budget) before confirming feasibility.
 
 - [152-FZ Article 18(5)](https://www.consultant.ru/document/cons_doc_LAW_61801/cbf4e15b7c330f9372e876cdf2bc928bad7950ef/)
   restricts specified database operations abroad when collecting Russian citizens' personal
@@ -481,7 +746,88 @@ of RUB 81.9726 per USD, the monthly ceiling is about RUB 4,099 before conversion
 One 2-vCPU, 8 GB host at the [published Yandex example rates](https://yandex.cloud/ru/docs/managed-postgresql/pricing)
 would cost 720 × (2 × 1.8792 + 8 × 0.5072) = RUB 5,627.52 (about USD 68.65)
 for compute alone over 30 days including VAT. This example exceeds the budget. Check smaller
-classes and competing services before deciding feasibility. No waiver of managed recovery.
+classes and competing services before deciding feasibility. Q78 preserves the recovery window.
+
+### Database management options
+
+**Q78 · A selected 2026-12-31.** The current
+[deployment requirement](../../../deploy/README.md#before-the-first-release)
+is managed or self-managed PostgreSQL 17 with automated maintenance
+and at least 14 days of point-in-time recovery
+(PITR). Q74 also requires 30 daily full dumps on independent storage and no monthly
+full dumps. The [Bank of Russia reference for 31 December](https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=31.12.2026)
+is ₽83.0028 per dollar. The USD 50 baseline is ₽4,150.14 before fees. After
+[Timeweb renewal](https://timeweb.com/ru/services/domains/prolongation/)
+at ₽1,780, that leaves ₽2,370.14 before the [Q79 exception](#conditional-budget). Recheck
+actual payment rates. Monthly averaging would conceal the annual charge.
+
+**Managed comparison.** Estimates assume one database host for 720 hours,
+without discounts. Prices are illustrative, with VAT where included.
+
+- [Yandex Cloud](https://yandex.cloud/ru/docs/managed-postgresql/concepts/instance-types)
+  lists a smaller `c3-c2-m4` (two vCPUs, 4 GB). New fractional b2 clusters
+  are unavailable. Applying the [published Ice Lake example rates](https://yandex.cloud/ru/docs/managed-postgresql/pricing)
+  to 2 × ₽1.8792 and 4 × ₽0.5072 per hour gives ₽4,166.78 before storage.
+  Verify class-specific rates. The documented 8 GB example above costs
+  ₽5,627.52 for compute. [PITR supports configurable retention](https://yandex.cloud/ru/docs/managed-postgresql/concepts/backup)
+  but archived transactions can lag. Verify the last durable remote commit.
+- [Cloud.ru](https://cloud.ru/products/evolution-managed-postgresql)
+  advertises PITR. At [published rates including VAT](https://cloud.ru/documents/tariffs/evolution/managed-postgresql)
+  a hypothetical 2-vCPU, 4 GB, 20 GB SSD Standard node costs
+  720 × (2 × ₽1.49145 + 4 × ₽0.4026 + 20 × ₽0.016836) = ₽3,549.61.
+  It leaves ₽600.53 in an ordinary month and exceeds the renewal-month
+  allowance alone. Confirm a purchasable shape, version 17, 14-day coverage,
+  permissions and individual eligibility. This is not a verified minimum.
+- [Beget](https://beget.com/ru/cloud/dbaas) lists PostgreSQL 15 and 16.
+  [Selectel](https://docs.selectel.ru/managed-databases/postgresql/backups/)
+  documents seven days of PITR. [Timeweb Cloud](https://timeweb.cloud/docs/dbaas/dbaas-manage/backup)
+  describes physical backups restored to capture time. These sources do
+  not establish the required combination of version and recovery window.
+
+**Self-managed comparison.** A separate managed bill could be avoided
+by running PostgreSQL on a Russian VPS. The owner and backup administrator
+would own patching, replication, archive integrity, monitoring and recovery.
+Colocation adds database contention and simultaneous host loss. Q79
+excludes both shared Beget VPSs from database and recovery duties.
+
+For a price sensitivity check, [HOSTKEY vm.medium](https://hostkey.ru/vps/)
+lists 6 vCPU, 12 GB, 160 GB SSD, IPv4 and 3 TB at 1 Gbit/s for ₽2,100
+monthly. Verify Russian inventory, CPU sharing, IPv4 price, taxes, renewal
+and overage before relying on that listing. Twelve GB is tight with the
+8.75 GiB reference limits, the judge at its limit, PostgreSQL and the OS.
+[FirstVDS SSD Улёт 10.0](https://firstvds.ru/docs/tariffs.html) lists 8 CPUs,
+12 GB, 120 GB, one IPv4 and 100 Mbit/s unlimited for ₽2,629. That plus
+domain renewal alone is ₽4,409. Confirm location and order terms.
+
+Using HOSTKEY as a **partial estimate**, one [Timeweb Standard mailbox](https://timeweb.com/ru/services/mail/)
+at ₽180 and [30 one-GB dumps](#backup-retention-comparison) at ₽68.90
+would leave just ₽21.24 in renewal month. For an illustrative 80 GB
+total storage footprint (30 GB dumps, 30 GB physical bases, 20 GB
+transaction logs), [standard storage](https://yandex.cloud/ru/docs/storage/pricing)
+at the example rate is ₽187.70 after one free GB. That gives ₽2,467.70
+in a normal month and ₽4,247.70 in renewal month, already USD 51.18.
+These are assumptions, not measurements. This excludes standby capacity,
+independent erasure stores, traffic, monitoring, transactional mail, CI,
+restore drills and fees. Neither example proves a USD 50 public launch.
+
+**Decision scope.** [PostgreSQL 17 continuous archiving](https://www.postgresql.org/docs/17/continuous-archiving.html)
+requires physical base backups and a continuous sequence of write-ahead
+logs (WAL). A nightly logical dump cannot supply PITR. [Streaming replication](https://www.postgresql.org/docs/17/warm-standby.html)
+is asynchronous by default and cannot by itself establish the loss limit.
+Test quiet periods, sustained writes and delayed uploads under [DB-01](launch-remediation.md#db-01).
+
+**Operational requirements.** Verify [autovacuum](https://www.postgresql.org/docs/17/routine-vacuuming.html)
+under load. Compare [archive statistics](https://www.postgresql.org/docs/17/monitoring-stats.html)
+with independent remote checks and timed restores. Track the oldest
+acknowledged write missing from remote storage, including quiet periods.
+Check maintenance failures, patch readiness, access controls and trained
+coverage. Rehearse [fencing the former primary](https://www.postgresql.org/docs/17/warm-standby-failover.html)
+to prevent two active writers. Reject automatic production promotion.
+
+Both options preserve PostgreSQL 17, the 14-day recovery window, 30 daily full
+dumps, five-minute maximum loss, four-hour recovery, three consecutive
+weekly passes, deletion replay, privacy checks and owner-only cutover.
+No provider, spending, deployment or residual risk is authorized.
 
 ### Backup retention comparison
 
@@ -601,6 +947,29 @@ Set resource caps, separate service permissions and stop the trial on any regres
 to those projects. Show the incremental bill, any existing subscription needed solely
 for this role and the cost of replacing it if the other project closes. Credit no savings yet.
 
+### Existing VPS options
+
+**Q79 · A selected 2026-12-31.** Keep both projects
+in place and evaluate only isolated public probes or redacted alerts
+on spare capacity. A shared administrator account, disk exhaustion or
+an unrelated deployment could affect private data or recovery. Keep
+databases, backups and recovery keys off shared project hosts.
+
+Exclude relocation and dedicated database or recovery roles. For scale,
+[FirstVDS NVMe Разгон 10.0](https://firstvds.ru/docs/tariffs.html)
+lists two CPUs, 4 GB and 60 GB at ₽1,069 per month (USD 12.88 at the
+[31 December rate](#database-management-options)). This is a comparator,
+not a Beget quote or a saving. No migration or trial authorized.
+
+[Beget bills VPSs hourly](https://beget.com/ru/kb/manual/virtual-servers).
+Check a 744-hour month at the account's normal tariff. Exclude
+[temporary December concessions](https://beget.com/ru/news/2026/billing-resumption).
+Beget's [November recovery report](https://beget.com/ru/news/2026/beget-recovery)
+describes restoring cloud provisioning and monitoring in stages.
+Do not rely on creating a replacement VPS there during a provider outage.
+Keep an independent recovery route and overseas probes regardless of
+which city is used. No impact on either specific VPS is inferred.
+
 ### Monitoring locations
 
 **Q18 · 2026-12-29.** The owner identified Beget VPSs in Saint Petersburg and Moscow,
@@ -698,6 +1067,34 @@ recovery and timely human receipt. Rehearse a [rights-holder notice](launch-lega
 and verify the backup contact path. Confirm retention and document the provider.
 No mailbox, name or paid plan has been provisioned.
 
+### Automated sender and replies
+
+**Q82 · Decision 16 · A selected 2026-12-31.** The
+[sender](../../../apps/api/src/modules/mail/sender.ts) uses one
+`MAIL_FROM` and no explicit `Reply-To`. [RFC 5322 §3.6.2](https://www.rfc-editor.org/rfc/rfc5322.html#section-3.6.2)
+directs ordinary replies to the sender by default. [Mail jobs](../../../apps/api/src/modules/mail/jobs.ts)
+include action links for verification, reset, address changes and export.
+The [templates](../../../apps/api/src/modules/mail/templates/account.ts)
+include them in both plain text and HTML. [Outlook](https://support.microsoft.com/en-us/outlook/change-how-the-original-message-appears-in-replies-and-forwards)
+can quote the original message in a reply. This could copy a live link
+into the support mailbox.
+
+Use `no-reply@ideaproxima.org` with dedicated send-only credentials and
+no reply forwarding to support. Display a prominent localized invitation
+to start a new message using exactly `mailto:support@ideaproxima.org`.
+Display the address for clients without a mail handler. Never prefill
+subject, body, personal details, case references or security links.
+Explain that replies are unavailable and warn against sharing links.
+Keep the in-product appeal route and help for users who cannot sign in.
+Verify rejection of direct replies before accepting the body. Handle
+delivery failures separately. Test accidental forwards independently.
+
+Preserve Q23's single private mailbox and six aliases. No extra
+inbox is assumed. Confirm the provider allows a separate outbound identity
+and price any charge before selection. Test [MAIL-01](launch-remediation.md#mail-01),
+including accidental forwards, Q72 diagnostics and Q73 correspondence
+retention. No provisioning or sending authorized.
+
 ### Transactional mail
 
 The owner uses multiple Gmail and Mail.ru SMTP accounts. The [sender](../../../apps/api/src/modules/mail/sender.ts)
@@ -780,7 +1177,7 @@ combined Timeweb renewals to RUB 3,590 (about USD 43.80) at current prices.
 
 At the December 29 reference rate above, allow USD 20.01 to register the .org and USD 21.71
 to renew annually (USD 1.81 per month on average). The renewal leaves about USD 28.29
-for everything else that month if paid in one transaction. With a hard USD 50 limit, verify
+for everything else that month if paid in one transaction. For the USD 50 baseline, verify
 that a [registrar balance](https://timeweb.com/ru/docs/domeny/registraciya-i-prodlenie/registraciya-i-prodlenie-domena/)
 can be funded in smaller amounts before relying on that option. Count each actual payment
 once and check exchange rates, fees and future prices before renewal.

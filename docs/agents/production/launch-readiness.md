@@ -1,10 +1,44 @@
 # Launch readiness · Step 41 · 2026-12-27
 
+**Q82 · 2026-12-31.** The outbound identity is `no-reply@ideaproxima.org`.
+Direct users to compose a fresh message to `support@ideaproxima.org`.
+[MAIL-01](launch-remediation.md#mail-01) remains open for all eight message
+types, delivery, credential separation and reply handling.
+
+**Q81 · 2026-12-31.** Keep original frontend source private. Require
+[WEB-01](launch-remediation.md#web-01) for both release directions and
+local debugging. The production build still includes maps. The code
+licence decision remains separate from application launch.
+
+**Q80 · 2026-12-31.** Only versioned static assets may enter the public
+CDN cache at launch. Require [EDGE-01](launch-remediation.md#edge-01)
+including a separate isolated purge rehearsal and regional measurements.
+The [source map check](launch-infrastructure.md#frontend-source-distribution)
+is local build evidence. Neither provider verification nor launch approval
+has been obtained.
+
+**Q79 · 2026-12-31.** Keep both existing projects running. Limit Beget
+reuse to isolated monitoring and notifications. The [conditional budget](launch-infrastructure.md#conditional-budget)
+allows up to USD 60 for a material infrastructure benefit. Affordability
+and human receipt during outages remain unproved. GD-08 stays open.
+
+**Q78 · 2026-12-31.** Managed service references below describe the
+December 27 candidate. Self-managed PostgreSQL 17 now also qualifies for
+evaluation with automated maintenance and the same recovery, security
+and spending gates. [DB-01](launch-remediation.md#db-01) remains open.
+No live recovery evidence or change in verdict.
+
 **Step 41A update · 2026-12-31.** Q75 confirms limited owner-only
 [evidence preservation](launch-legal-review.md#dispute-evidence). Audit and
 expiry tests remain open. The [dependency review](launch-risks.md#dependency-deadlines)
-identifies available patches and proposed deadlines. The [ASVS work list](launch-remediation.md#asvs-remediation)
+records Q76's approved deadlines and mandatory pre-launch fixes for Hono,
+minimatch and fflate. All three are still open. The [ASVS work list](launch-remediation.md#asvs-remediation)
 covers all 19 unresolved rows. The historical results below are unchanged.
+
+**Q77 · 2026-12-31.** The owner permits background aggregate updates after
+[PERF-W1](launch-remediation.md#perf-w1) proves freshness and immediate
+durable writes, personal choices, moderation and visibility. PERF-1 and
+GD-03/04 remain open. No deployment configuration changed.
 
 **Decision 8 update · 2026-12-30.** Q55 selects CC BY 4.0 for contributors’
 original public writing. [LIC-01](launch-remediation.md#lic-01) tracks the

@@ -8,7 +8,7 @@ the interview's starting revision. No fresh launch review or risk acceptance is 
 
 ## Interview position
 
-Last answered · Q75. No purchase, publication, DNS change or deployment has been approved.
+Last answered · Q82. No purchase, publication, DNS change or deployment has been approved.
 Ask one question at a time. Record each response with its date, rationale, dependencies and
 required proof. Skip matters already answered voluntarily. A request for clarification leaves
 the decision open.
@@ -16,8 +16,8 @@ the decision open.
 **Q01 · Confirmed 2026-12-29 · Decision 12**
 
 The owner chose G, the lowest realistically sustainable configuration, with a hard ceiling
-of **USD 50 per month** for all initial production infrastructure. USD 600 is the maximum
-over twelve months. Check individual bills including tax, usage, renewal months and payment
+of **USD 50 per month** for all initial production infrastructure. Q79 adds a conditional
+USD 60 exception. Check individual bills including tax, usage, renewal months and payment
 fees. Keep setup costs separate. Identify any shortfall against mandatory gates.
 See the [initial budget analysis](launch-infrastructure.md). Cost minimisation is delegated.
 
@@ -678,7 +678,7 @@ verify final removal and exception handling across the six aliases.
 Keep [30 daily encrypted full backups](launch-legal-review.md#database-backup-retention)
 and discontinue monthly full backups. Allow a month to discover corruption
 while reducing private data exposure. Preserve the five-minute loss limit,
-four-hour recovery, at least 14 days of managed point-in-time recovery,
+four-hour recovery, at least 14 days of point-in-time recovery (see Q78),
 independent storage, weekly drills and owner-only cutover. Reapply erasures
 and remove expired private data before reopening. [RET-12](launch-remediation.md#ret-12)
 and [REC-01](launch-remediation.md#rec-01) must prove both. The existing
@@ -694,11 +694,80 @@ lapse. Preserve required records separately. This protects specific claims
 without extending routine storage. [RET-13](launch-remediation.md#ret-13)
 must prove expiry, access controls and recovery. No case approved here.
 
-**Next question · Q76**
+**Q76 · Confirmed 2026-12-31 · Plan 10 D**
 
-Which deadlines should apply to fixing vulnerable dependencies?
+Apply [dependency remediation deadlines](launch-risks.md#dependency-deadlines)
+of 72 hours for critical, seven days for high, 30 days for moderate and
+90 days for low severity. Contain active exploitation immediately regardless
+of rating. This leaves time to test routine patches while prioritizing urgent
+threats. Fix Hono, minimatch and fflate before launch even if the severity
+deadline is later. [DEP-01](launch-remediation.md#dep-01) requires a clean
+rescan for each ID and regression evidence. No risk accepted.
 
-See the [proposed policy and three open advisories](launch-risks.md#dependency-deadlines).
+**Q77 · Confirmed 2026-12-31 · Plans 02 B and 09 B/C**
+
+Allow [background refresh of aggregate idea metrics](launch-infrastructure.md#metric-freshness-and-write-latency)
+only after successful testing. Target visibility within two seconds of
+commit for at least 95% of affected writes. Keep contributions, personal
+choices, moderation and visibility changes immediate and durable. This
+allows multiple writes to share a calculation without weakening the
+transaction. [PERF-W1](launch-remediation.md#perf-w1) must prove timing,
+correctness and recovery. No mode change or GD-03/04 acceptance.
+
+**Q78 · Confirmed 2026-12-31 · Decision 12**
+
+Allow [self-managed PostgreSQL 17](launch-infrastructure.md#database-management-options)
+with automated maintenance and verified recovery. This broadens the search
+within USD 50 per month. Managed offers remain eligible. The owner and
+restricted backup administrator would take on maintenance and incident
+response. Keep all security and recovery requirements including Q74,
+three consecutive weekly passes and explicit owner-only production cutover.
+[DB-01](launch-remediation.md#db-01) must prove the selected configuration.
+No hosting choice, cost saving or risk acceptance implied.
+
+**Q79 · A confirmed 2026-12-31 · Decision 12**
+
+Keep both other projects running. Use spare capacity only for isolated
+monitoring and notifications. The owner delegated [placement](launch-infrastructure.md#notification-placement).
+Pilot ntfy away from the origin on one Beget VPS, keep the PC optional
+and preserve independent email, monitoring and escalation. Verify
+[OBS-02](launch-remediation.md#obs-02) and [OBS-03](launch-remediation.md#obs-03)
+before relying on this arrangement. No access or relocation authorized.
+
+Q79 amends Q01 and Q78. Keep the lowest sustainable cost within USD 50
+per month by default. Allow up to **USD 60 in a month** when it makes
+a [material infrastructure difference](launch-infrastructure.md#conditional-budget).
+Document the benefit and full peak bill. Keep Q08 setup capped at USD 50
+total and obtain separate purchase authorization.
+
+**Q80 · A confirmed 2026-12-31 · Decision 12**
+
+Limit the [launch CDN](launch-infrastructure.md#public-delivery-options)
+to versioned static assets. Keep HTML, previews, sitemaps and all API
+responses out of shared caches even after staging passes. Measure actual
+international performance. Reconsider selected anonymous reads later only
+if needed, preserving privacy, moderation, immediate visibility changes
+and Q77 freshness. This reduces exposure to stale or personalized copies.
+[EDGE-01](launch-remediation.md#edge-01) remains mandatory. No provider
+selection or waiver of the real purge drill.
+
+**Q81 · A confirmed 2026-12-31 · Plans 10 A/D and 13 B**
+
+Keep original frontend source private. Exclude source maps from public
+builds, including rollback assets, and retain local debugging. The
+[build comparison](launch-infrastructure.md#frontend-source-distribution)
+found 120 exact source files even with hidden maps. Require [WEB-01](launch-remediation.md#web-01)
+before public packaging. Compiled browser code remains accessible.
+Repository publication and the software licence remain separate decisions.
+
+**Q82 · A confirmed 2026-12-31 · Decision 16**
+
+Send automated emails from `no-reply@ideaproxima.org` using separate
+credentials. Include a prominent localized [new message link](launch-infrastructure.md#automated-sender-and-replies)
+to `support@ideaproxima.org` so clients need not quote a security link.
+Keep the six inbound aliases, one private mailbox and human coverage.
+[MAIL-01](launch-remediation.md#mail-01) must prove separation, delivery,
+reply handling and safe templates. No address has been provisioned.
 
 ## Inherited decisions
 
@@ -729,7 +798,14 @@ An implementation choice does not dispose of a launch risk.
 | 19  | Description and preview card approved 2026-12-21                         | Verify preview at the public edge.                                                                                                               |
 | 20  | After launch, Step 43                                                    | Verified self-service remains a proposal.                                                                                                        |
 
-## Dependencies for the interview
+## Evidence needed for the remaining owner decisions
+
+The next provider decision depends on a complete quote and comparable
+capacity and recovery evidence. Keep private testing until the owner
+chooses a qualifying package. Do not repeat Q01–82. Ask one question
+when evidence is ready, starting with “Do you approve the proposed
+provider combination for a separately budgeted isolated staging trial?”
+Approval of a design alone grants no permission to spend or deploy.
 
 - Check the existing providers, host locations, project isolation, peak headroom and
   ongoing cost before relying on spare capacity. Clarify long-term operating expectations.
@@ -738,8 +814,8 @@ An implementation choice does not dispose of a launch risk.
   Final project approval belongs to the owner after Codex review under Q52.
 - Match language coverage and public contacts to actual people, including absences,
   independent appeals, emergency response and authority to handle private records.
-- Review registration disclosure, dependency deadlines, translation risk and permitted
-  delay in derived metrics. Preserve immediate durable facts. Record specific risk decisions
+- Verify registration disclosure fixes, dependency deadlines and Q77 freshness.
+  Review translation risk. Preserve immediate durable facts. Record specific risk decisions
   separately from product preferences.
 - Compare private testing, minimum public service, recommended production and growth.
   Keep the [recovery and monitoring conditions](launch-readiness.md#5-operations) visible

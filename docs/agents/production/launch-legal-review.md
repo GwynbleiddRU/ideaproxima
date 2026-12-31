@@ -1190,7 +1190,7 @@ provides otherwise. This is conditional. No automatic backup exception
 has been established. Map shorter deadlines, deletion triggers, technical
 feasibility and legal obligations for each class before approving storage.
 
-Preserve managed point-in-time recovery for at least 14 days, independent
+Preserve point-in-time recovery for at least 14 days under Q78, independent
 encrypted storage, five-minute loss and four-hour recovery targets, erasure
 replay, weekly drills and owner-only cutover under every option.
 [PostgreSQL 17](https://www.postgresql.org/docs/17/continuous-archiving.html)

@@ -28,8 +28,8 @@ The procedures below cover configuration, operator commands and ongoing maintena
 - **One stateless API** (Node.js ≥ 22.19) runs `apps/api/dist/main.js`. On `PORT` it serves the API at `/v1` and the
   built web app (`apps/web/dist`) outside `/v1`. The web app's files are read once at startup and served from
   memory, brotli- or gzip-compressed: hashed assets (`/assets/*`) with `Cache-Control: immutable` for a year, the
-  HTML shell with `no-cache` and a Content-Security-Policy. A CDN or reverse proxy in front may cache `/assets/*`
-  indefinitely.
+  HTML shell with `no-cache` and a Content-Security-Policy. At launch allow shared caching only
+  for verified versioned static assets under the [edge rules](../../deploy/edge.md).
 - **One dedicated worker** runs `apps/api/dist/worker.js` from the same image. It alone connects to both private inference servers. Caddy handles public HTTPS.
 - **One external PostgreSQL database**, version 17 in the reference deployment. The API supports 16 or newer with UTF8 encoding and the ICU locale provider. PostgreSQL 17 also supports the built-in provider with locale `C.UTF-8`. Compose sets the required initdb flags for a fresh local volume. For incompatible locales, provision a compatible database, restore a tested backup and verify readiness before switching traffic. Changing the Compose environment only affects new volumes.
 - **PGlite is for development and tests only.** Do not run production on `pglite:` URLs (single process, no
@@ -127,11 +127,16 @@ Every minute the worker removes rate-limit timestamps that expired more than a m
 Daily reconciliation samples up to 25 ideas, repairs their metrics and increments
 `metrics_reconcile_drift_total` once per repaired idea. Ideas with an outstanding refresh are skipped.
 
-In async mode the writer sees its stance or rating immediately. Aggregate signals and lens rankings
-catch up when the worker processes the idea. A new idea can have `signals.computedAt = null`;
+Q77 permits asynchronous aggregate refresh only after [qualification](../agents/production/launch-remediation.md#perf-w1).
+Contributions, personal choices, moderation and visibility changes must remain
+immediate and durable. The worker refreshes aggregate signals. Ranked lists
+can reuse a generation for one minute and continuations for ten minutes.
+A new idea can have `signals.computedAt = null`;
 afterward this field reports the most recent change among its stored metric rows. Scrape the worker
-for refresh duration and drift, and monitor oldest pending age for backlog. The staleness target is p95
-below two seconds. Run the rebuild command for an immediate recomputation in either mode.
+for refresh duration and drift, and monitor oldest pending age for backlog.
+Require aggregate visibility at the origin within two seconds of commit for
+at least 95% of affected writes. Measure per write even when refresh jobs
+are shared. Run the rebuild command for an immediate recomputation in either mode.
 
 Run the operator command against the same database. Listing shows the 100 newest matching IDs.
 A manual retry grants one additional attempt. Pending work with the same key covers the retry.
@@ -262,8 +267,10 @@ with no actor.
   Use PostgreSQL to verify enforced database deadlines and contention.
 - **History guards:** migration `0001_history_guards.sql` installs triggers that make recorded facts
   append-only. They also stop accidental `UPDATE`/`DELETE` by operators. That is intended.
-- Require at least 14 days of managed PITR and a separate encrypted nightly dump in another region or
-  provider. Keep 30 daily full backups and discontinue monthly full backups.
+- Managed and self-managed PostgreSQL 17 require automated maintenance and
+  [verified recovery](../agents/production/launch-remediation.md#db-01).
+  Require at least 14 days of PITR and a separate encrypted nightly dump in another
+  region or provider. Keep 30 daily full backups and discontinue monthly full backups.
   The current job still retains monthly copies. Require [RET-12](../agents/production/launch-remediation.md#ret-12)
   before launch. Follow the [recovery guide](../../deploy/recovery/README.md)
   for the scheduled jobs, storage credentials, erasure gate and restore verification. Only successful
@@ -279,6 +286,11 @@ Use the [edge requirements](../../deploy/edge.md) before configuring a CDN and t
 [rotation procedure](../../deploy/secret-rotation.md) before replacing deployment credentials.
 CI gates releases on high-severity dependency findings, source and image secret scans, and candidate
 image vulnerability scans. Look up the CycloneDX SBOM by the published image digest.
+Check the [dependency deadlines](developer-guide.md#dependency-policy) and
+[open findings](../agents/production/launch-risks.md#three-open-advisories) separately.
+Contain active exploitation immediately at any severity and page the owner.
+Escalate after 30 minutes without acknowledgement. Record containment and
+verified repair separately. Block launch until all three advisory fixes are verified.
 
 Production registration uses a five-minute, network-bound proof of work. Provision a separate random
 `CHALLENGE_SECRET` on every API instance and keep their clocks synchronized with PostgreSQL.
@@ -541,7 +553,7 @@ and health or breaker state. They have no account fields.
 | SMTP provider, sign-in providers and operator correspondence                            | Address, message and delivery data, federated login identifiers and contact or incident records to deliver mail, authenticate and respond to requests                                                                                                                                                                                  | Q72 delivery metadata ≤14 days from first submission. No tracking, unnecessary archives, bodies or tokens in diagnostics. Q73 routine correspondence ≤14 days from resolution. Preserve active enquiries, necessary evidence, shorter deadlines and legal duties. Verify provider expiry. Sign-in rules pending                | Service owner, [mail delivery](runbooks/mail-delivery.md) and [legal removal](runbooks/legal-removal.md)                   |
 | Inference processes and optional shared cache                                           | Content transiently sent to private classifiers, or public responses temporarily cached at the edge                                                                                                                                                                                                                                    | Inference prompt logging disabled. Cache uses origin expiry and `cache.purge` after visibility changes. Shared HTML and API caching remain disabled pending provider evidence                                                                                                                                                  | Worker and edge operators, [inference outage](runbooks/moderation-model.md) and [legal removal](runbooks/legal-removal.md) |
 | Release preflight volume                                                                | Private database dumps for deployment preflight                                                                                                                                                                                                                                                                                        | Hourly [host job](../../deploy/preflight-retention.crontab) removes matching complete or partial files at 30 days                                                                                                                                                                                                              | Release operator, [data expiry](runbooks/retention.md)                                                                     |
-| Off-site dumps, managed WAL, restore scratch space, erasure journal and receipts        | Database snapshots, captured writes and protected deletion markers for disaster recovery                                                                                                                                                                                                                                               | Q74 requires 30 daily full dumps and no monthly copies. Nightly code retains 12 monthly generations. Verify lifecycle and version expiry. Require managed PITR for at least 14 days. Destroy scratch copies after verification. Keep journal and receipts through every restorable copy. No safe journal pruning procedure yet | Recovery operator, [database recovery](runbooks/database-recovery.md)                                                      |
+| Off-site dumps, WAL archive, restore scratch space, erasure journal and receipts        | Database snapshots, captured writes and protected deletion markers for disaster recovery                                                                                                                                                                                                                                               | Q74 requires 30 daily full dumps and no monthly copies. Nightly code retains 12 monthly generations. Verify lifecycle and version expiry. Require verified PITR for 14 days or more. Destroy scratch copies after verification. Keep journal and receipts through every restorable copy. No safe journal pruning procedure yet | Recovery operator, [database recovery](runbooks/database-recovery.md)                                                      |
 
 ## Scaling
 
@@ -625,8 +637,9 @@ Multiple API instances can share endpoint budgets with `RATE_LIMIT_STORE=postgre
 
 1. Evaluate the existing `METRICS_REFRESH_MODE=async` with a dedicated worker when signal writes exceed the
    latency or contention thresholds in the scaling notes. Measure write-to-visible lag alongside throughput.
-2. Enable shared HTML and API caching only after verifying the selected provider against the
-   [edge requirements](../../deploy/edge.md).
+2. Keep shared HTML and API caching disabled at launch. Revisit anonymous public reads only if
+   [international measurements](../agents/production/launch-infrastructure.md#public-delivery-options)
+   justify it and the [edge requirements](../../deploy/edge.md) still pass.
 3. Read replicas for public read traffic when the documented threshold is reached.
 4. Semantic search (pgvector) in the same database.
 

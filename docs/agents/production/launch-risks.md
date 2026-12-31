@@ -22,35 +22,33 @@ the launch decision.
 
 ## Dependency deadlines
 
-**Q76 · Proposed 2026-12-31 · plan 10 D.** The [candidate report](launch-readiness.md#3-security)
+**Q76 · A selected 2026-12-31 · plan 10 D.** The [candidate report](launch-readiness.md#3-security)
 recorded these three findings on 2026-12-27. The current [CI gate](../../../.github/workflows/ci.yml)
 fails at high severity. [Dependabot](../../../.github/dependabot.yml) checks weekly.
 Neither sets a repair deadline. [OWASP ASVS 5.0.0](https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/docs_en/OWASP_Application_Security_Verification_Standard_5.0.0_en.csv)
 15.1.1 and 15.2.1 require an update policy and evidence of timely action.
-The times below are project proposals. No risk accepted or deadline approved.
+The owner approved these project deadlines. No risk accepted.
 
-| Policy                      | Critical | High   | Moderate | Low     |
-| --------------------------- | -------- | ------ | -------- | ------- |
-| A · Small team, recommended | 72 hours | 7 days | 30 days  | 90 days |
-| B · Faster patch cycle      | 24 hours | 3 days | 14 days  | 30 days |
+| Severity | Critical | High   | Moderate | Low     |
+| -------- | -------- | ------ | -------- | ------- |
+| Fix by   | 72 hours | 7 days | 30 days  | 90 days |
 
 Use elapsed calendar time from the later of first credible notice (including
 public disclosure) and first affected use in this project. A later scan,
 patch release or version change within the affected range never resets time.
-Contain known active exploitation immediately regardless of rating. Disable
-or isolate the affected path within 24 hours at most, sooner if required.
-Treat it as critical or keep it disabled until corrected. Page under Q32.
+Contain active exploitation immediately regardless of rating. Disable
+or isolate the affected path immediately if needed. Page under Q32.
+Apply critical priority without extending an earlier deadline.
 Start containment and remediation in parallel. Require a tested fix or
 removal by the deadline. If no compatible fix exists, isolate, escalate and
 record the unresolved finding. Mitigation cannot silently close or extend it.
 
 The owner is accountable for review and release. Codex can prepare targeted
-changes and tests. Propose daily automated checks for new advisories, weekly
+changes and tests. Plan daily automated checks for new advisories, weekly
 triage, monthly routine patch and minor updates, and quarterly review of
 majors, pins and support dates. Include runtime, build, CI and image
 components. Review constraints before upgrades. Preserve the high/critical
-gate and block overdue releases. Option B leaves less time for regression
-testing and requires more frequent releases. No new subscription assumed.
+gate and block releases with overdue findings. No new subscription assumed.
 Measure hosted runner usage. Track fixes through rollout by digest.
 
 ### Three open advisories
@@ -58,16 +56,17 @@ Measure hosted runner usage. Track fixes through rollout by digest.
 **Fix all three before launch · [DEP-01](launch-remediation.md#dep-01).**
 Reviewed 2026-12-31 at `a983c81` using the [lockfile](../../../package-lock.json),
 `npm ls hono fflate minimatch --all`, imports, public npm metadata and the
-linked GitHub advisories. Dates below illustrate option A, using the earlier
-of each proposed deadline and launch. The advisory date is the publication
-date used for this comparison. Reconcile any earlier notice. No new full
+linked GitHub advisories. All three are open. Fix each by its listed
+deadline or before public launch, whichever comes first. The advisory
+publication date is the first known notice used here. Reconcile any earlier
+notice and record precise times in the automation. No new full
 security scan, install, deployment or compatibility test was performed.
 
-| ID     | Package and severity                                                         | Published  | First locked | First fixed on this line | Proposed A deadline |
-| ------ | ---------------------------------------------------------------------------- | ---------- | ------------ | ------------------------ | ------------------- |
-| DEP-R1 | [Hono](https://github.com/advisories/GHSA-fchq-xxfc-3c5m) 4.13.18 · low      | 2026-12-12 | 2026-11-16   | 4.13.26                  | 2027-03-12          |
-| DEP-R2 | [minimatch](https://github.com/advisories/GHSA-3924-r96c-gp9w) 11.0.8 · low  | 2026-11-30 | 2026-11-16   | 11.0.10                  | 2027-02-28          |
-| DEP-R3 | [fflate](https://github.com/advisories/GHSA-px8p-9vwx-vf98) 0.8.2 · moderate | 2026-07-22 | 2026-12-14   | 0.8.3                    | 2027-01-13          |
+| ID     | Package and severity                                                         | Published  | First locked | First fixed on this line | Severity deadline |
+| ------ | ---------------------------------------------------------------------------- | ---------- | ------------ | ------------------------ | ----------------- |
+| DEP-R1 | [Hono](https://github.com/advisories/GHSA-fchq-xxfc-3c5m) 4.13.18 · low      | 2026-12-12 | 2026-11-16   | 4.13.26                  | 2027-03-12        |
+| DEP-R2 | [minimatch](https://github.com/advisories/GHSA-3924-r96c-gp9w) 11.0.8 · low  | 2026-11-30 | 2026-11-16   | 11.0.10                  | 2027-02-28        |
+| DEP-R3 | [fflate](https://github.com/advisories/GHSA-px8p-9vwx-vf98) 0.8.2 · moderate | 2026-07-22 | 2026-12-14   | 0.8.3                    | 2027-01-13        |
 
 - **DEP-R1.** The affected Lambda integration could misroute requests.
   The [API entry](../../../apps/api/src/main.ts) uses the Node adapter.
@@ -86,9 +85,48 @@ security scan, install, deployment or compatibility test was performed.
   Evaluate 0.8.4 with the existing export and erasure tests.
 
 First versions traced to `a271920` and `dc23290`. Recheck maintained patch
-releases and all advisories at implementation. Under B the illustrative
-fflate and minimatch dates have already passed. Prioritize a single tested
-repair batch now under either policy. Low expected exposure is provisional.
+releases and all advisories at implementation. Prioritize a single tested
+repair batch by the first deadline, fflate on 2027-01-13, or before
+launch if sooner. Low expected exposure is provisional.
+
+## PERF-WR1
+
+**Fix before launch · GD-03/04 · 2026-12-31.** A vote can commit after
+the client loses confirmation. A user can retry unnecessarily or see an
+old total. The [growth test](game-day.md#growth-measurement) also lost
+readiness. Compare both refresh modes, prove outcome reconciliation,
+immediate personal state and bounded aggregate delay under [PERF-W1](launch-remediation.md#perf-w1).
+Q77 permits background refresh only after testing. No performance failure accepted.
+
+## EDGE-R1
+
+**Control before launch · Q80 · 2026-12-31.** A provider that follows
+origin cache headers by default could serve a stale idea even after a
+moderator hides it. Credential mishandling could expose private reads.
+Use explicit static-only rules and require [EDGE-01](launch-remediation.md#edge-01)
+on the actual provider. International latency remains unknown. Measure
+it separately and keep the restriction after successful staging tests.
+
+## WEB-R1
+
+**Fix before public packaging · Q81 confirmed · 2026-12-31.**
+Current builds include [original browser source](launch-infrastructure.md#frontend-source-distribution)
+inside debug files. Any reader could retrieve those files if this output
+were served unchanged. No live exposure or secret disclosure established.
+Use [WEB-01](launch-remediation.md#web-01) to prevent accidental distribution
+in either release generation. An older image can reintroduce maps on
+rollback. Verify both inputs and local debugging. No risk or publication approved.
+
+## DB-R1
+
+**Open launch dependency · Q78 confirmed · 2026-12-31.** Neither management
+option has proved automated maintenance, recovery, security and the full
+[monthly budget](launch-infrastructure.md#conditional-budget) together.
+Self-management moves maintenance and recovery to
+the operator and may concentrate failures on one host. The renewal month
+can exceed the budget even when ordinary months fit. Require [DB-01](launch-remediation.md#db-01)
+and a full cost reconciliation. No relaxation of recovery objectives,
+provider selection or risk acceptance.
 
 ## AUTH-R1
 
@@ -327,6 +365,12 @@ No risk accepted.
 
 ## MAIL-R1
 
+**Q82 · 2026-12-31.** A reply could copy an active link into correspondence.
+Require a fresh, empty support message and a separate send-only identity.
+Forwarding remains possible. Verify handling of accidental disclosure
+without reproducing the link in tickets, logs or replies under
+[MAIL-01](launch-remediation.md#mail-01). No live mailbox verified.
+
 **Open · 2026-12-30 · decision 16.** A time-sensitive notice may go unanswered
 while the sole mailbox operator is unavailable. The owner will choose an emergency
 correspondence backup before launch under Q24. Q43 limits action to logged
@@ -372,6 +416,13 @@ the [recovery gate](../../../deploy/recovery/README.md#recovery-gate). No risk a
 when the phone loses data access. Both candidate VPSs also share Beget. A provider
 outage could obscure the original incident. Q29 selects the channels. No delivery
 rate, VPS capacity or provider independence has been verified.
+
+**Q79 · 2026-12-31.** The [chosen pilot](launch-infrastructure.md#notification-placement)
+keeps the existing projects online. An independent receiver removes
+the application and push hosts from the email and escalation path.
+That receiver can itself fail. Test missed heartbeats, independent
+owner contact, durable pending deadlines and recovery without duplicate
+escalation. Price any required redundancy before claiming affordability.
 
 The [Q30 comparison](launch-infrastructure.md#iphone-alert-channel) identifies shared
 Apple push and device dependencies. Telegram on the same iPhone cannot cover every

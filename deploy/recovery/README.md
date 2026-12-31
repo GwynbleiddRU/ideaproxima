@@ -7,7 +7,8 @@ apply to the synthetic rehearsal.
 
 ## Provision before enabling erasure
 
-1. Require managed PostgreSQL 17 PITR for at least 14 days. Confirm archived WAL freshness, retention,
+1. Require automated maintenance and at least 14 days of tested PITR on managed or self-managed PostgreSQL 17.
+   Verify independent alerts and safe write suspension on archive failure. Confirm archived WAL freshness, retention,
    restore permissions and recovery into a private, disconnected destination. Test the actual provider,
    workload size and network before launch. Keep the primary and recovery secret stores independent.
 2. Provision **two independent durable remote directories** outside the primary failure domain. The worker
@@ -95,7 +96,7 @@ so there is always a known post-backup erasure. Record three consecutive success
 ## Recovery gate
 
 Fence the old primary, all writers and worker processes. Keep the recovery network closed to traffic
-and outbound delivery. Restore into a new isolated target using managed PITR and a verified transaction
+and outbound delivery. Restore into a new isolated target using PITR and a verified transaction
 boundary. For the logical fallback use the matching tools and authenticated object, never a partial file.
 The automated drill always destroys its scratch database. For actual recovery, retain a separate private
 destination, validate counts and guards against the recovery point, then run in the matching image with
