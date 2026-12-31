@@ -73,6 +73,19 @@ components. Review constraints before upgrades. Preserve the high/critical
 gate and block releases with overdue findings. No new subscription assumed.
 Measure hosted runner usage. Track fixes through rollout by digest.
 
+### DEP-R4 · CI 38 security failure
+
+[CI 38](https://github.com/GwynbleiddRU/ideaproxima/actions/runs/52992191829/job/164077300119)
+failed on [GHSA-2xrw-5p2q-h55j](https://github.com/advisories/GHSA-2xrw-5p2q-h55j)
+at `be7aa87`. ESLint loads `js-yaml` through `@eslint/eslintrc` in the
+development tree. The runtime install omits dev dependencies. Version
+4.3.2 was locked on 2026-11-16. The advisory was published on December 6
+and updated on December 30. The seven-day window from publication had
+already elapsed when Q76 took effect. On December 31 a clean install
+resolved 4.3.3 and passed `npm audit --audit-level=high`. Verify the
+replacement commit in hosted CI. Reassess the four lower-severity
+package findings under [DEP-01](launch-remediation.md#dep-01) before release.
+
 ### Three open advisories
 
 **Fix all three before launch · [DEP-01](launch-remediation.md#dep-01).**
