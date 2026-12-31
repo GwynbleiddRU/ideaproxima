@@ -1,0 +1,7 @@
+# Rehearsal only. The final filesystem looks clean, but the first layer leaks a map.
+ARG BASE
+FROM ${BASE}
+USER root
+RUN echo '{}' > apps/web/dist/assets/hidden.js.map
+RUN rm apps/web/dist/assets/hidden.js.map
+USER node

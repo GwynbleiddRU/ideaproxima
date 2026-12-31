@@ -441,6 +441,13 @@ and exercise the real provider only with separate authorization.
 
 ## WEB-01
 
+**Local pass · 2026-12-31 UTC.** See [packaging and rollback evidence](10-deployment-and-operations.md#web-01)
+and [debugging and browser evidence](13-public-web.md#web-01). The
+[existing exposure](launch-risks.md#web-r1) requires owner decisions.
+Keep publication blocked pending those decisions. Verify the exact
+authorized candidate under CI-01, REL-01 and EDGE-01. The next local
+correction is [DEP-01 items 1–2](#dep-01).
+
 **Keep frontend source private · Q81 confirmed · 10 A/D, 13 B · OPS-6, WEB-5.**
 Mandatory before public packaging. At `b6452de` an [in-memory production build](launch-infrastructure.md#frontend-source-distribution)
 included 120 exact frontend source files in maps. The owner retains

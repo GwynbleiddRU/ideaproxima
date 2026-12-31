@@ -14,6 +14,7 @@ const SCRIPT = `console.log(${JSON.stringify("x".repeat(4000))});`;
 let h: Harness;
 let root: string;
 let app: ReturnType<typeof createApp>;
+const privateFiles = ["app-abc123.js.map", "app.css.MAP", "app.js.map.br", "main.tsx", "main.scss"];
 
 beforeAll(async () => {
   h = await createHarness();
@@ -22,6 +23,7 @@ beforeAll(async () => {
   writeFileSync(join(root, "index.html"), INDEX);
   writeFileSync(join(root, "favicon.svg"), "<svg/>");
   writeFileSync(join(root, "assets", "app-abc123.js"), SCRIPT);
+  for (const name of privateFiles) writeFileSync(join(root, "assets", name), "private");
   app = createApp({ db: h.db, config: loadConfig({ NODE_ENV: "test" }), webRoot: root });
 });
 afterAll(async () => {
@@ -50,6 +52,17 @@ describe("the web app served by the API process", () => {
     expect(api.headers.get("content-type")).toContain("application/json");
     expect(((await api.json()) as { apiVersion: string }).apiVersion).toBe("v1");
     expect((await app.request("/", { method: "POST", headers: html })).status).toBe(404);
+  });
+
+  it("never serves maps or source files left in a stale web root", async () => {
+    for (const name of privateFiles) {
+      for (const method of ["GET", "HEAD"]) {
+        const response = await app.request("/assets/" + name + "?v=1", { method });
+        expect(response.status).toBe(404);
+        expect(response.headers.get("cache-control")).toBe("no-store");
+        expect(await response.text()).not.toContain("private");
+      }
+    }
   });
 
   it("caches hashed assets for a year and compresses them", async () => {

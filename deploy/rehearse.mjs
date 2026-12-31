@@ -4,14 +4,15 @@ import { randomBytes } from "node:crypto";
 import process from "node:process";
 
 import { chromium, expect } from "@playwright/test";
-import { docker, release, stack } from "./release.mjs";
+import { checkMaps, docker, release, stack } from "./release.mjs";
 
 const project = "ipx-smoke-" + randomBytes(5).toString("hex");
 const port = process.env.APP_PORT ?? "33333";
 const origin = `http://127.0.0.1:${port}`;
 const password = randomBytes(24).toString("hex");
-const previous = "ipx-smoke33:previous";
-const candidate = "ipx-smoke33:candidate";
+const repository = process.env.REHEARSAL_REPOSITORY ?? "ipx-smoke33";
+const previous = repository + ":previous";
+const candidate = repository + ":candidate";
 const broken = project + ":broken";
 Object.assign(process.env, {
   APP_PORT: port,
@@ -81,6 +82,56 @@ const chunk = (image) =>
 const first = chunk(previous);
 const second = chunk(candidate);
 assert.notEqual(first, second);
+
+async function rejectUnsafeInputs() {
+  const dirty = project + ":dirty";
+  docker(
+    "build",
+    "-q",
+    "-f",
+    "deploy/Dockerfile.unsafe-web",
+    "--build-arg",
+    `BASE=${previous}`,
+    "-t",
+    dirty,
+    "deploy",
+  );
+  const id = docker("image", "inspect", "--format", "{{.Id}}", dirty);
+  const source = project + "-base:" + id.slice(7);
+  docker("tag", id, source);
+  const fixture = docker("create", "--label", "org.ideaproxima.source=" + source, dirty);
+  try {
+    // Nothing may run against the stack except discovering the previous container.
+    for (const input of [dirty, candidate]) {
+      const discover = (...args) => {
+        assert.deepEqual(args, ["ps", "-aq", "api"]);
+        return input === dirty ? "" : fixture;
+      };
+      await assert.rejects(
+        release(project, discover, input),
+        /Unexpected frontend file: assets\/hidden\.js\.map/,
+      );
+    }
+    console.info("Rejected hidden maps in candidate and previous image before rollout");
+  } finally {
+    docker("rm", fixture);
+    docker("image", "rm", source, dirty);
+    process.env.RELEASE_IMAGE = previous;
+  }
+}
+
+async function verifyChunks() {
+  const paths = [first, second];
+  for (const path of paths) {
+    const response = await fetch(origin + path);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type"), /javascript/);
+    assert.match(response.headers.get("cache-control"), /immutable/);
+    assert.ok(!response.headers.has("sourcemap") && !response.headers.has("x-sourcemap"));
+  }
+  await checkMaps(compose, origin, paths);
+  console.info("Both lazy chunks available without maps");
+}
 
 async function openTab(browser) {
   const page = await browser.newPage({ locale: "en-US" });
@@ -162,11 +213,13 @@ async function verifyStack() {
 
 const browser = await chromium.launch();
 try {
+  await rejectUnsafeInputs();
   compose("up", "-d", "--wait", "postgres");
   await release(project, compose, previous);
   const loadFirst = await openTab(browser);
   const loadAcrossBoth = await openTab(browser);
   await release(project, compose, candidate);
+  await verifyChunks();
   await loadFirst(first);
   await verifyStack();
   await missingChunk(browser);
@@ -183,6 +236,7 @@ try {
     "deploy",
   );
   await assert.rejects(release(project, compose, broken), /Missing application root/);
+  await verifyChunks();
   assert.equal(query("select to_regclass('public.ci_release_marker') is not null"), "t");
   for (const service of ["worker", "api"]) {
     assert.equal(

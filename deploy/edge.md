@@ -26,6 +26,13 @@ available for redirection and the selected certificate validation method.
 - Under [Q81](../docs/agents/production/launch-infrastructure.md#frontend-source-distribution)
   exclude source maps from the public build itself. Check known map paths return 404
   from the origin and edge after upgrade and rollback. Cache bypass alone allows downloads.
+  Include `/assets/AboutPage-ZIay3dHN.js.map` from the old published image, both
+  generations' chunk URLs with `.map` appended and any previously served map URLs.
+  Require `404` and `Cache-Control: no-store` on GET and HEAD, with no source map
+  headers on scripts. If exposed, stop promotion, record the digest, paths and
+  cache evidence privately and notify the owner. Under approved incident procedures
+  withdraw unsafe artifacts, purge all variants at every cache tier and repeat the
+  probes. Browser caches and copies already downloaded may persist.
 - Bypass lookup **and** storage for every other request, including HTML, previews, sitemaps,
   API reads and requests with any Cookie or Authorization header. Apply this at every tier
   even when origin headers permit shared caching. Reject private, no-store and Set-Cookie

@@ -14,7 +14,8 @@ load balancer that drains one instance at a time and waits for its replacement's
 
 1. Obtain owner approval for the providers, publication and deployment. Verify reachability from the target
    countries. Prepare a Linux host with Docker Engine, the integrated Docker builder, Compose supporting
-   `--wait` and `!override`, Node ≥ 22.19, encrypted persistent Docker storage and space for dumps and images.
+   `--wait` and `!override`, Node ≥ 22.19, tar with gzip support, encrypted persistent Docker storage
+   and space for dumps, images and one temporary Docker save archive on private encrypted storage.
    Provision managed or self-managed PostgreSQL 17 with UTF8 and ICU or built-in `C.UTF-8`.
    Verify automated maintenance, security and at least 14 days of point-in-time recovery
    under [DB-01](../docs/agents/production/launch-remediation.md#db-01).
@@ -43,11 +44,22 @@ load balancer that drains one instance at a time and waits for its replacement's
 ## Publish and release
 
 **Public build prerequisite.** [Q81 and WEB-01](../docs/agents/production/launch-remediation.md#web-01)
-require original frontend source and source maps to stay private. Current
-builds still include maps. Before publication verify the original image
-and exported candidate archive. Before rollout verify the previous input,
-the release pair and the reverse rollback pair. Reject unsafe inputs.
-Preserve local development debugging and test both generations of chunks.
+require original frontend source and source maps to stay private. Use
+`npm run dev` on loopback for original-source breakpoints. Keep the dev
+server, build stage, caches and any diagnostic builds private. Distribute
+only the reviewed runtime image. The [build check](../apps/web/check-dist.mjs)
+also runs for ordinary local builds. Verify the [CI archive](scan-image.sh)
+with `node deploy/check-web-image.mjs /path/to/candidate.tar` from the full
+checkout before upload. This reads each Docker layer, including files
+hidden by later changes. It targets the frontend, excluding server-side
+debug files. Unsupported archives and tar reads above 128 MiB fail closed.
+
+**Older images.** [The two previously published builds](../docs/agents/production/10-deployment-and-operations.md#web-01)
+contain source maps. Do not deploy, promote by tag or use them as fallback.
+Keep the last compliant digest on failure. If none exists, keep traffic closed
+and rehearse a clean baseline and successor privately. An unsafe active
+base needs a separately approved replacement plan. Never bypass preflight
+or try to erase a layer by deleting files in the next one.
 
 For routine releases at launch, give advance notice and schedule the change during a
 low-traffic period. [Q16](../docs/agents/production/launch-owner-decisions.md) allows up to
@@ -102,8 +114,9 @@ node --env-file=/etc/ideaproxima/release.env deploy/release.mjs "$IMAGE_REPOSITO
 Never run two releases concurrently. [release.mjs](release.mjs) performs these steps.
 
 1. Pull the tag and record its digest. Identify the running API's original image from its label.
-   [Package](Dockerfile.release) the new build with the previous build's hashed assets and prepare the
-   reverse pair locally. Only original, digest-tagged inputs are used. A skipped CI build or older
+   [Check both originals](check-web-image.mjs) before packaging. [Package](Dockerfile.release)
+   the new build with the previous build's hashed assets and prepare the reverse pair locally.
+   Inspect both results before backup, migration or rollout. Only original, digest-tagged inputs are used. A skipped CI build or older
    combined layer cannot add a third generation. Keep the active base image and its tag on the host.
 2. Run `pg_dump -Fc` to the project's private `dumps` volume and check the archive listing before renaming.
    Failure stops deployment. This is a local preflight copy. Listing does **not** prove recoverability.
@@ -115,7 +128,8 @@ Never run two releases concurrently. [release.mjs](release.mjs) performs these s
 3. Wait for the model servers. Run `migrate.js` then `seed.js` once. Roll the worker and wait for its
    private metrics check. Replace the API and wait for `/readyz`. Start or reconcile Caddy.
 4. Through the public origin check readiness, liveness, database health, API version, idea list, HTML,
-   the expected JavaScript entry and a 404 for `/metrics`. Inside the worker verify recent completions of
+   the expected JavaScript entry and a 404 for `/metrics`. Require uncached GET and HEAD 404s for the
+   entry map and a previously published map at both API and edge. Inside the worker verify recent completions of
    session purge, job purge and metric reconciliation. Demo writes run only in the isolated rehearsal.
 5. If migration, seed, rollout or smoke fails, restart the previous worker and API, including the candidate's
    chunks. Repeat readiness and smoke checks. The workflow stays red even when rollback succeeds.

@@ -19,3 +19,5 @@ if ! scan --scanners secret --exit-code 1 --quiet >/dev/null; then
 fi
 scan --scanners vuln --severity HIGH,CRITICAL --exit-code 1
 scan --format cyclonedx --output /scan/sbom.cdx.json
+# Inspect the very same archive after all scans, before CI can upload it.
+node deploy/check-web-image.mjs "$output/candidate.tar"

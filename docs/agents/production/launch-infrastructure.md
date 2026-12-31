@@ -854,6 +854,10 @@ request complete solely on submission.
 
 ### Frontend source distribution
 
+**WEB-01 follow-up · 2026-12-31 UTC.** The [corrected builds](10-deployment-and-operations.md#web-01)
+disable maps. The comparison below predates the fix. See [WEB-R1](launch-risks.md#web-r1)
+for confirmed exposure and outstanding owner decisions.
+
 **Q81 · A selected 2026-12-31.** At `b6452de` the
 [web build](../../../apps/web/vite.config.ts) enables production source
 maps. The [runtime image](../../../Dockerfile) copies the whole web output.
@@ -873,7 +877,7 @@ transfer. No build output was replaced.
 
 | Mode     | Map files | Map bytes | JS references | Exact source files |
 | -------- | --------: | --------: | ------------: | -----------------: |
-| Current  |        73 | 4,318,079 |            73 |                120 |
+| Baseline |        73 | 4,318,079 |            73 |                120 |
 | Hidden   |        73 | 4,318,079 |             0 |                120 |
 | Disabled |         0 |         0 |             0 |                  0 |
 

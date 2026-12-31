@@ -234,3 +234,38 @@ Started on local `main` at `6911ce2bd7e7546d95d1d98adb29c34232b8617a`. Rows 1–
 The policy tests followed each footer link and checked the registration and report-dialog destinations, the Russian fallback note and the Markdown table. The footer tagline stayed on one line at 320 and 800 px, and the theme selector changed the document theme in all projects. The real error beacon omitted the thrown message and query string. The sampled vitals beacon retained the initial route pattern through client navigation and sent once. The wildcard HTML, no-script reading and sitemap checks from Phase A passed in the same matrix.
 
 **Next eligible step.** Step 33, plan 10 phase A, uses GPT-6.2 Astra at high reasoning effort and `prompts/api/10-deployment-and-operations-prompt.md`. Confirm decision 12 and record any owner choices before production actions.
+
+### WEB-01
+
+**2026-12-31 UTC · Q81.** A clean ordinary build of `f9d920f` contained
+73 maps, 66 with embedded text matching 120 distinct files under
+`apps/web/src`. The corrected ordinary build and both
+[stamped builds](10-deployment-and-operations.md#web-01) each contain
+114 scripts, 28 styles, 21 fonts and four root files. The [build check](../../../apps/web/check-dist.mjs)
+found zero maps, debug references or verbatim original files. Keep this
+check active in all build modes. Server-side maps stay outside the web root.
+
+**Private debugging.** Run `npm run dev` locally. In the browser's Sources
+panel open `src/pages/about/AboutPage.tsx`, break on `const t = useMessage();`
+and visit `/about`. Chromium on loopback paused inside `AboutPage`.
+The Vite development map resolved generated line 42 to original line 46,
+verified against the checkout. No production maps or external debug service
+are required. The server test places maps and original files on disk and
+requires GET and HEAD 404s with no-store even with query strings.
+
+**Verification.** In an isolated checkout with only WEB-01 applied,
+`npm run check` passed (baseline 439, now 440 tests across 58 files,
+six PostgreSQL-only skips). All 111 catalogued endpoints were exercised
+and contract-checked. All four Node publication and frontend guard tests
+passed. The existing npm high threshold passed with four affected packages
+(one low, three moderate). Recheck the expanded minimatch and
+`@isaacs/nonrecursive-glob-match` findings under [DEP-01](launch-remediation.md#dep-01).
+
+`npm run test:e2e` with the existing CI settings exited 0. Chromium passed
+104 in 5.3 min, WebKit phone 67 in 4.9 min, desktop WebKit 100 in 10.0 min
+and Firefox 97 first try plus three on retry in 12.1 min. Each project
+skipped the optional pseudo-locale test. The dark connections screen and
+anonymous search timed out waiting for page load. The light independent
+restoration trace still had navigation to `/moderation/cases` open at
+timeout. Keep [WEB-02](launch-remediation.md#web-02) open. No browser
+checks or timeouts changed.

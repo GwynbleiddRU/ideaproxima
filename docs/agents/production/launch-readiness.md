@@ -16,8 +16,9 @@ types, delivery, credential separation and reply handling.
 
 **Q81 · 2026-12-31.** Keep original frontend source private. Require
 [WEB-01](launch-remediation.md#web-01) for both release directions and
-local debugging. The production build still includes maps. The code
-licence decision remains separate from application launch.
+local debugging. The corrected local builds passed. The two previous
+public images and the public checkout still expose source. Resolve
+[WEB-R1](launch-risks.md#web-r1) separately from the software licence.
 
 **Q80 · 2026-12-31.** Only versioned static assets may enter the public
 CDN cache at launch. Require [EDGE-01](launch-remediation.md#edge-01)

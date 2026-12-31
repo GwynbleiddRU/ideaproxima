@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { brotliCompress, brotliCompressSync, constants as zlib, gzip, gzipSync } from "node:zlib";
@@ -38,7 +38,6 @@ const TYPES: Record<string, string> = {
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".json": "application/json",
-  ".map": "application/json",
   ".webmanifest": "application/manifest+json",
   ".txt": "text/plain; charset=utf-8",
   ".svg": "image/svg+xml",
@@ -53,9 +52,10 @@ const COMPRESSIBLE = /^(text\/|application\/(json|manifest\+json)|image\/svg)/;
 const MIN_COMPRESS_BYTES = 1024;
 
 function walk(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    return statSync(path).isDirectory() ? walk(path) : [path];
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return walk(path);
+    return entry.isFile() ? [path] : [];
   });
 }
 
@@ -63,9 +63,10 @@ function loadFiles(root: string): Map<string, StaticFile> {
   const files = new Map<string, StaticFile>();
   for (const path of walk(root)) {
     const urlPath = "/" + relative(root, path).split(sep).join("/");
-    const body = readFileSync(path);
-    const type = TYPES[extname(path).toLowerCase()] ?? "application/octet-stream";
-    files.set(urlPath, staticFile(body, type, urlPath.startsWith("/assets/")));
+    // Never register unknown files (including source maps), even in a stale WEB_ROOT.
+    const type = TYPES[extname(path).toLowerCase()];
+    if (!type || urlPath.startsWith("/src/")) continue;
+    files.set(urlPath, staticFile(readFileSync(path), type, urlPath.startsWith("/assets/")));
   }
   return files;
 }
@@ -115,10 +116,10 @@ function encodedBody(file: StaticFile, encoding: "br" | "gzip"): Buffer {
       : gzipSync(file.body, { level: 6 }));
 }
 
-/** Best-quality encodings of every compressible file, computed off the event loop. Source maps are skipped. */
+/** Best-quality encodings of every compressible file, computed off the event loop. */
 function precompress(files: Map<string, StaticFile>) {
-  for (const [path, file] of files) {
-    if (!file.compressible || path.endsWith(".map")) continue;
+  for (const file of files.values()) {
+    if (!file.compressible) continue;
     brotliCompress(
       file.body,
       { params: { [zlib.BROTLI_PARAM_QUALITY]: 11, [zlib.BROTLI_PARAM_SIZE_HINT]: file.body.length } },

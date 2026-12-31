@@ -31,7 +31,8 @@ export default defineConfig(({ command, mode }) => ({
   preview: { host, port: 3000, strictPort: true, proxy },
   build: {
     target: "es2022",
-    sourcemap: true,
+    // Debug original sources on the loopback dev server. Every build is distributable.
+    sourcemap: false,
     // Fonts and icons are small; inlining them would only defeat caching.
     assetsInlineLimit: 0,
     rolldownOptions: {

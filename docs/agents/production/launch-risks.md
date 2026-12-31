@@ -12,14 +12,14 @@ the ID, affected users, likelihood, impact, existing and additional
 controls, accountable person, explicit response, expiry, review and
 repair deadline. Mandatory gates remain binding.
 
-| Risk      | Exposure and consequence                                                                                      | Required disposition                                                         |
-| --------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| COST-R1   | All priced public options exceed funding. A suspended server or expired domain interrupts access.             | Keep private. COST-01 needs a fully funded and capped quote.                 |
-| BUILD-R1  | Clean recovery tools, hosted scan, SBOM, digest and real rollback are missing. Recovery may fail when needed. | Fix REC-02, WEB-01 and CI-01, then prove REL-01.                             |
-| READ-R1   | Browse and search exceeded budgets. 178 burst requests failed and results diverged from committed votes.      | Fix and repeat GD-01–04. Monitor ledger growth. No silent retries of writes. |
-| LIVE-R1   | One lost API stopped all reads. Shared resources can starve the judge, while worker loss hides queue age.     | HA-01, CAP-01 and OBS-01–04 must pass. Q15 changes the target only.          |
-| SEC-R1    | Early rejects missed accounting. ASVS control failures and evidence gaps remain.                              | SEC-L1, SEC-A–E and DEP-01 before launch. Preserve every passing control.    |
-| CLIENT-R1 | Navigation failed in Firefox. Revision checks, small phones and regional access lack proof.                   | WEB-02–04, EDGE-01, I18N-01 and DOC-01.                                      |
+| Risk      | Exposure and consequence                                                                                    | Required disposition                                                         |
+| --------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| COST-R1   | All priced public options exceed funding. A suspended server or expired domain interrupts access.           | Keep private. COST-01 needs a fully funded and capped quote.                 |
+| BUILD-R1  | Previously published images expose frontend source. A clean hosted candidate and real rollback are missing. | Resolve WEB-R1 and verify the replacement under CI-01 and REL-01.            |
+| READ-R1   | Browse and search exceeded budgets. 178 burst requests failed and results diverged from committed votes.    | Fix and repeat GD-01–04. Monitor ledger growth. No silent retries of writes. |
+| LIVE-R1   | One lost API stopped all reads. Shared resources can starve the judge, while worker loss hides queue age.   | HA-01, CAP-01 and OBS-01–04 must pass. Q15 changes the target only.          |
+| SEC-R1    | Early rejects missed accounting. ASVS control failures and evidence gaps remain.                            | SEC-L1, SEC-A–E and DEP-01 before launch. Preserve every passing control.    |
+| CLIENT-R1 | Navigation failed in Firefox. Revision checks, small phones and regional access lack proof.                 | WEB-02–04, EDGE-01, I18N-01 and DOC-01.                                      |
 
 Keep SEC-13 and API-2 deferred under their original post-launch triggers.
 Keep shadow operation and Q51 policy approval mandatory. Never count
@@ -144,13 +144,28 @@ it separately and keep the restriction after successful staging tests.
 
 ## WEB-R1
 
-**Fix before public packaging · Q81 confirmed · 2026-12-31.**
-Current builds include [original browser source](launch-infrastructure.md#frontend-source-distribution)
-inside debug files. Any reader could retrieve those files if this output
-were served unchanged. No live exposure or secret disclosure established.
-Use [WEB-01](launch-remediation.md#web-01) to prevent accidental distribution
-in either release generation. An older image can reintroduce maps on
-rollback. Verify both inputs and local debugging. No risk or publication approved.
+**Confirmed source exposure · 2026-12-31 UTC · owner action required.**
+GitHub reported the repository public. At `f9d920f`, the command
+`git ls-tree -r --name-only origin/main -- apps/web/src` listed 186 files.
+Both [published images](10-deployment-and-operations.md#web-01)
+were anonymously accessible. No production site was probed. These checks do
+not establish traffic, third-party downloads or secret disclosure.
+
+- **Decision 9.** To meet Q81, make the development repository private before
+  publishing more changes. If a public project is desired, publish a separately
+  reviewed subset with clean history after the owner chooses a software licence.
+  Review runner costs, branch protections and collaborators first. Existing copies
+  can persist and [public forks remain public](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility).
+- **Registry and artifacts.** A repository change cannot close this path alone.
+  GitHub [does not allow public packages to revert to private](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility).
+  Prefer a new private package with reviewed workflow permissions and a verified
+  clean baseline. The current main workflow still publishes to the original path.
+  Before any push, obtain approval for the destination and reconcile CI and release
+  settings. Inventory old tags, manifests, build archives, debug traces and caches.
+  Keep restricted incident evidence and obtain explicit authority to withdraw
+  affected versions and artifacts and [purge caches](../../../deploy/edge.md#before-connecting-a-cdn).
+  Confirm anonymous access is gone and retest known URLs. No visibility,
+  licensing, removal, deployment or residual-risk decision has been made.
 
 ## DB-R1
 

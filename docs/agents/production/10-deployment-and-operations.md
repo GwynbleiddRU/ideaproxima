@@ -652,3 +652,38 @@ passed 445 tests. Eight Firefox tests needed a retry. The high threshold
 does not close [lower-severity work](launch-risks.md#dependency-deadlines).
 Release remains gated on [CI-01](launch-remediation.md#ci-01) evidence for
 the final candidate and separate staging approval.
+
+### WEB-01
+
+**2026-12-31 UTC · local correction for Q81, plans 10 A/D and 13 B.**
+[Run 40](#ci-01--2026-12-31) and [run 41](https://github.com/GwynbleiddRU/ideaproxima/actions/runs/53002334746)
+predate the fix. Anonymous GHCR manifest HEAD returned 200 and the expected
+digest for both. Run 41 on `f9d920f` published
+`sha256:f8b7082de9368bc8bee84c1132a4db6ef4c8389e0e8ba7e8159403641dcd68ef`.
+Each local digest pull contained 73 frontend maps, 66 with embedded source.
+The [archive check](../../../deploy/check-web-image.mjs) rejected run 41 on
+`assets/AboutPage-ZIay3dHN.js.map`. Neither is a safe rollback baseline.
+See [owner actions](launch-risks.md#web-r1).
+
+**Reproduction.** Use the [CI stack commands](../../../.github/workflows/ci.yml)
+with an isolated Compose project, unused loopback port and distinct fixture
+tags. Here `REHEARSAL_REPOSITORY` selected a disposable repository. Build
+`previous` and `candidate` from the correction with synthetic 40-digit
+`APP_COMMIT` values of all zeros and all ones. Keep local IDs separate
+from registry digests.
+
+| Check               | Local evidence                                                                                                                                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Both originals      | 15 layers and 167 web files each. Zero source files, maps or debug references detected.                                                                                                                                         |
+| Exported candidate  | Configuration `sha256:98df70e91445d8bd589432751bfbc3d5a972cccbd4048dae7e758c4e0c112aa0`. Windows Node 24 and Linux Node 22 archive checks passed.                                                                               |
+| Security            | Pinned Trivy secret and high/critical gates passed. CycloneDX lists 136 components and the matching configuration. Used the same scan commands with native Docker mounts after Git Bash translated the volume path incorrectly. |
+| Unsafe inputs       | A [map deleted in a later layer](../../../deploy/Dockerfile.unsafe-web) blocked both a dirty candidate and a clean candidate with dirty prior. The test permitted only Compose discovery.                                       |
+| Both directions     | Each normal pair passed across 16 layers and 330 web file entries including duplicate paths. Both pairs for the simulated broken release passed the file gate before migration.                                                 |
+| Live isolated stack | API loopback and Caddy returned GET and HEAD 404 with no-store for the entry map, published map and both lazy maps. Both chunks returned immutable JavaScript.                                                                  |
+
+The [rehearsal](../../../deploy/rehearse.mjs) applied an additive migration,
+detected a broken shell, restored both processes and preserved the migration.
+Old tabs loaded `AboutPage-D0FOUmcD.js` and `AboutPage-CFORHXst.js` without
+reloading. Forced repeated chunk misses caused exactly one reload. No real
+CDN, staging, deployment, registry write or cache purge. Require authorized
+CI-01, REL-01 and EDGE-01 evidence on the actual candidate.

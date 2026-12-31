@@ -120,6 +120,7 @@ jobs:
       - run: npm ci
       - run: node deploy/preflight-retention.test.mjs
       - run: node --test deploy/publish.test.mjs
+      - run: node --test deploy/check-web-image.test.mjs
       - run: npx playwright install --with-deps chromium
       - name: Build distinct browser bundles and the publishable candidate
         run: |
@@ -135,7 +136,7 @@ jobs:
           node deploy/recovery/retention.test.mjs
           docker build --build-arg CANDIDATE=ipx-smoke33:candidate -t ipx-smoke35:tools deploy/recovery
           node deploy/recovery/rehearse.mjs ipx-smoke35:tools
-      - name: Scan the candidate and generate its SBOM
+      - name: Scan the candidate, generate its SBOM and verify frontend files in every layer
         run: bash deploy/scan-image.sh ipx-smoke33:candidate "$RUNNER_TEMP/scan"
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

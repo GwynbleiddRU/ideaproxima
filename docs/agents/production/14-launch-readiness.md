@@ -3,11 +3,11 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/14-launch-readiness-prompt.md`.
 
-| Status     | Step 41 in progress · [Not ready](launch-readiness.md) · CI-01 run 40 verified 2026-12-31 |
-| ---------- | ----------------------------------------------------------------------------------------- |
-| Depends on | Every step before it in the [sequence](README.md#sequence-and-status) (steps 1–40)        |
-| Unblocks   | The owner's launch decision                                                               |
-| Size       | 1 session (step 41) · 1–2 engineer-days                                                   |
+| Status     | Step 41 in progress · [Not ready](launch-readiness.md) · WEB-01 local pass 2026-12-31 |
+| ---------- | ------------------------------------------------------------------------------------- |
+| Depends on | Every step before it in the [sequence](README.md#sequence-and-status) (steps 1–40)    |
+| Unblocks   | The owner's launch decision                                                           |
+| Size       | 1 session (step 41) · 1–2 engineer-days                                               |
 
 ## Outcome
 
@@ -305,3 +305,14 @@ publication checks against the exact subsequent push. Keep each digest and
 its SBOM with its own run. The separate staging rehearsal, outstanding
 dependency fixes, Firefox stability and launch decision remain open.
 Next local task is [DEP-01 items 1–2](launch-remediation.md#dep-01).
+
+### Step 41 · WEB-01 · 2026-12-31 UTC
+
+The owner prioritized [WEB-01](launch-remediation.md#web-01). Local
+[release checks](10-deployment-and-operations.md#web-01) and
+[browser checks](13-public-web.md#web-01) cover the correction.
+Public repository and package exposure remains [open](launch-risks.md#web-r1).
+Require explicit owner action before any publication, visibility change,
+withdrawal or deployment. Repeat on the authorized candidate and real
+edge. Continue locally with [DEP-01 items 1–2](launch-remediation.md#dep-01).
+Step 42 remains closed.

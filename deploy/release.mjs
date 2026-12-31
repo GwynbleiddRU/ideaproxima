@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import process from "node:process";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL, URL } from "node:url";
+import { checkImage } from "./check-web-image.mjs";
 
 // Keep command output private. In particular, never dump Compose config, database
 // diagnostics or the environment of an unhealthy container to the workflow log.
@@ -38,11 +39,43 @@ function packageRelease(project, source, other) {
     image,
     "deploy",
   );
-  console.info("Packaged", image, inspect(image, "{{.Id}}"));
+  const id = inspect(image, "{{.Id}}");
+  checkImage(id);
+  console.info("Packaged", image, id);
   return image;
 }
 
-async function smoke(origin, image) {
+// Run identical requests inside the API container and through the reader-facing edge.
+export async function checkMaps(compose, origin, chunks) {
+  const paths = [...chunks.map((chunk) => chunk + ".map"), "/assets/AboutPage-ZIay3dHN.js.map"];
+  async function probe(base, urls) {
+    for (const path of urls) {
+      for (const method of ["GET", "HEAD"]) {
+        const response = await globalThis.fetch(base + path, {
+          method,
+          redirect: "error",
+          signal: globalThis.AbortSignal.timeout(5000),
+        });
+        if (response.status !== 404 || !response.headers.get("cache-control")?.includes("no-store")) {
+          throw new Error("Expected uncached 404 for " + path);
+        }
+        await response.body?.cancel();
+      }
+    }
+  }
+  compose(
+    "exec",
+    "-T",
+    "api",
+    "node",
+    "--input-type=module",
+    "-e",
+    `await (${probe})("http://127.0.0.1:3000", ${JSON.stringify(paths)})`,
+  );
+  await probe(origin, paths);
+}
+
+async function smoke(compose, origin, image) {
   async function get(path, status = 200) {
     const response = await globalThis.fetch(origin + path, {
       redirect: "error",
@@ -73,7 +106,9 @@ async function smoke(origin, image) {
     /src="(\/assets\/[^"]+\.js)"/,
   )?.[1];
   assert.ok(entry && html.includes(entry), "Unexpected web release");
-  await get(entry);
+  const script = await get(entry);
+  assert.ok(!script.headers.has("sourcemap") && !script.headers.has("x-sourcemap"));
+  await checkMaps(compose, origin, [entry]);
   console.info("Smoke passed", entry);
 }
 
@@ -81,19 +116,19 @@ export async function release(project, compose, candidate) {
   const origin = new URL(process.env.PUBLIC_BASE_URL).origin;
   const digest = inspect(candidate, "{{.Id}}");
   const source = `${project}-base:${digest.slice(7)}`;
-  docker("tag", candidate, source);
+  docker("tag", digest, source);
   console.info("Candidate", candidate, digest);
   process.env.RELEASE_IMAGE = source;
   delete process.env.ROLLBACK_MIGRATION;
   const active = compose("ps", "-aq", "api");
   const previous =
     active && docker("inspect", "--format", '{{index .Config.Labels "org.ideaproxima.source"}}', active);
+  checkImage(digest);
   if (active) {
-    assert.ok(
-      previous.startsWith(project + "-base:") &&
-        previous === project + "-base:" + inspect(previous, "{{.Id}}").slice(7),
-      "Previous build unavailable",
-    );
+    assert.ok(previous.startsWith(project + "-base:"), "Previous build unavailable");
+    const previousId = inspect(previous, "{{.Id}}");
+    assert.equal(previous, project + "-base:" + previousId.slice(7), "Previous build unavailable");
+    if (previousId !== digest) checkImage(previousId);
   }
   const image = packageRelease(project, source, previous || source);
   // Prepare the reverse pair before touching the database. A tab may have
@@ -119,7 +154,7 @@ export async function release(project, compose, candidate) {
     up("worker");
     up("api");
     up("caddy");
-    await smoke(origin, target);
+    await smoke(compose, origin, target);
     compose(
       "exec",
       "-T",
