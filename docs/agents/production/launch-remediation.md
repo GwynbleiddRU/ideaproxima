@@ -92,6 +92,13 @@ GD-09 to OBS-04. Use each [game-day closure test](game-day.md#open-issues).
 
 ### REC-02
 
+**Local pass · 2026-12-31.** The owner prioritized REC-02 after CI 39.
+See [plan 10 evidence](10-deployment-and-operations.md#rec-02--2026-12-31).
+The replacement uses one pinned image for both roles. Verify the hosted
+rehearsal against this change and preserve the separate CI-01 release gate.
+Next local task is [DEP-01](#dep-01), items 1–2. Recheck all current findings
+including the [CI 38 follow-up](launch-risks.md#dep-r4--ci-38-security-failure).
+
 **Clean recovery images · OPS-6/7, GD-07 · 10 C/D · high, 1–3 days.**
 [Run 33](launch-readiness.md#13-final-run) stopped at the client pull.
 The local fixture server pin also failed a fresh pull. Identify both

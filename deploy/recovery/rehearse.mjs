@@ -11,7 +11,7 @@ import { docker, drill, id, initdb, journal, pg, ready, scratch, store, variable
 const image = process.argv[2];
 assert.ok(image, "Pass the recovery tools image");
 const primary = id(),
-  minio = id(),
+  fixture = id(),
   network = id(),
   archive = id(),
   entries = id(),
@@ -26,9 +26,9 @@ Object.assign(process.env, {
   BACKUP_NETWORK: network,
   BACKUP_KEY: secret(),
   BACKUP_BUCKET: "test-backups",
-  MINIO_ROOT_USER: user,
-  MINIO_ROOT_PASSWORD: credential,
+  RCLONE_AUTH_KEY: '"' + user + "," + credential + '"',
   MC_HOST_vault: "http://" + user + ":" + credential + "@fixture-store:9000",
+  BACKUP_REGION: "us-east-1",
   POSTGRES_PASSWORD: password,
   PGPASSWORD: password,
   DATABASE_URL: "postgres://postgres:" + password + "@primary/postgres",
@@ -54,6 +54,8 @@ const operator = (cmd, ...args) =>
     ...args,
   );
 const volumes = [entries, receipts, archive];
+const bucket = "/transfer/test-backups";
+const fixtureCommand = (...args) => docker("exec", fixture, ...args);
 const fixtureFiles = (script) =>
   docker(
     "run",
@@ -80,16 +82,27 @@ async function prepare() {
     "run",
     "-d",
     "--name",
-    minio,
+    fixture,
     "--network",
     network,
     "--network-alias",
     "fixture-store",
-    ...variables("MINIO_ROOT_USER", "MINIO_ROOT_PASSWORD"),
-    "minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e",
-    "server",
-    "/data",
+    ...variables("RCLONE_AUTH_KEY"),
+    "--entrypoint",
+    "rclone",
+    image,
+    "serve",
+    "s3",
+    "/transfer",
+    "--config",
+    "/dev/null",
+    // The test seeds an expired object directly in the disposable bucket.
+    "--dir-cache-time",
+    "0s",
+    "--addr",
+    ":9000",
   );
+  fixtureCommand("mkdir", bucket);
   docker(
     "run",
     "-d",
@@ -114,19 +127,6 @@ async function prepare() {
     "archive_command=test ! -f /archive/%f && cp %p /archive/%f",
   );
   await ready(primary);
-  docker(
-    "run",
-    "--rm",
-    "--network",
-    network,
-    "-e",
-    "MC_HOST_vault",
-    "--entrypoint",
-    "mc",
-    image,
-    "mb",
-    "vault/test-backups",
-  );
   operator("seed", "--demo");
   operator("erasure-journal", "init");
   sql("create table recovery_probe(n integer primary key)");
@@ -189,13 +189,32 @@ async function cutover() {
 }
 
 try {
-  console.info("Preparing isolated PostgreSQL, WAL and MinIO");
+  console.info("Preparing isolated PostgreSQL, WAL and authenticated S3");
   await prepare();
   console.info("Capturing encrypted custom dump");
   const captured = store("capture");
+  assert.match(captured, /^\d{13}-[0-9a-f]{16}\.ipx$/);
+  // An expired object exercises deletion. A failed list must leave both objects alone.
+  const expired = "1000000000000-0123456789abcdef.ipx";
+  fixtureCommand("cp", bucket + "/" + captured, bucket + "/" + expired);
+  const endpoint = process.env.MC_HOST_vault;
+  try {
+    process.env.MC_HOST_vault = "http://invalid:invalid@fixture-store:9000";
+    assert.throws(() => store("retain", captured), /Docker run failed/);
+    process.env.MC_HOST_vault = endpoint;
+    process.env.RECOVERY_IMAGE = id() + ":unavailable";
+    assert.throws(() => store("retain", captured), /Docker run failed/);
+  } finally {
+    process.env.MC_HOST_vault = endpoint;
+    process.env.RECOVERY_IMAGE = image;
+  }
+  assert.deepEqual(fixtureCommand("ls", bucket).split("\n").sort(), [expired, captured]);
+  assert.ok(!existsSync(metric));
+  console.info("Invalid credentials and unavailable tools rejected, both objects intact");
   const expectErasure = await cutover();
   const start = Date.now();
   await drill({ captured, expectErasure });
+  assert.equal(fixtureCommand("ls", bucket), captured);
   console.info("Logical restore elapsed ms", Date.now() - start);
   assert.equal(
     readFileSync(metric, "utf8"),
@@ -223,14 +242,16 @@ try {
   );
   assert.ok(!existsSync(metric));
   console.info("Corrupted download rejected, no metric");
-  fixtureFiles(
-    "mv /journal/???????????????????????????????????????????????????????????????? /archive/missing",
-  );
+  fixtureFiles("mkdir /archive/receipt && mv /receipts/" + "?".repeat(64) + " /archive/receipt/");
+  await assert.rejects(drill(), /erasure replay/);
+  assert.ok(!existsSync(metric));
+  console.info("Missing receipt rejected, no metric");
+  fixtureFiles("mv /archive/receipt/* /receipts/ && mv /journal/" + "?".repeat(64) + " /archive/missing");
   await assert.rejects(drill(), /erasure replay/);
   assert.ok(!existsSync(metric));
   console.info("Missing journal entry rejected, no metric");
 } finally {
-  for (const name of [primary, minio]) {
+  for (const name of [primary, fixture]) {
     try {
       docker("rm", "-fv", name);
     } catch {

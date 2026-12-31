@@ -51,6 +51,13 @@ object, decrypted dump and restored cluster, and a private path to the metrics i
 image and keys available for each retained generation. Pin the deployed tools by digest. No public ports,
 mail credentials or real worker are needed for verification.
 
+The tools copy the static [rclone 1.76.1](https://github.com/rclone/rclone/releases/tag/v1.76.1)
+binary from the upstream multi-platform image pinned in the Dockerfile and include its
+[MIT notice](rclone.LICENSE). The rehearsal uses this same binary for the private
+[S3 fixture](https://rclone.org/commands/rclone_serve_s3/). No separate storage image is required.
+Before updating the pin, check the versioned manifest, source revision, licence and supported platforms.
+Repeat the tests below on a fresh runner. Do not rely on a previously cached image.
+
 ```sh
 docker build --build-arg CANDIDATE="$RELEASE_IMAGE" -t ipx-recovery:reviewed deploy/recovery
 node deploy/recovery/retention.test.mjs
@@ -65,10 +72,18 @@ Use secret-store injection for the following values.
 | `RECOVERY_IMAGE`                                                    | Locally available tools image                                                                                                                           |
 | `BACKUP_BUCKET`                                                     | Dedicated private S3-compatible bucket at a different provider or region, with consistent listings                                                      |
 | `MC_HOST_vault`                                                     | HTTPS endpoint URL containing encoded access credentials for the object client. Nightly needs list, get, put and expiry. Weekly needs only list and get |
+| `BACKUP_REGION`                                                     | Optional S3 signing region. Defaults to `us-east-1`. Set it to the provider's required region                                                           |
 | `BACKUP_KEY`                                                        | Independent random 32-byte base64 encryption key, escrowed off-site                                                                                     |
 | `ERASURE_JOURNAL_KEY`, `ERASURE_JOURNAL_DIR`, `ERASURE_RECEIPT_DIR` | Same journal key and current read-only remote mounts                                                                                                    |
 | `METRICS_INPUT_DIR`                                                 | Private directory shared with the [textfile exporter](../observability/README.md)                                                                       |
 | `DATABASE_URL`                                                      | Nightly only. Direct PostgreSQL URL with a read-only dump login, verified TLS and access to all tables. No pooler or password query parameter           |
+
+Keep the existing `MC_HOST_vault` name. Use an HTTPS origin with percent-encoded access ID and
+secret in the user information, without a path, query or fragment. Pre-create the private bucket.
+The [client](archive.mjs) passes credentials only through a restricted child environment.
+Test authenticated listing, upload, download, single-object deletion and read-only recovery
+on a disposable bucket with the intended provider before scheduling. Do not point the rehearsal
+at a production bucket. The archive format and encryption keys are unchanged.
 
 Nightly at 01:15 UTC the [archive command](archive.mjs) exports a repeatable-read snapshot and runs
 [`pg_dump --format=custom` with that snapshot](https://www.postgresql.org/docs/17/app-pgdump.html).
@@ -123,11 +138,13 @@ last recovered commit, loss window and elapsed time. Only the owner can authoris
 ## Rehearse locally or in CI
 
 `node deploy/recovery/rehearse.mjs ipx-recovery:reviewed` creates disposable volumes and private Docker
-networks. It uses generated credentials, fictional accounts and local MinIO. It takes a physical base
+networks. It uses generated credentials, fictional accounts and a private authenticated S3 server.
+It checks that invalid credentials and unavailable tools leave objects intact. It takes a physical base
 backup and an encrypted custom dump, records a committed marker, erases a contributor, commits another
 marker and waits for archival. The original database and data volume are removed before replay.
 The [inclusive transaction target](https://www.postgresql.org/docs/17/runtime-config-wal.html)
 includes only the first marker. Both restores require the original watermark, one deletion
-activity, an anonymised contributor, absent credentials and zero additional erasures on retry. A corrupted
-download and missing journal entry must each fail without publishing a metric. The temporary metric
+activity, an anonymised contributor, absent credentials and zero additional erasures on retry.
+Retention must delete the seeded expired object and preserve the verified capture. A corrupted
+download, missing receipt and missing journal entry must each fail without publishing a metric. The temporary metric
 directory has no connection to real monitoring.

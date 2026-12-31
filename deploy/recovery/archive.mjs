@@ -14,10 +14,27 @@ const env = process.env;
 const command = process.argv[2];
 const archive = "/transfer/newest";
 const dump = "/tmp/recovery.dump";
-const bucket = "vault/" + env.BACKUP_BUCKET;
+const bucket = "vault:" + env.BACKUP_BUCKET;
 const objectName = /^\d{13}-[0-9a-f]{16}\.ipx$/;
-const mc = (...args) =>
-  execFileSync("mc", ["--json", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+
+// Keep the existing secret format. Never pass the URL, database login or dump key to rclone.
+export function storageEnv(url, region) {
+  const endpoint = new URL(url);
+  assert.ok(endpoint.protocol === "https:" || endpoint.origin === "http://fixture-store:9000");
+  assert.ok(endpoint.username && endpoint.password);
+  assert.ok(endpoint.pathname === "/" && !endpoint.search && !endpoint.hash);
+  return {
+    PATH: env.PATH,
+    HOME: "/tmp",
+    RCLONE_CONFIG_VAULT_TYPE: "s3",
+    RCLONE_CONFIG_VAULT_PROVIDER: "Other",
+    RCLONE_CONFIG_VAULT_ENDPOINT: endpoint.origin,
+    RCLONE_CONFIG_VAULT_REGION: region || "us-east-1",
+    RCLONE_CONFIG_VAULT_ACCESS_KEY_ID: decodeURIComponent(endpoint.username),
+    RCLONE_CONFIG_VAULT_SECRET_ACCESS_KEY: decodeURIComponent(endpoint.password),
+    RCLONE_CONFIG_VAULT_NO_CHECK_BUCKET: "true",
+  };
+}
 
 export function retained(names, now) {
   const days = new Set(),
@@ -45,12 +62,12 @@ export function retained(names, now) {
   return keep;
 }
 
-function list() {
-  const names = mc("ls", bucket + "/")
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => JSON.parse(line).key);
-  for (const name of names) assert.match(name, objectName);
+function list(client) {
+  const names = JSON.parse(client("lsjson", bucket, "--no-modtime", "--no-mimetype")).map((item) => {
+    assert.equal(item.IsDir, false);
+    assert.match(item.Path, objectName);
+    return item.Path;
+  });
   return names.sort();
 }
 
@@ -149,22 +166,27 @@ export async function unseal(name) {
 
 async function store() {
   assert.match(env.BACKUP_BUCKET, /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/);
-  const endpoint = new URL(env.MC_HOST_vault);
-  assert.ok(endpoint.protocol === "https:" || endpoint.origin === "http://fixture-store:9000");
+  const credentials = storageEnv(env.MC_HOST_vault, env.BACKUP_REGION);
+  const client = (...args) =>
+    execFileSync("rclone", ["--config", "/dev/null", ...args], {
+      env: credentials,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
   if (command === "capture") {
     const name = await capture();
-    mc("cp", "/tmp/backup", bucket + "/" + name);
+    client("copyto", "/tmp/backup", bucket + "/" + name, "--immutable");
     console.info(name);
   } else if (command === "fetch") {
-    const name = list().at(-1);
+    const name = list(client).at(-1);
     assert.match(name, objectName);
-    mc("cp", bucket + "/" + name, archive);
+    client("copyto", bucket + "/" + name, archive);
     console.info(name);
   } else if (command === "retain") {
-    const names = list();
+    const names = list(client);
     assert.equal(names.at(-1), process.argv[3]);
     const keep = retained(names, Date.now());
-    for (const name of names) if (!keep.has(name)) mc("rm", bucket + "/" + name);
+    for (const name of names) if (!keep.has(name)) client("deletefile", bucket + "/" + name);
   } else throw new Error("Unknown operation");
 }
 if (import.meta.main)

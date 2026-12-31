@@ -588,3 +588,33 @@ and 99.9% longer term, superseding the provisional target in earlier measurement
 the five-minute loss and four-hour recovery limits, load gates and failover tests.
 The [current rule](../../../deploy/alerts/origin.yml) still describes 99.9%.
 [OBS-01](launch-remediation.md#obs-01) covers the monitoring change and verification.
+
+### REC-02 · 2026-12-31
+
+[CI 39](https://github.com/GwynbleiddRU/ideaproxima/actions/runs/52993006429/job/164080086928)
+failed to resolve the MinIO client before restore. Docker Hub denied both
+old pins and Quay returned 401 for both digests. Preserve cached tools
+for older generations. The [tools build](../../../deploy/recovery/Dockerfile)
+now uses one upstream rclone binary for client and isolated S3 fixture.
+
+Verified a fresh Docker Hub pull on Linux amd64. The `rclone/rclone:1.76.1`
+index matched `sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134`,
+with amd64 manifest `sha256:4210019c0fae52884a114ea46cff9430ebe50adab4a093a10ee95941e7203417`.
+OCI labels identify [source revision](https://github.com/rclone/rclone/commit/90b51bb9bccc1df9ab0edb9524b30345315ab00b)
+and MIT licence. Checked the static binary at runtime as UID/GID 1000,
+rclone v1.76.1, Node v22.24.0. No signature verification claimed.
+
+Built the application at `4d7c896` and rebuilt the tools with `--no-cache`.
+Ran [retention and configuration tests](../../../deploy/recovery/retention.test.mjs)
+and the [synthetic rehearsal](../../../deploy/recovery/rehearse.mjs).
+The first attempt exposed stale fixture listings after direct file seeding.
+With the fixture directory cache disabled, listing, upload, download and
+deletion of only the expired object passed. Wrong credentials and an
+unavailable tools image preserved both objects. After removing the primary,
+WAL replay included transaction 894 and excluded 896. Target age 3,784 ms,
+PITR 12,386 ms, logical restore and retention 15,041 ms. Both paths checked
+31 migrations, 23 guards, seven counts and a single acknowledged erasure
+with idempotent replay, both rebuilds and three idea details. Corruption,
+a missing receipt and a missing journal entry each prevented a success metric.
+These are local fixture observations. Provider access, production volumes,
+scheduled recovery, publication evidence and owner-approved cutover remain separate.

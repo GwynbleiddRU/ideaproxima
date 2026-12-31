@@ -3,11 +3,11 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/14-launch-readiness-prompt.md`.
 
-| Status     | Step 41 in progress · [Not ready](launch-readiness.md) · 41A planned 2026-12-31    |
-| ---------- | ---------------------------------------------------------------------------------- |
-| Depends on | Every step before it in the [sequence](README.md#sequence-and-status) (steps 1–40) |
-| Unblocks   | The owner's launch decision                                                        |
-| Size       | 1 session (step 41) · 1–2 engineer-days                                            |
+| Status     | Step 41 in progress · [Not ready](launch-readiness.md) · REC-02 local pass 2026-12-31 |
+| ---------- | ------------------------------------------------------------------------------------- |
+| Depends on | Every step before it in the [sequence](README.md#sequence-and-status) (steps 1–40)    |
+| Unblocks   | The owner's launch decision                                                           |
+| Size       | 1 session (step 41) · 1–2 engineer-days                                               |
 
 ## Outcome
 
@@ -285,3 +285,13 @@ tests were skipped. The register cross-check found Q01–82 in order and
 mapped all 20 original decisions, 58 audit findings, 70 ASVS requirements
 and nine game-day issues. Mapping does not close a finding. No new browser,
 PostgreSQL, recovery, load, hosted or provider evidence was collected.
+
+### Step 41 · REC-02 · 2026-12-31
+
+The owner requested this correction after CI 39 on `4d7c896`. The
+[recovery rehearsal](10-deployment-and-operations.md#rec-02--2026-12-31)
+passed locally with the new storage tool. Check the recovery, image scan,
+browser and publication jobs on this commit before relying on hosted
+evidence. The manual fixture does not count as a scheduled drill.
+Continue with [DEP-01 items 1–2](launch-remediation.md#dep-01), including
+the current advisory set. Keep the owner launch gate and Step 42 closed.

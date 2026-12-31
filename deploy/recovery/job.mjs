@@ -54,12 +54,13 @@ export async function ready(container) {
 
 export function store(command, ...args) {
   const network = env.BACKUP_NETWORK ?? "bridge";
-  const inputs = variables("MC_HOST_vault", "BACKUP_BUCKET");
+  const inputs = variables("MC_HOST_vault", "BACKUP_BUCKET", "BACKUP_REGION");
   if (command === "capture") inputs.push(...variables("DATABASE_URL", "BACKUP_KEY"));
   if (command === "fetch") inputs.push("-v", args.shift() + ":/transfer");
   return docker(
     "run",
     "--rm",
+    "--pull=never",
     "--network",
     network,
     ...inputs,
