@@ -1,5 +1,11 @@
 # Launch readiness · Step 41 · 2026-12-27
 
+**Step 41A update · 2026-12-31.** Q75 confirms limited owner-only
+[evidence preservation](launch-legal-review.md#dispute-evidence). Audit and
+expiry tests remain open. The [dependency review](launch-risks.md#dependency-deadlines)
+identifies available patches and proposed deadlines. The [ASVS work list](launch-remediation.md#asvs-remediation)
+covers all 19 unresolved rows. The historical results below are unchanged.
+
 **Decision 8 update · 2026-12-30.** Q55 selects CC BY 4.0 for contributors’
 original public writing. [LIC-01](launch-remediation.md#lic-01) tracks the
 remaining implementation and evidence. PRIV-2 stays open. The audit rows

@@ -337,7 +337,7 @@ After Q02, treat the foreign examples below as price comparisons only.
 
 The storage assumption would cover 42 captures averaging about 11.9 GB each before versions,
 overlap and other objects. Measure compressed dump size, daily changes, restore downloads and
-scratch space. Retain 30 daily and 12 monthly copies. A weekly host backup alone cannot meet
+scratch space. Use [Q74](#backup-retention-comparison) for launch sizing. A weekly host backup alone cannot meet
 the five-minute loss objective.
 
 For comparison, [DigitalOcean PostgreSQL Standard](https://www.digitalocean.com/pricing/managed-databases)
@@ -483,6 +483,27 @@ would cost 720 × (2 × 1.8792 + 8 × 0.5072) = RUB 5,627.52 (about USD 68.65)
 for compute alone over 30 days including VAT. This example exceeds the budget. Check smaller
 classes and competing services before deciding feasibility. No waiver of managed recovery.
 
+### Backup retention comparison
+
+**Q74 · Confirmed 2026-12-31.** Budget for 30 daily encrypted full dumps
+without monthly full copies. At `c4542ef` the local command
+`node deploy/recovery/retention.test.mjs` passed. For each UTC date of
+2026 at 02:00, pass 400 synthetic names spaced one day apart ending at
+that time to [retained](../../../deploy/recovery/archive.mjs). The current
+rule keeps 39–41 distinct captures after pruning. Overlap explains the
+difference from the conservative 42-copy sizing example.
+
+Using the [Yandex Object Storage pricing example](https://yandex.cloud/ru/docs/storage/pricing)
+of ₽2.376 per GB-month including VAT with the first standard GB free,
+assume one new 1 GB encrypted dump daily and no other allowance use.
+Estimated storage at steady occupancy is ₽30.89 for 14 copies, ₽68.90
+for 30 and ₽90.29–95.04 for 39–41. These are illustrative values.
+Check actual rates, measured size, versions, temporary overlap, database
+backup charges, operations and restore downloads separately. Use an
+independent provider or region as required by the [recovery plan](../../../deploy/recovery/README.md).
+No storage purchased. The [approved schedule](launch-legal-review.md#database-backup-retention)
+requires implementation and provider verification.
+
 ## Development PC
 
 **Q04 · 2026-12-29.** Use the existing PC on demand for scenario A. The public service,
@@ -626,6 +647,12 @@ shared passwords and catch-all delivery. One mailbox concentrates sensitive mail
 shares a single failure point. Split roles before delegating access to staff who
 should see only their own queues.
 
+**Q73 · Confirmed 2026-12-31.** Require deletion of ordinary correspondence
+within 14 days after resolution across folders, sent messages, attachments
+and trash. Automate eligible deletions wherever possible. Verify final
+removal, provider copies and manual fallback under [RET-11](launch-remediation.md#ret-11).
+Protect active enquiries, necessary case evidence and legally required records.
+
 **Q24 · Emergency correspondence · 2026-12-30.** The owner will identify a trusted
 backup before launch. The backup has no standing mailbox, database or server access.
 Propose a separate notification containing only an opaque reference and a callback
@@ -694,6 +721,38 @@ changes and bursts independently of written contributions.
   [DMARC alignment](https://support.google.com/a/answer/81126?hl=en), processor and
   retention terms, bounce handling, throttling and timely delivery to controlled
   domestic and international inboxes before launch. No provider selected or mail sent.
+
+**Relay comparison · 2026-12-31.** Keep Timeweb for the domain as decided.
+Evaluate [Yandex Cloud Postbox SMTP](https://yandex.cloud/ru/docs/postbox/operations/send-email)
+for automated sending separately from the contact mailbox. [Individual billing](https://yandex.cloud/ru/docs/getting-started/individuals/registration)
+is subject to verification. Confirm account eligibility and service access.
+[Published prices](https://yandex.cloud/ru/docs/postbox/pricing) include VAT
+in rubles. The first 2,000 monthly outbound messages are free, then about
+₽80.32 per thousand through 10,000. At 3,000 accepted single-recipient
+messages the sending charge is about ₽80.32 even if some fail downstream.
+Exclude dedicated IPs and optional logs from this example. [Default quotas](https://yandex.cloud/ru/docs/postbox/concepts/limits)
+are one message per second and 200 per rolling 24 hours. Test bursts and
+reserve capacity for security notices. No reliance on a quota increase.
+
+[Timeweb's troubleshooting guide](https://timeweb.com/ru/docs/pochta/spam-i-blokirovki/analiz-logov-pri-blokirovke-za-spam/)
+describes mail logs in a hosting context. It does not confirm standalone
+SMTP retention. Postbox exposes [delivery history](https://yandex.cloud/ru/docs/postbox/operations/messages)
+and [suppression lists](https://yandex.cloud/ru/docs/postbox/concepts/suppression-list)
+separately from [optional paid logging](https://yandex.cloud/ru/docs/postbox/operations/logs-write).
+A blocking period of up to 14 days for repeated bounces does not establish
+record deletion. Neither candidate has demonstrated [Q72 coverage](launch-legal-review.md#transactional-email-records).
+Verify expiry, content handling and separate anti-abuse records under
+[RET-10](launch-remediation.md#ret-10) before committing to any service.
+
+**Q72 · Confirmed 2026-12-31.** Require routine delivery metadata deletion
+within 14 days of first submission, including retries. Preserve earlier
+deadlines and mandatory legal obligations. Avoid unnecessary archives and
+exclude message bodies and tokens from diagnostics. Keep Postbox
+[engagement statistics](https://yandex.cloud/ru/docs/postbox/operations/create-configuration)
+off if selected. Enabling them can add an [open pixel](https://yandex.cloud/ru/docs/postbox/concepts/mail-opened)
+and [redirect HTML links](https://yandex.cloud/ru/docs/postbox/concepts/click-tracking).
+Check all configurations, including defaults, and verify delivered fixtures.
+Delivery statistics are separate and require independent retention evidence.
 
 ## Domain choice
 

@@ -95,7 +95,10 @@ external), a `Caddyfile`, an example environment file listing every secret, and 
 - Metrics: Prometheus-compatible scraping of `api`, `worker`, `llama-server` and PostgreSQL (through a standard
   exporter), into a hosted or self-hosted backend. Dashboards kept as code in `deploy/dashboards/`: traffic and
   latency by route, errors, database, jobs, rate limits, moderation.
-- Logs: stdout JSON to the platform's collector; 30 days retention.
+- Send sanitized JSON logs to a restricted collector. Remove unnecessary user IDs.
+  [Q71](launch-legal-review.md#private-operational-logs) requires automatic deletion of routine
+  private request and error logs across copies after 14 days. Preserve anonymous aggregate
+  statistics and legally required records. [Verify before launch](launch-remediation.md#ret-09).
 - Alerts, kept as code in `deploy/alerts/`:
 
   | Alert                   | Condition                                                                                                          |
@@ -119,13 +122,16 @@ external), a `Caddyfile`, an example environment file listing every secret, and 
 
 - Managed point-in-time recovery, 14 days or more.
 - A nightly logical dump (`pg_dump --format=custom`) encrypted and copied to object storage at a **different
-  provider or region**, kept 30 daily, 12 monthly.
+  provider or region**. Q74 on 2026-12-31 requires 30 daily copies and no monthly
+  full backups. [RET-12](launch-remediation.md#ret-12) must replace the Step 35
+  monthly retention and prove expiry across copies before launch.
 - **A weekly automated restore drill**: restore the newest dump into a scratch database, run
   `rebuild-metrics` and `rebuild-search`, then verify: migration state, row counts within tolerance of
   production, the history-guard triggers exist, a sample of ideas renders through the API. The drill's success
   is the "backups" metric the alert watches. An unrehearsed backup is not a backup.
 - **A restore never resurrects a deleted account.** Maintain an encrypted, access-controlled erasure journal outside the primary failure domain from each committed erasure, with a verified replication watermark. Before admitting traffic after recovery, reconcile to the last acknowledged erasure, then replay missing erasures idempotently. If continuity cannot be established, keep the restored service isolated. The drill includes one such erasure and
-  checks it. The privacy notice states how long backups keep data of deleted accounts (at most the longest
+  checks it. Remove expired private data and verify post-snapshot invalidations
+  before reopening. The privacy notice states how long backups keep data of deleted accounts (at most the longest
   backup retention).
 - On an isolated staging restore with the primary unavailable, recover to a known recent transaction using point-in-time recovery. Record the latest recovered transaction and elapsed time through erasure replay, rebuilds and the smoke test. A nightly dump alone cannot establish a five-minute data-loss objective.
 - Recovery objectives confirmed by the owner at Step 35: lose at most 5 minutes of data, be back within 4 hours.
@@ -166,7 +172,7 @@ Compliance, as far as engineering can take it (the texts and the legal judgement
 
 | Topic                                    | In place after this program                                                                                                                                                                                    | Owner decides                                                                         |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Privacy (GDPR and similar laws)          | Self-service export and deletion (plan 04); a retention schedule enforced by jobs: sessions 30 days after expiry, security events 90 days, job records 7–30 days, rate-limit keys minutes; hashed network keys | Privacy notice; processors and their agreements                                       |
+| Privacy (GDPR and similar laws)          | See plan 04 export and erasure. Targets include hourly ended session cleanup, 90-day events, seven-day network identifiers, 7–30 days for jobs and minutes for rate-limit keys. Verify using RET-03 to RET-05. | Privacy notice; processors and their agreements                                       |
 | Cookies                                  | Only the strictly necessary session cookie; no analytics, no third-party scripts                                                                                                                               | Whether to add privacy-respecting analytics                                           |
 | Platform regulation (EU DSA and similar) | Reporting, statements of reasons, appeals, public statistics (plan 07); disclosure of automated moderation (plan 08)                                                                                           | Legal representative and contact points; terms                                        |
 | Child-safety material                    | Zero-tolerance reason code, immediate hide, evidence preservation runbook                                                                                                                                      | The reporting duty in the operating jurisdiction                                      |

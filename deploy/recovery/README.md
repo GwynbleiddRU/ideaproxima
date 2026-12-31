@@ -74,10 +74,14 @@ Nightly at 01:15 UTC the [archive command](archive.mjs) exports a repeatable-rea
 The authenticated header includes the capture time, object name and
 seven aggregate counts. Only encrypted dump data leaves the job. Keep a single custom archive below
 the AES-GCM per-message limit (use 60 GiB as an operational ceiling). Revisit the format before reaching it.
-A successful restore triggers pruning to the newest capture per day for the current and previous 29 UTC
-dates, plus one per month for the current and previous 11 UTC months. Overlap uses one object. Require
-provider lifecycle expiry within 12 months for stale objects, versions and failed uploads even if jobs stop.
-Apply the same upper bound to all copies, including the release preflight volume. Monitor failed pruning.
+**Launch requirement · Q74.** Keep one encrypted full backup per day for the current
+and previous 29 UTC dates. Discontinue monthly full backups. The current successful
+nightly restore still triggers retention of an additional monthly selection covering
+the current and previous 11 UTC months. Overlap uses one object. Complete
+[RET-12](../../docs/agents/production/launch-remediation.md#ret-12) before launch.
+Verify lifecycle expiry within 30 days for stale dumps, versions and failed uploads
+even if jobs stop. Check preflight and provider copies separately. Monitor missing
+daily captures and failed pruning independently of the verification timestamp.
 
 Both jobs download the newest object. The [verifier](verify.mjs) authenticates it before invoking
 `pg_restore` on a fresh PostgreSQL instance on a new internal network. It compares exact snapshot counts,
@@ -104,7 +108,13 @@ node apps/api/dist/rebuild-search.js
 node apps/api/dist/erasure-journal.js verify
 ```
 
-Require the same verified watermark, no restored credentials and no gaps. Smoke-test privately with
+**Additional launch gate.** The commands above do not check every private deadline.
+After replay and before rebuilding, require the [expiry and invalidation checks](../../docs/agents/production/launch-remediation.md#ret-12)
+using current time and independent evidence. Repeat the checks immediately before
+reopening. Keep workers, mail and traffic fenced if expired private records, stale
+credentials or invalidated links could return. This gate still requires implementation.
+
+Require the same verified watermark, no restored deleted credentials and no gaps. Smoke-test privately with
 `JOBS_MODE=off`, `/readyz`, `/v1/ideas?limit=3` and each sampled detail. Repeat verification before
 admission. Any uncertainty, a changed watermark or a failed check keeps the service isolated. Record the
 last recovered commit, loss window and elapsed time. Only the owner can authorise a production cutover.

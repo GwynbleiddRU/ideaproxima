@@ -150,6 +150,11 @@ notice and account-action side effects to that same transaction. The DDL above s
 `reports`, `moderation_decisions` and `appeals` get history guards in a new custom migration. `internal_note`
 and `reports.note` are never returned to non-moderators.
 
+**Q68 launch requirement.** Preserve the guards. Separate ordinary private
+evidence from permanent facts under [RET-06](launch-remediation.md#ret-06).
+After the applicable appeal window and all related reviews close, allow up
+to seven days for necessary final checks. Remove earlier on completion.
+
 **One writer for visibility.** `modules/moderation` is the only code that changes visibility, through one
 function, `setVisibility(tx, subject, state, decision)`. It writes the `content_visibility` row **and** the
 existing `hidden_at` column in the same transaction. `hidden_at` stays because every list query already

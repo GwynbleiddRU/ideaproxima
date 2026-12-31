@@ -4,6 +4,128 @@ Working register during the [owner interview](launch-owner-decisions.md). Step 4
 in progress and the [verdict](launch-readiness.md) remains **Not ready**. The entries
 below supplement the historical review. Completed numbered steps stay closed.
 
+## ASVS remediation
+
+**2026-12-31 · Plan 10 D.** Reconciled the [December 27 evidence for
+`d35a742`](launch-readiness.md#3-security) against [ASVS 5.0.0 Level 1](https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/docs_en/OWASP_Application_Security_Verification_Standard_5.0.0_en.csv).
+The following briefs cover the 15 failed and four waiting requirements.
+Carry forward 39 passes and 12 exclusions subject to changes in scope.
+All below require resolution before launch. A test gap alone establishes
+no defect. Attach the exact candidate, test and result to each ID.
+
+Run DEP-01 first. Split SEC-A through SEC-D into independent corrections
+on the patched tree, followed by SEC-E on the release candidate. Codex
+can prepare local changes without infrastructure. Use GPT-6.2 Astra at
+high reasoning effort in separate engineering sessions. Preserve existing
+accounts, MFA enrolments, supported callers and the frozen v1 contract.
+Run `npm run check`, PostgreSQL tests for transactional changes and the
+browser audit for interface or browser behaviour. Stop an incompatible
+rollout, retain the last verified compatible build and isolate unsafe
+paths until fixed. Never waive a finding solely to keep compatibility.
+
+### DEP-01
+
+**15.1.1 and 15.2.1 · Missing policy and ageing evidence · 10 D.**
+Use the [dated advisory register](launch-risks.md#dependency-deadlines)
+for DEP-R1–R3. Prepare the version fixes independently of Q76. Confirm
+those deadlines before adopting policy. Medium complexity, 0.5–1 day
+for direct remediation plus 1–2 days for policy automation.
+
+1. Recheck advisory ranges and maintained versions. In a clean worktree
+   update the API's exact fflate pin and refresh only the required Hono
+   and scoped minimatch resolutions in the lockfile. Follow the
+   [dependency policy](../../developer/developer-guide.md#dependency-policy).
+   Review the full dependency diff. Keep unrelated pins and script restrictions.
+2. Verify a clean install, `npm ls hono minimatch fflate --all`, the full
+   audit including low findings, CI gates, lint, API routing, exports,
+   erasure, contract tests and the release build. Require zero remaining
+   matches for the three IDs. Recheck the image scan and digest-linked
+   SBOM after the separately authorized build and publication. Revert
+   manifest and lock together on incompatibility and keep release blocked.
+3. Document the selected service levels and routine updates. Track first
+   affected use, notice, severity, exposure, owner, due time, mitigation,
+   verified fix and rollout evidence. Test exactly due, overdue, changed
+   severity, missing scan, missing patch and repeat detection. A stale
+   or failed scan must alert and cannot count as success. Preserve
+   existing CI security gates and verify the dated backlog at release.
+
+### SEC-A
+
+**Browser and request controls · 03 B, 04 B–D, 13 A/B · high, 2–4 days.**
+
+- **1.2.2 · Coverage gap.** Trace evidence and initiative URLs through
+  contracts, API and web renderers. Allow safe schemes per context, encode
+  dynamic components and render legacy unsafe values inert. Test links,
+  Markdown, server metadata and API clients using synthetic fixtures.
+- **3.3.1 · Confirmed naming gap.** Trace `ip_session` in HTTP cookies,
+  [login contract](../../../packages/contracts/src/endpoints.ts) and clients.
+  Plan a compatible secure prefixed cookie transition. Verify scope, renewal,
+  logout, duplicate handling, secure defaults and legacy session continuity.
+  Document any unresolved compatibility constraint before claiming coverage.
+- **3.5.1 and 3.5.3 · Control and exception gaps.** Verify browser origin
+  checks on all cookie mutations including bodyless logout. Test legitimate
+  first-party and bearer clients. Protect one-use GET downloads and OAuth
+  callbacks against unintended consumption. Confirm expected navigation,
+  provider state and browser request metadata rules with real browser tests.
+  Keep any unresolved v1 exception visible for review.
+
+### SEC-B
+
+**Authentication · 04 A–D · high, 3–5 days.** Coordinate with [REG-02](#reg-02).
+
+- **6.2.4 · Missing demonstrated coverage.** Provide a locally available,
+  licensed, policy-filtered common-password list covering at least 3,000
+  qualifying entries. Enforce on creation, change and reset. Verify coverage
+  and offline operation without retaining submitted passwords.
+- **6.2.8 · Confirmed normalization.** The [current verifier](../../../apps/api/src/modules/identity/crypto.ts)
+  applies NFKC. Version credential handling for exact new inputs. Keep
+  legacy verification constrained to legacy records. Test distinct Unicode
+  inputs, transition, rollback and continued access for existing members.
+- **7.2.4 · Incomplete proof.** Inventory every authentication and step-up
+  path including factor enrolment. Verify replacement of the current
+  session at reauthentication, rejection of the old token across instances
+  and concurrent requests, and preservation of unrelated valid sessions.
+
+### SEC-C
+
+**Provider and algorithm assurance · 04 A/C/D · medium, 1–2 days.**
+
+- **9.1.2 and 9.2.1 · Missing tests.** For every enabled [AUTH-01](#auth-01)
+  provider, record permitted algorithms and test library rejection of
+  disallowed signatures and expired or premature token claims using
+  synthetic local fixtures. Require no session or account link on failure.
+- **11.4.1 · Review and documentation.** Inventory approved primitives by
+  use. Document TOTP interoperability and optional breach lookup separately.
+  Check existing enrolments and recovery against established libraries and
+  reference vectors. Resolve any unsupported use before sign-off.
+
+### SEC-D
+
+**Private data and response handling · 04 B/C, 13 A/B · high, 2–3 days.**
+
+- **4.1.1 · Missing matrix.** Test MIME types and applicable charsets for
+  API, HTML, assets, XML, ZIP and errors. Repeat provider responses in SEC-E.
+- **14.2.1 · Provider and logging evidence.** Trace OAuth codes through
+  callback, redirects, browser history, referrers and [RET-09](#ret-09)
+  sinks. Use a provider-supported safer delivery mode where compatible.
+  Test redaction with synthetic markers. Redaction alone cannot establish
+  URL compliance. Document any residual protocol constraint.
+- **14.3.1 · Missing browser proof.** With [DRAFT-01](#draft-01), test
+  logout online and offline, expiry, browser history, multiple tabs and
+  account switching. Clear private views, caches and client storage.
+  Verify no previous member's data appears on return or reconnection.
+
+### SEC-E
+
+**3.4.1, 12.1.1, 12.2.1 and 12.2.2 · Provider evidence · 10 D.**
+Medium, 0.5–1 day after separately authorized DNS and edge setup. Check
+the public domain and all enabled endpoints for trusted certificates,
+HTTPS enforcement without insecure fallback, TLS 1.3 preference with
+approved TLS versions only and at least one year of HSTS on all HTTPS
+response classes. Verify SEC-D response and log checks, including provider
+errors. Record dated external results, endpoint, configuration and release.
+On failure keep access closed and restore a verified edge configuration.
+
 ## REG-01
 
 **Require verified email for contributions.** Mandatory before launch under Q12,
@@ -267,15 +389,20 @@ providers, markets or funding model change.
 
 ## RET-01
 
-**Abandoned signup data · Q63 pending · 2026-12-31 · plans 04 and 10.**
-Resolve [retention](launch-legal-review.md#abandoned-registrations) and
-LEG-01 field obligations first. Scope cleanup to expired, unused signup
-rows without a person. Keep the 48-hour verification window. Distinguish
+**Abandoned signup data · Q63 confirmed · 2026-12-31 · plans 04 and 10.**
+Implement the [decision](launch-legal-review.md#abandoned-registrations)
+before launch. After 48 hours reject verification immediately. On the first
+hourly cleanup at or after expiry delete the whole expired, unused signup
+row without a person, including its email, token digest and pending payload.
+Keep only anonymous aggregates and records LEG-01 identifies as legally
+required, restricted to documented fields, authority and duration. No
+per-attempt statistics, link identifiers or reversible labels. Distinguish
 used and superseded tokens, account verification, email changes and password
 resets. Preserve terms evidence for verified accounts under [TERMS-01](#terms-01).
 
 **Brief.** Extend the [token purge](../../../apps/api/src/modules/identity/tokens.ts)
 using bounded batches. Review indexes and the [worker schedule](../../../apps/api/src/modules/jobs/schedules.ts).
+Check for residual references in mail jobs, diagnostics and error logs.
 Record aggregate overdue counts and oldest age. Alert on missed cleanup and
 reconcile overdue rows before reopening a restored database. Never log the
 address, profile, secret, link or credential. Reconcile the public notice,
@@ -287,10 +414,359 @@ and federation coverage. Exercise both signup paths just before, at and
 after expiry, a new attempt with the same address, verification racing
 cleanup, delayed mail, repeated and missed runs, backlog over 500 rows
 and recovery. No valid replacement deleted, expired verification accepted
-or orphaned pending payload. Confirm the selected residual fields and
-deadline. Check the user-facing retry path and v1 error compatibility
+or orphaned pending payload. Prove removal on the first hourly run including
+exact equality with the cutoff. Test worker downtime, catch-up and a second
+pass without duplicate counting. Check the retry path and v1 error compatibility
 when a purged link is unknown. Run the full suite and PostgreSQL races.
 Allow 1–2 engineering days after policy and classification review.
+
+## RET-02
+
+**Inactive account links and security notices · Q64 · 2026-12-31 · plans 04 and 10.**
+Before launch, combine the [account link policy](launch-legal-review.md#account-link-diagnostics)
+with [RET-01](#ret-01). Active lifetimes stay 48 hours for verification,
+one hour for reset and 24 hours for address changes. Remove each remaining
+link record on the first hourly run after use, replacement, revocation or
+expiry, whichever happens first. No per-link diagnostic archive.
+
+**Dependency first.** At `5bb0dbc`, [identity flows](../../../apps/api/src/modules/identity/tokens.ts)
+queue password reset completion and previous-mailbox warnings by token ID.
+The [mail worker](../../../apps/api/src/modules/mail/jobs.ts) returns when that
+row is absent. Separate these warnings from actionable link mail before
+shortening retention. Capture the intended recipient at the original event
+in the same transaction. Use a protected, short-lived delivery record with
+an independent job reference. No credentials, link identifiers or sensitive
+job payloads. Remove delivery data on success or terminal disposition.
+Monitor failures and escalate exhausted retries without exposing recipients.
+Drain or migrate outstanding jobs before rollout. Keep retry and restore
+handling safe for duplicate delivery and changed or erased accounts.
+
+**Acceptance.** Extend [account mail tests](../../../apps/api/test/account-mail.test.ts)
+with a paused sender, link use, hourly cleanup, address change and retry.
+Confirm delivery to the intended mailbox and no actionable stale link.
+Exercise rollback, duplicates, permanent delivery failure, a worker outage
+and restoration. Preserve used and expired outcomes before cleanup and the
+invalid outcome after deletion. In [account access](../../../apps/web/src/pages/auth/AccountAccessPages.tsx),
+offer a new reset request, restart verified-first signup or return to settings
+for an address change as applicable. Avoid implying an unverified person has
+an account. Verify all twelve locales under [I18N-01](#i18n-01) without
+revealing membership. Check the privacy notice and runbook. Run contract,
+PostgreSQL race and browser suites with synthetic mail. Allow 2–3 engineering
+days plus separate authorized delivery checks.
+
+## RET-03
+
+**Private account security history · Q65 confirmed · 2026-12-31 · plans 04 and 10.**
+Apply the [90-day window](launch-legal-review.md#account-security-history)
+across settings, export generation and delivery, cleanup, guide and notice.
+Use one cutoff rule for member access. Exclude events at or before the
+cutoff independently of physical cleanup. Keep automatic daily removal,
+monitor backlog and check overdue events before reopening a restore.
+Erase linked history and outstanding ZIPs with account erasure. Document
+any legally required exceptions separately. Establish the
+purpose of each stored field under LEG-01. Review network identifiers and
+unlinked failures separately. Preserve earlier erasure of linked events.
+Check whether statutory access requests need any separate handling.
+
+**Acceptance.** Extend [account security tests](../../../apps/api/test/account-security.test.ts)
+and [export tests](../../../apps/api/test/account-leaving.test.ts). Seed events
+on both sides of and exactly at the chosen cutoff. Delay the worker and confirm
+a fresh ZIP and list apply the same window and exclude network identifiers.
+Build a ZIP with an event about to age out and download after the cutoff.
+Ensure older or restored ZIPs cannot bypass the rule. Preserve single-use
+delivery, owner checks, the seven-day availability period and request limit.
+Test another account, empty history, pagination, catch-up, deletion racing
+with generation or download, journal replay and recovery.
+Keep session expiry, job retention and the separate erasure audit unchanged.
+Run the repository suite and PostgreSQL checks before launch.
+
+## RET-04
+
+**Seven-day network identifiers · Q66 · 2026-12-31 · plans 04 and 10.**
+Before launch, apply the [network identifier decision](launch-legal-review.md#network-identifiers)
+after LEG-01 field review. Scope this to the existing protected security
+event field. Limit access to a documented incident, named investigator
+and time-limited authorization. No default moderator or volunteer access.
+Prefer a scoped comparison result over disclosing the stored value. A
+network match alone cannot justify sanctions.
+
+**Expiry.** Start at event creation. Deny reads at seven days independently
+of worker progress. Clear the nullable field in bounded batches, including
+unlinked failures, legacy rows and restored data. Schedule cleanup at least
+hourly. Monitor lag, verify overdue clearing before reopening a restore and
+document physical cleanup delay. Preserve earlier erasure of linked records,
+the remaining Q65 event and independent live abuse controls. Isolate records
+required by law. Check backup retention separately.
+
+**Access evidence.** Restrict database grants and mediated reads, including
+emergency, operator and service paths. Record actor, time, case reference,
+reason, scope, decision and outcome in a restricted tamper-evident audit.
+Log attempts and denials. Deny investigation reads when audit capture fails.
+Exclude addresses, digests and raw query results from logs, alerts and
+exports. Verify privileged database access independently of application logs.
+Document reviewers and retention of audit records before rollout.
+
+**Acceptance.** Extend [account security tests](../../../apps/api/test/account-security.test.ts).
+Exercise authorized and denied lookups, expired grants, audit outage, exact
+seven-day boundary, delayed cleanup, clock-consistent retries, >500 rows,
+erasure, unlinked failures and restore. Verify no protected identifier
+appears in member responses or ZIPs, 90-day history still works, and
+rate limits and registration checks still pass. Test least-privilege
+database roles on PostgreSQL, run the full suite and review redacted
+access evidence. No live access or production inspection authorized.
+
+## RET-05
+
+**Ended sessions · Q67 confirmed · 2026-12-31 · plans 04 and 10.** Before
+launch replace the [30-day threshold](../../../apps/api/src/modules/identity/purge.ts)
+with eligibility at the earlier of expiry and revocation. Keep the existing
+hourly schedule and bounded batches. Preserve active sessions, valid second
+factor setup, separate export expiry and prior account erasure. Retain only
+independently required legal records outside the session store. No change
+to authentication lifetime, Q65 or Q66.
+
+**Acceptance.** Update [maintenance fixtures](../../../apps/api/test/maintenance.test.ts)
+that currently expect recent revocations and expirations to survive. Exercise
+the exact boundary, a future expiry with earlier revocation, an active login,
+pending factor verification, concurrent revocation, >500 ended sessions,
+duplicate runs, worker outage and catch-up. Check [cache invalidation](../../../apps/api/test/session-cache.test.ts)
+and PostgreSQL notifications on delete. Verify invalidation independently
+of cleanup. Reconcile overdue rows before reopening a restore. Check export
+generation and queued downloads for copies of removed session metadata.
+Update the retention map, privacy text, metrics and [runbook](../../developer/runbooks/retention.md).
+Allow one engineering day plus integration checks. Run the full suite and
+PostgreSQL races. Coordinate with RET-03 to avoid duplicate export work.
+
+## RET-06
+
+**Private moderation evidence · Q68 confirmed · 2026-12-31 · plans 07 and 10.**
+Apply the [handling period](launch-legal-review.md#private-moderation-evidence)
+after LEG-01 field review. Inventory reporter text, internal notes, appeal text,
+external references, notifications, attachments if any, logs, backups and
+derived copies. Verify the deadline against notice delivery and eligibility.
+Do not delete evidence from active cases or merely because six months have
+elapsed since a decision. Review overdue cases and missing notices separately.
+
+**Deadline.** Start at the later of the last applicable appeal deadline and
+closure of all linked reviews, appeals and confirmations. Remove ordinary
+private evidence then unless a necessary final check remains. Record its
+purpose, authorized reviewer, start, deadline and completion without copying
+the evidence. Restrict access to that check. Remove on completion or within
+seven days of eligibility, whichever is earlier. Schedule removal to meet
+the ceiling. Alert on impending misses and block access at expiry even during
+an outage. No automatic extension. Handle a valid new appeal, statutory
+preservation or earlier mandatory removal separately. A released hold
+does not grant a fresh seven days.
+
+**Design before implementation.** Keep immutable decision and case facts.
+Separate expirable private text into restricted operational storage with
+case-specific, audited access under MOD-06. Never bypass guards, rewrite
+existing facts or edit applied migrations. Resolve any already embedded
+material through a separately reviewed lawful procedure before using real
+evidence. Preserve frozen clients and prevent copies in public activity.
+
+**Acceptance.** Test synthetic late notice, last-day appeal, unresolved
+review, no appeal, overlapping deadlines, legal hold and release, mandatory
+early removal, duplicate cleanup, recovery replay and simultaneous appeal
+filing. Check immediate removal, completion on day two, an unfinished check
+at exactly day seven, missed jobs and a hold released after the deadline.
+Reconcile eligibility transactionally. Verify eligible private text
+is gone, facts and conflict checks remain intact, access is logged without
+the evidence, and no restored copy resurfaces. Exercise PostgreSQL races,
+the full suite and review workflows. Size implementation after design.
+
+## RET-07
+
+**Individual AI assessment data · Q69 confirmed · 2026-12-31 · plans 07 and 08.**
+Implement the [30-day limit](launch-legal-review.md#routine-ai-assessments)
+and verify legal obligations before storing real assessment data. Map fact fields,
+cache lookups, case evidence, job replay, evaluation samples and recovery
+copies. Identify evidence actually used by reviewers even without a case
+reference. Apply RET-06 where ordinary case evidence is needed. Avoid
+extending retention for unrelated results or resetting age on cache reads.
+
+**Deadline and exceptions.** Measure 30 days from original assessment creation.
+At the cutoff exclude expired rows from ordinary views, sampling and cache
+reads even if cleanup lags. Remove individual results and linkable references
+on schedule. Retain anonymous aggregate statistics without subject or job IDs,
+hashes, exact timestamps or identifying low-count groups. Count independent
+observations once. Separate only necessary evidence with a case or hold
+reference, purpose, access policy and release condition. No reuse of an
+exception as routine classifier input. Reconcile overdue removal on restore.
+
+**Design and proof.** Separate short-lived details and links from minimal
+permanent facts. Preserve existing guards, historical data, duplicate-job
+protection and v1. Address legacy records under the reviewed procedure.
+Test [assessment fixtures](../../../apps/api/test/assessment.test.ts) for
+cache hit before expiry, miss at and after expiry, delayed jobs, replay, unlinked
+results displayed in cases, active appeals, final checks, legal holds,
+earlier removal and restore. Prove an assigned reviewer can still retrieve
+necessary evidence after 30 days until its separate deadline. Verify no
+expired detail returns through case views or cache lookups. Check that aggregate reports
+contain no linkable identifiers. Run the full suite and PostgreSQL races.
+Keep Step 47 and all activation gates unchanged.
+
+## RET-08
+
+**Background job records · Q70 confirmed · 2026-12-31 · plans 02 and 10.**
+Keep the hourly purge using `finished_at` and batches of 500. Completed
+jobs expire after seven days and failed jobs after 30 days.
+Review [current storage](launch-legal-review.md#background-job-records)
+by job kind, including retained payloads, deduplication keys, earlier errors
+and retry eligibility. Store safe error codes or approved summaries before
+persistence. Exclude credentials, mailbox addresses and raw user content.
+Clear obsolete failure text after success. Remove unnecessary references
+under their own shorter deadlines. Preserve pending and running work and
+escalate stuck or unresolved jobs before loss of recovery options.
+
+**Administrator alerts.** Use [OBS-02](#obs-02) to demonstrate delivery of
+[DeadLetterJob and JobBacklog](../../../deploy/alerts/origin.yml) tickets
+for terminal failures and work overdue by over five minutes. Track each
+unresolved failure privately through resolution. A second failure in an
+already firing queue must reach administrators. A falling gauge after
+purge cannot close the investigation. Keep payloads, identifiers and raw
+errors out of alert messages. Escalate critical technical impact under
+Q32 immediately to the owner, then to the backup administrator after
+30 minutes without acknowledgement. Preserve Q28 overnight call limits.
+
+**Acceptance.** Extend [job tests](../../../apps/api/test/jobs.test.ts) and
+[maintenance fixtures](../../../apps/api/test/maintenance.test.ts). Inject
+synthetic sensitive text into errors and check stored rows after each
+attempt, operator output, logs, alerts and tickets. Rehearse two failures
+in one queue, purge while unresolved and verified closure. Test successful
+retry, permanent failure, cancellation of expired
+work, age boundaries, delayed purge, a batch over 500, duplicate delivery,
+concurrent retry and recovery. Confirm no live moderation restriction or
+required case evidence is lost when a job expires. Check that a retry cannot
+resend an invalid link or silently lose a security notice under RET-02.
+Reconcile operations, privacy notice and expiry runbook. Run the full suite
+and PostgreSQL races before launch.
+
+## RET-09
+
+**Private operational logs · Q71 confirmed · 2026-12-31 · plan 10.**
+Automatically delete routine private records 14 days from event time.
+Inventory [request and error data](launch-legal-review.md#private-operational-logs)
+in container logs, host spools, collectors, browser diagnostics, optional
+reporters and provider copies. Remove unnecessary actor IDs, restrict access
+to authorized operators and sanitize errors before writing. Keep credentials, raw
+URLs, message contents and unnecessary network identifiers out of logs.
+
+**Acceptance.** Extend [observability tests](../../../apps/api/test/observability.test.ts)
+for signed-in requests and sensitive exceptions. Verify denied access and
+use synthetic markers on both sides of 14 days. Check automatic deletion
+even at low traffic, after restart and on delayed
+forwarding. Size rotation alone cannot prove age limits. Verify provider
+settings or contractual limits for inaccessible copies. Measure daily
+volume and peak disk use. Preserve anonymous aggregates, including monthly
+monitoring, and only legally required exceptions under documented controls.
+Replace the privacy draft's 30 days in all launch texts before approval.
+
+## RET-10
+
+**Transactional email records · Q72 confirmed · 2026-12-31 · plans 04 and 10.**
+Expire routine delivery metadata within 14 days of first submission.
+Retries and forwarded copies must preserve the original deadline.
+Apply earlier Q63 and Q64 deadlines where relevant. Isolate mandatory
+legal records with a documented basis and duration. Disable open and click
+tracking, avoid unnecessary archives and exclude message bodies and
+security tokens from all diagnostics, including quoted bounce content.
+For each [relay candidate](launch-infrastructure.md#transactional-mail),
+obtain documented limits and deletion controls for delivery queues, sent
+copies, recipient logs, returned messages, suppression lists and backups.
+Record processing locations, access, downstream processors and legal duties.
+Check the [selected limits](launch-legal-review.md#transactional-email-records)
+against RET-01, RET-02, RET-08 and RET-09 before authorizing real data.
+
+**Acceptance.** With separate authorization use controlled test recipients
+to verify delivery, temporary rejection and permanent failure. Inspect
+delivered messages for tracking pixels and rewritten links. Verify a retry
+near expiry, an abandoned registration and an invalidated link. Inject
+synthetic body and token markers into a returned message and check that
+neither reaches logs, alerts or tickets. Prove security notices still
+arrive and invalid links stay unusable. Obtain contractual evidence for
+inaccessible stores. Record unresolved gaps before provider selection.
+
+## RET-11
+
+**Ordinary correspondence · Q73 confirmed · 2026-12-31 · plans 10 and 13.**
+Delete routine correspondence within 14 days after resolution. Automate
+where possible with a monitored manual fallback. Preserve active enquiries,
+necessary case evidence and legally required records under their own rules.
+With [MAIL-01](#mail-01), classify [contact messages](launch-legal-review.md#ordinary-correspondence)
+by purpose, record resolution and the deadline, and review overdue open
+threads. Keep the application out of the mailbox. Verify removal from
+inbox, sent mail, drafts, archives, attachments, trash and controlled
+device copies. Confirm provider recovery windows and deletion after restore.
+
+**Acceptance.** Use synthetic resolved and active conversations, a misrouted
+legal notice and a mixed thread with case evidence. Check that the right
+copies expire, necessary evidence is segregated and no active request is
+lost. Include sent attachments, a reopened enquiry, provider trash and a
+failed automated deletion. Rehearse fallback before the deadline and
+owner absence under Q24 and Q43. Escalate missed deadlines immediately.
+Retain aggregate counts for verification without copying private messages.
+
+## RET-12
+
+**Database backup retention · Q74 confirmed · 2026-12-31 · plans 04 and 10.**
+Change [retained](../../../deploy/recovery/archive.mjs) to keep the newest
+verified nightly full dump per UTC date for today and the previous 29 dates.
+Remove monthly selection. Alert on missing dates. Verify independent
+lifecycle enforcement within 30 days even when the nightly job fails.
+Inventory legacy monthly copies and obligations before any authorized
+transition. Never delete existing backups as part of this planning task.
+Map the [selected window](launch-legal-review.md#database-backup-retention)
+across logical dumps, preflight volumes, object versions, provider snapshots,
+transaction logs and recovery scratch space. Confirm any base backup needed
+for a full 14-day managed recovery window. Resolve incompatible lifetimes
+before deployment. Never break a recovery chain to enforce an age limit.
+Handle mandatory evidence separately. Keep the journal and receipts through
+every restorable copy. No authorization to prune protected history.
+
+**Acceptance.** Extend [retention fixtures](../../../deploy/recovery/retention.test.mjs)
+for UTC boundaries, duplicate captures, missed runs, failed verification,
+version expiry and provider cleanup delays. Alert on failed pruning even
+when the verification timestamp is fresh. With [REC-01](#rec-01), restore
+the oldest and newest eligible copies privately. Reapply erasures and all
+due expiry rules before readmission, including notices queued before
+invalidation. Check for recovered personal data and stale credentials.
+Test a snapshot with a pending registration link later consumed and the
+resulting account erased. Also test a revoked session, expired export,
+expired private evidence, case restrictions and overdue jobs. Use current
+time and independent evidence of post-snapshot invalidations. If evidence
+is missing, keep affected access disabled and the destination isolated.
+Recheck just before admission. Confirm a second pass is safe and preserve
+public history, active restrictions and independently required evidence.
+Measure time, loss window, storage and transfer costs. Align the privacy
+draft and deployment guides only with proved behaviour.
+
+## RET-13
+
+**Destruction proof and preservation · Q75 confirmed · 2026-12-31 · plans 04 and 10.**
+With LEG-01 map [destruction evidence](launch-legal-review.md#proof-of-destruction)
+to each deletion flow. Prepare a synthetic signed-act template and event
+extract. Confirm required fields, signature, processor evidence and proof
+of destruction across copies. Isolate required proof for three years from
+destruction where applicable. Verify expiry and access separately from the
+erasure journal. No safe journal pruning procedure exists today.
+
+**Discretionary preservation.** Require authenticated owner approval per
+[concrete dispute](launch-legal-review.md#dispute-evidence). Record lawful
+grounds, necessity, exact evidence, authorized readers, original deadline
+and end date. Restrict reads by case. Record every action, including
+attempts, denials, reads, changes, reviews and final disposition, in a
+protected audit trail without copying evidence into logs. Remind the owner
+before review. Require fresh owner approval at least every 30 days. End
+earlier if the purpose or basis lapses. Never renew automatically.
+
+**Acceptance.** Test concurrent cleanup and approval, unauthorized access,
+a missing review on day 30, a separate binding order during owner absence,
+conflicting deadlines and recovery after release. Use current decisions
+on restore under [RET-12](#ret-12). At release reapply original deadlines
+and remove overdue data immediately unless independently required. A second
+hold protects only its own scope. Never reinstate credentials, pause routine
+account erasure or extend whole backups. Verify the audit trail for each path.
 
 ## TERMS-01
 
@@ -619,8 +1095,9 @@ synthetic dataset and a deletion after capture. Distinguish scratch verification
 from the retained private destination used for provider recovery.
 
 **Acceptance.** On approved isolated infrastructure, fence all writers, recover
-to a verified transaction boundary, replay the erasure journal and rebuild metrics
-and search. Compare counts, guards, recorded commits and journal watermark. Require
+to a verified transaction boundary, replay the erasure journal, complete
+[RET-12](#ret-12) cleanup and rebuild metrics and search. Compare counts,
+guards, recorded commits and journal watermark. Require
 no restored deleted credentials, no outbound delivery, at most 300 seconds lost and
 at most four hours through simulated owner-approved readmission. Time the approval
 step. A missing receipt, failed check or absent approval must keep the target isolated.
@@ -1200,6 +1677,16 @@ and verify the resulting account or case state independently of the displayed
 string. Exercise invalid links and denied actions as well as success. Require
 usable controls, correct outcomes and resolution of misleading critical copy.
 Escalate uncertain wording for targeted review. Track policy coverage separately.
+
+**Invalid links · static finding at `b69ffed`, 2026-12-31.** The API
+`errors.token_invalid` translations in [Spanish](../../../packages/i18n/catalogs/es/draft.json),
+[Brazilian Portuguese](../../../packages/i18n/catalogs/pt-BR/draft.json) and
+[Hindi](../../../packages/i18n/catalogs/hi/draft.json) say the link is valid.
+The [Hindi web copy](../../../apps/web/src/locales/drafts/hi.json) also
+reverses `auth.invalid`. Correct the sources, regenerate with `npm run i18n:compile`
+and verify API and browser wording independently, including a missing link,
+a purged signup under RET-01 and expired and used tokens. Require an accurate
+retry instruction and no account creation. Preserve English source and reason codes.
 
 **Progressive review.** No full native sign-off is required before launch.
 Recruit English and Russian reviewers first. Prepare a packet per language

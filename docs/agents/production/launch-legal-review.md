@@ -742,7 +742,7 @@ cannot establish consent for every use of personal data. Track [LEG-R1](launch-r
 
 ## Abandoned registrations
 
-**Q63 · Research 2026-12-31 · Owner choice pending.** Static review at
+**Q63 · A selected 2026-12-31.** Static review at
 `d317919` of the verified-first route selected for launch. An email link
 expires after 48 hours. Until successful verification there is no account.
 The [pending row](../../../apps/api/src/db/schema/people.ts) already holds
@@ -759,9 +759,9 @@ days from issue at normal cadence, longer during worker outages. A later
 retry cannot reactivate it. The [privacy draft](../../user/privacy.md)
 mentions link cleanup but omits the pending profile and credential details.
 
-- **A · Recommended.** Remove the entire abandoned signup row on the next
-  hourly cleanup after expiry. Retain aggregate counts only for routine
-  diagnostics. A missing link may yield a generic invalid-link message.
+- **A · Selected.** Remove the entire abandoned signup row on the next
+  hourly cleanup after expiry. Retain only anonymous aggregate statistics
+  and records required by law. A missing link may yield a generic error.
 - **B · Minimal diagnostic receipt for seven days.** Use the same prompt
   removal of signup details. Keep only a restricted link reference, expiry
   and status to distinguish expired links for support, then purge. Justify
@@ -779,6 +779,483 @@ achieved, subject to exceptions. Establish the applicable trigger and any
 independent obligation first. A 30-day threshold plus queue delay cannot
 guarantee that deadline. Verify [service classification](#initial-website-review)
 before enforcement. See [RET-01](launch-remediation.md#ret-01).
+
+## Account link diagnostics
+
+**Q64 · A selected 2026-12-31.** Q63 stands for
+abandoned signups. This question concerns used or replaced signup links
+and inactive verification, password reset and email change links for
+existing accounts. It leaves account data, required acceptance records,
+security history and active link lifetimes unchanged.
+
+At `b69ffed`, [token handling](../../../apps/api/src/modules/identity/tokens.ts)
+clears pending details after successful signup or replacement but retains
+the address and row. It distinguishes used and expired links while their
+digests exist. A purged link is unknown. A [queued mail job](../../../apps/api/src/modules/mail/jobs.ts)
+can still require a row for a password change warning or a notice to the
+previous mailbox. Removing the row prematurely can silently suppress a
+security notification. Isolate the minimum delivery data until sent or
+the bounded retry policy ends. Check failure escalation, stale retries
+and erasure before shortening retention. Do not retain the credential for
+mail delivery. [OWASP recovery guidance](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html)
+supports single-use, time-limited links and notifying users after reset.
+
+- **A · Selected.** At the next hourly cleanup after use, replacement,
+  revocation or expiry, remove the link record with no individual diagnostic history.
+  Give a clear generic retry message once the row is gone. Keep anonymous
+  counts and independently required records.
+- **B · 24 hours.** Keep a restricted reference and outcome for one day
+  after invalidation to explain recent failures. No mailbox, profile or
+  usable link in the diagnostic record.
+- **C · Seven days.** Same minimal fields, longer support window and
+  greater exposure. Document the purpose and justify the extra time.
+
+A retained reference can still be linkable. Apply the same purpose and
+statutory checks as [Q63](#abandoned-registrations). No new provider fee.
+Do not log link secrets. Check [OWASP logging guidance](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).
+Before changing cleanup, [RET-02](launch-remediation.md#ret-02) must test
+the [existing used and expired responses](../../../apps/api/test/account-mail.test.ts),
+mail delivery and [localized errors](launch-remediation.md#i18n-01).
+
+## Account security history
+
+**Q65 · A selected 2026-12-31.** At `5bb0dbc`,
+the [private activity list](../../../apps/api/src/modules/identity/security.ts)
+shows event type, time and recognized client family for the member's
+last 90 days. Examples include successful and failed logins, credential
+changes, factor changes, session revocations and deletion requests.
+The [daily cleanup](../../../apps/api/src/modules/jobs/schedules.ts) removes
+older rows, with possible queue delay. [Account erasure](../../../apps/api/src/modules/identity/erasure.ts)
+removes linked rows earlier. [Account ZIP generation](../../../apps/api/src/modules/identity/exports.ts)
+currently filters by account without the list's time cutoff. A delayed
+purge can therefore include older events in a new ZIP.
+
+- **A · 90 days, selected.** Preserve the current [member guide](../../user/user-guide.md)
+  window. Infrequent visitors have more time to recognize suspicious changes.
+- **B · 30 days.** Fewer records of activity, less context for someone
+  returning after a month.
+- **C · 60 days.** A shorter history than today with more time to review
+  than the 30-day choice.
+
+**Implementation interpretation at `4355399`.** The single-use ZIP can
+remain available for seven days after generation. Apply the rolling window
+at delivery as well as generation so delayed downloads cannot expose events
+already outside the window. Erasure deletes linked history and cascades to
+[server-held exports](../../../apps/api/src/db/schema/people.ts). Explain
+that a member's previously downloaded copies remain under their control.
+Keep any mandatory preservation separate with documented access and expiry.
+
+The database also holds a keyed network identifier, omitted from the list
+and ZIP. Failed attempts for unknown addresses can have no account ID.
+These are separate from the member-facing decision. Determine their
+necessity, linkability and expiry independently. Preserve abuse controls
+and separately required records. No option extends sessions or link life.
+Storage varies with event count, including failures. No new service required.
+
+[NIST SP 800-63B](https://pages.nist.gov/800-63-4/sp800-63b.html)
+recommends risk-based retention and transparency where no mandatory period
+applies. These windows are product options. Review necessity under
+[152-FZ art. 5](https://www.consultant.ru/document/Cons_doc_LAW_61801/96fbc469f91f57235cc842a85e0516a99f23dc85/)
+and any distinct [service classification duties](#initial-website-review).
+Check visible history and export boundaries under [RET-03](launch-remediation.md#ret-03).
+
+### Network identifiers
+
+**Q66 · B selected 2026-12-31.** Static review at
+`4355399`. The [request layer](../../../apps/api/src/app.ts) derives a
+[network value](../../../apps/api/src/http/client-address.ts) from an IPv4
+address or configured IPv6 prefix. [Security events](../../../apps/api/src/modules/identity/security.ts)
+store a keyed digest when available. Matches can link activity across
+accounts while the key and network value remain stable. People can share
+a network or change networks. A match cannot establish who acted.
+Treat this as pseudonymous. The member sees the client family, time and
+event type. No application reader using the digest for an investigation
+was found. The [rate limiter](../../../apps/api/src/http/rate-limit.ts)
+and registration checks process network data independently.
+
+- **A · No discretionary retention.** Stop storing this optional identifier in security
+  history. Preserve Q65 and live abuse controls. No retrospective network
+  matching from these events. No new access workflow or provider required.
+- **B · Seven days, selected.** Permit restricted, audited comparisons during a recent
+  incident. Clear only the identifier after seven days. The rest of the
+  event remains available to the member for 90 days.
+- **C · Up to 90 days.** Preserve the existing storage window for delayed
+  investigations. This makes the most activity linkable. Require a specific
+  documented need, restricted access, access logging and earlier erasure.
+
+Each option covers discretionary storage only. Review unlinked sign-in
+failures, legacy rows, restored data and provider logs separately. Check
+[152-FZ art. 5](https://www.consultant.ru/document/Cons_doc_LAW_61801/96fbc469f91f57235cc842a85e0516a99f23dc85/)
+and any applicable [149-FZ art. 10.1](https://www.consultant.ru/document/cons_doc_LAW_61798/9ab7abe2b9fe407f507610f7e6e14a951d575585/)
+obligations. Do not assume a digest satisfies a specific statutory record
+requirement. [OWASP logging guidance](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)
+supports minimizing identifiers and enforcing disposal periods.
+
+**Q66 evidence gap.** At `60a935f` the [schema](../../../apps/api/src/db/schema/people.ts)
+allows clearing the network field independently. Daily event deletion at
+90 days is the only age-based cleanup found for that field. The account
+API omits it. No dedicated investigation access audit was found. Require
+[RET-04](launch-remediation.md#ret-04) before launch. Disclose the seven-day
+limit separately from member-visible history and any provider retention.
+
+### Ended sessions
+
+**Q67 · A selected 2026-12-31.** Static review at
+`60a935f`. [Session creation](../../../apps/api/src/modules/identity/service.ts)
+uses a configured lifetime (default 30 days, five minutes while awaiting
+a second factor). The [member list](../../../apps/api/src/modules/identity/sessions.ts)
+shows active sessions. [Hourly maintenance](../../../apps/api/src/modules/identity/purge.ts)
+retains a row for 30 more days after the earlier of expiry and revocation.
+It contains a token digest, account reference, browser and timing metadata.
+The [account export](../../../apps/api/src/modules/identity/exports.ts)
+includes retained session metadata, excluding the token digest. Erasure
+removes the linked rows earlier.
+
+- **A · Selected.** Delete ended session rows on the next hourly pass.
+  Keep the separate Q65 security events. Minimize device history at the
+  cost of less detail about an ended session's last use.
+- **B · Seven days.** Keep a week of session detail for recent support
+  cases. This adds a short period of linkability.
+- **C · Current 30 days.** Keep the most history for delayed investigation.
+  Document why the additional metadata is needed alongside Q65.
+
+All options preserve active login lifetimes, logout and revocation checks,
+earlier account erasure and any separately required legal records. No extra
+provider fee. [OWASP session guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
+calls for server-side invalidation. Retention of ended records is a separate
+purpose decision under [152-FZ art. 5](https://www.consultant.ru/document/Cons_doc_LAW_61801/96fbc469f91f57235cc842a85e0516a99f23dc85/).
+[RET-05](launch-remediation.md#ret-05) covers cached and exported copies.
+Hold independently required records separately with a basis, scope and
+expiry. Never keep a session usable for preservation purposes.
+
+## Private moderation evidence
+
+**Q68 · B selected 2026-12-31.** At `b792350`,
+[reports, decisions and appeals](../../../apps/api/src/db/schema/moderation.ts)
+include private free text such as reporter notes, internal notes and appeal
+statements. No scheduled expiry. The [report and decision guards](../../../apps/api/drizzle/0016_moderation_fact_guards.sql)
+and [appeal guard](../../../apps/api/drizzle/0019_appeal_fact_guard.sql)
+reject updates and deletes. Merely hiding a note leaves its contents stored.
+Separate expirable private material from permanent facts before collecting
+real evidence. Scope this choice to ordinary private evidence. Public decision
+history, model assessments, required audit records, formal preservation and
+special child-safety handling have separate rules.
+
+Keep only necessary evidence during review and the applicable appeal window.
+The [content policy](../../user/content-policy.md) allows one appeal within
+six calendar months. [Appeal filing](../../../apps/api/src/modules/moderation/appeals.ts)
+and [notices](../../../apps/api/src/modules/moderation/notices.ts) measure from
+decision creation. Where applicable, [EU Digital Services Act arts. 19–20](https://eur-lex.europa.eu/eli/reg/2022/2065/oj/eng/pdf#page=53)
+measure the minimum complaint period from notice and cover additional
+complainants. Assess scope and the micro or small enterprise exemption
+under art. 19. This provision does not prescribe a blanket evidence lifetime.
+Check late notification before scheduling expiry.
+
+Start cleanup eligibility only after the last applicable appeal deadline and
+all linked reviews, appeals and confirmations are closed. Honour earlier
+mandatory removals. Document independent legal holds, review them and
+recalculate eligibility on release.
+
+- **A · Daily cleanup.** Remove ordinary private evidence on the next daily
+  cleanup once eligible. Minimize exposure of authors and reporters.
+- **B · Selected. Up to seven more days for a defined closure check.** Allow time to
+  reconcile late or misrouted appeals and notices. This requires a justified
+  continuing purpose and access controls. Delete earlier when the check ends.
+
+Under [152-FZ art. 5](https://www.consultant.ru/document/Cons_doc_LAW_61801/96fbc469f91f57235cc842a85e0516a99f23dc85/)
+and [art. 21](https://www.consultant.ru/document/Cons_doc_LAW_61801/d3fe43a7c415353b17faab255bc0de92bea127da/),
+review purpose, minimization, shorter deadlines and exceptions for each field.
+When no final check is necessary, remove the evidence at eligibility.
+The seven days are a ceiling. A processing backlog, repeat job or hold
+release cannot automatically restart the clock. [RET-06](launch-remediation.md#ret-06)
+must cover removal and recovery. No separate subscription is assumed.
+
+## Routine AI assessments
+
+**Q69 · A selected 2026-12-31.** At `af66398`,
+the [assessment schema](../../../apps/api/src/db/schema/assessments.ts)
+stores the subject and field, input and content hashes, model and policy,
+language, scores, categories, label, timing and optional case reference.
+It omits raw submission text but can still link a judgement to a person's
+contribution. The [append-only guard](../../../apps/api/drizzle/0022_assessment_triggers.sql)
+prevents ordinary deletion. No scheduled expiry was found. The
+[classifier cache](../../../apps/api/src/modules/moderation/assess.ts)
+can reuse matching results without an age limit for some classifiers.
+
+[Case detail](../../../apps/api/src/modules/moderation/cases.ts) can include
+assessments with a null case ID. Check actual relevance and preserve the
+minimum evidence needed to explain a decision or appeal under Q68. A missing
+case ID cannot establish that a result is disposable. This choice concerns
+remaining individual assessments from creation. Keep genuinely anonymous
+quality statistics separately, suppressing identifying small groups.
+
+- **A · 30 days, selected.** Allow a month to compare predictions
+  with independent reviews and investigate errors while limiting how long
+  sensitive labels remain linked to contributions.
+- **B · 14 days.** Shorter exposure. Requires frequent review and aggregation
+  so early examples remain usable for the post-launch comparison.
+- **C · 90 days.** More time for less frequent languages and reviewers.
+  More linkable history and a longer period to justify and protect.
+
+[Plan 08](08-ai-moderation.md) schedules Step 47 at least 14 days after
+launch. Capture independent samples and accumulate de-identified counts
+within the chosen period. Do not retain examples indefinitely for sparse
+groups. Insufficient evidence leaves shadow mode in place. No enforcement,
+model training or third-party sharing is authorized. Shorter caching may
+increase inference work. No new subscription is assumed.
+
+Check purpose and any independent duties under [152-FZ art. 5](https://www.consultant.ru/document/Cons_doc_LAW_61801/96fbc469f91f57235cc842a85e0516a99f23dc85/)
+and [service classification](#initial-website-review) before relying on a
+period. These are operating choices, subject to earlier mandatory removal.
+[RET-07](launch-remediation.md#ret-07) covers the design and proof required.
+
+**Scope of exceptions.** At 30 days stop ordinary access and cache reuse.
+Remove individual details, including linkable hashes and subject references.
+Keep anonymous quality counts. Where an assessment is necessary evidence,
+isolate the minimum required portion, its reason and release condition.
+Case access follows Q45, ordinary closure follows Q68 and legal holds follow
+their documented scope. An exception cannot extend general cache use.
+
+## Background job records
+
+**Q70 · A selected 2026-12-31.** At `6b37642` the
+[hourly schedule](../../../apps/api/src/modules/jobs/schedules.ts) runs
+[cleanup](../../../apps/api/src/modules/jobs/operator.ts) in batches of 500.
+It removes completed jobs after seven days and failed jobs after 30 days
+from completion, plus scheduling and queue delay. Pending and running work
+is excluded. A failed job can be retried while available if the underlying
+action is still appropriate. Job deletion also removes the associated
+[temporary moderation hold](../../../apps/api/src/db/schema/screening.ts).
+Case records and assessment facts have independent lifetimes.
+
+The [runner](../../../apps/api/src/modules/jobs/runner.ts) reduces recognized
+database errors to codes but can pass other exception messages to the
+[queue](../../../apps/api/src/modules/jobs/queue.ts), which stores up to
+2,000 characters. Successful retries can leave an earlier error in the row.
+The operator listing includes this field. A length limit cannot ensure
+redaction. This is a potential disclosure path found by inspection. No
+production messages were accessed.
+
+- **A · Seven days completed, 30 days failed, selected.** Preserve the
+  current troubleshooting window for a small team. Keep sanitized outcomes
+  and only the references needed for safe recovery. Require a documented
+  purpose for any continuing personal data.
+- **B · One day completed, seven days failed.** Less operational history.
+  Investigate failures promptly or lose the queue record and manual retry.
+- **C · Seven days for both.** One weekly window. Retain a week for
+  comparison while shortening the exposure of failed jobs.
+
+No separate provider fee. None of these windows permits retaining expired
+verification data, private evidence or message content inside a job. Apply
+the shortest relevant field limit. Separate obligations and active incident
+records require a specific basis. See [152-FZ art. 5](https://www.consultant.ru/document/Cons_doc_LAW_61801/96fbc469f91f57235cc842a85e0516a99f23dc85/)
+and [OWASP logging guidance](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).
+The owner requires sanitization before storage, removal of unnecessary
+personal information and administrator alerts for unresolved failures.
+[RET-08](launch-remediation.md#ret-08) covers all three and expiry.
+
+## Private operational logs
+
+**Q71 · A selected 2026-12-31.** Replace the 30 days in the
+[privacy draft](../../user/privacy.md) during policy preparation.
+The [operations guide](../../developer/operations.md#data-map-and-retention)
+records the new target. Expiry across all production copies remains unverified.
+At `893733b` the [request logger](../../../apps/api/src/observability/request.ts)
+can associate a signed-in actor with a route pattern, time, status, response
+size, duration and request ID. The [error reporter](../../../apps/api/src/observability/errors.ts)
+omits raw messages and stacks but can include the same request ID. Together
+these records can reveal patterns of use. Minimize identifying fields first.
+
+- **A · 14 days, selected.** Two weekly cycles to investigate intermittent
+  problems and compare releases. About 53% less steady-state log volume than
+  30 days at a constant daily rate, before compression and rotation overhead.
+- **B · Seven days.** Smallest exposure and storage. Problems reported a
+  week late may already lack individual request traces.
+- **C · 30 days.** Preserve the draft window for late reports and monthly
+  comparisons. Document why the longer identifiable history is needed.
+
+Delete automatically by event age across routine copies. Restrict access,
+sanitize errors and remove unnecessary user identifiers. Preserve anonymous
+aggregate statistics and legally required records. Q65 security events, Q66 protected
+identifiers, Q70 job records and independently required evidence retain
+their own rules. Isolate legally required evidence with a documented basis,
+scope, review and deletion date. Incident tickets cannot extend routine log life.
+Resolve operator classification separately before relying on any window.
+See [152-FZ art. 5](https://www.consultant.ru/document/Cons_doc_LAW_61801/96fbc469f91f57235cc842a85e0516a99f23dc85/)
+and [OWASP disposal guidance](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#disposal-of-logs).
+No fixed savings assumed. Measure disk use and provider limits under
+[RET-09](launch-remediation.md#ret-09) before pricing extra capacity.
+
+## Transactional email records
+
+**Q72 · A selected 2026-12-31.** At `e236aa7` the
+[production SMTP sender](../../../apps/api/src/modules/mail/sender.ts)
+passes the address, message ID, subject and body to the relay. It reports
+a generic failure and creates no local sent folder. The development log
+transport prints message content. Keep it away from real email and links.
+Application cleanup cannot erase provider copies or the recipient's inbox.
+
+Apply a 14-day maximum from first submission for routine identifiable delivery records
+such as recipient, timestamp, message ID and delivery result. Prefer shorter
+retention when available. Exclude message bodies and tokens from diagnostics,
+disable open and click tracking and avoid optional sent archives. Limit
+queued content to necessary delivery attempts. Check returned mail for
+quoted links. Apply stricter Q63 and Q64 deadlines to abandoned registration
+data and link records. No option extends those deadlines.
+
+- **A · Up to 14 days, selected.** Match Q71 for investigations of missing
+  mail. Require evidence before choosing a relay. Some services may be excluded.
+- **B · Up to seven days.** Less exposure, shorter investigation window
+  and potentially fewer eligible providers.
+- **C · Up to 30 days.** More time for late delivery complaints and a wider
+  choice of providers, with greater exposure of recipient addresses.
+
+Handle necessary suppression for invalid addresses or complaints separately.
+Require a specific purpose, access limits and deletion rules for such records
+and mandatory legal copies. Separate the project correspondence mailbox.
+The [provider comparison](launch-infrastructure.md#transactional-mail) has
+yet to prove compliance. Check [RET-10](launch-remediation.md#ret-10)
+before selection. Refer any exception to the owner.
+
+## Ordinary correspondence
+
+**Q73 · A selected 2026-12-31.** The
+[six contact aliases](launch-infrastructure.md#project-contacts) share a
+private mailbox. Q72 covers the automated sender. A conversation with
+support can include addresses, personal descriptions, screenshots and
+quoted replies outside the application. Neither account deletion nor job
+cleanup clears this mailbox. No production mailbox has been provisioned.
+
+Apply the 14-day maximum to routine help requests once the question is
+answered and all promised follow-up is complete. Record the date the
+purpose ended. Delaying a closure label cannot reset the clock. Stop
+ordinary use at that point and remove unnecessary copies sooner. Automate
+cleanup wherever possible, including sent mail, attachments and trash.
+Preserve active enquiries, necessary case evidence and legally required records.
+
+- **A · Within 14 days, selected.** Allows two weekly cleanup checks by
+  the owner. Limits the time resolved threads remain in a shared inbox.
+- **B · At resolution.** Least exposure. Requires accurate immediate
+  sorting of replies, attachments and any separately required evidence.
+- **C · Within 30 days.** More time for manual cleanup, more exposure
+  and less margin for missed deletions where the statutory limit applies.
+
+Classify by substance, even if sent to the wrong alias. Separate formal
+privacy requests, official and legal notices, security incidents, safety
+reports, moderation cases and appeals. Preserve only necessary evidence
+under its own basis, access controls and review deadline. Follow Q68 for
+ordinary private moderation evidence. Keep active correspondence under
+review and follow any shorter deadlines. No blanket retention for disputes.
+
+[152-FZ art. 5(7)](https://www.consultant.ru/document/Cons_doc_LAW_61801/96fbc469f91f57235cc842a85e0516a99f23dc85/)
+ties identifiable storage to purpose. Under [art. 21(4)](https://www.consultant.ru/document/Cons_doc_LAW_61801/d3fe43a7c415353b17faab255bc0de92bea127da/),
+when the purpose is met, stop processing and generally ensure destruction
+within 30 days, subject to statutory exceptions. This also covers a processor
+acting on the operator's instructions. Confirm applicability by record class.
+
+[Timeweb Mail](https://timeweb.com/ru/docs/pochta/web-interface-timeweb-mail/rabota-s-pismami/)
+moves deleted messages to Trash. Its guide does not establish final purge
+or backup expiry. [RET-11](launch-remediation.md#ret-11) must verify both.
+No separate paid ticket system assumed at launch.
+
+## Database backup retention
+
+**Q74 · A selected 2026-12-31.** At `c4542ef` the
+[nightly job](../../../deploy/recovery/job.mjs) verifies a restore before
+[pruning](../../../deploy/recovery/archive.mjs) encrypted full dumps to the
+latest per UTC date over 30 dates and latest per month over 12 calendar
+months, including the current periods. The [privacy draft](../../user/privacy.md)
+allows up to 12 months. Local preflight dumps have a separate 30-day rule.
+Older snapshots may include credentials, private evidence and records since
+deleted. A [recovery rehearsal](game-day.md) exercised account erasure replay.
+It did not demonstrate every newly selected expiry rule on recovered data.
+
+- **A · Up to 30 days, selected.** Keep daily full copies, end monthly
+  full retention. Allows a month to discover corruption. A problem found
+  later could lack a clean snapshot. Keep the live contribution history.
+- **B · Up to 14 days.** Shortest exposure and lowest storage of these
+  options. Less time to identify and repair a slow data integrity problem.
+  Shorten preflight retention too and verify physical recovery dependencies.
+- **C · Current 30 daily and 12 monthly.** Maximum historical recovery
+  coverage. Requires a defensible basis and a verified way to remove
+  expired personal data from older generations before launch.
+
+Neither a retention preference nor encryption resolves erasure deadlines.
+Under [152-FZ art. 5(7)](https://www.consultant.ru/document/Cons_doc_LAW_61801/96fbc469f91f57235cc842a85e0516a99f23dc85/)
+assess continuing need. [Art. 21(4) and (6)](https://www.consultant.ru/document/Cons_doc_LAW_61801/d3fe43a7c415353b17faab255bc0de92bea127da/)
+generally requires destruction within 30 days of achieving the purpose,
+subject to exceptions. Where timely destruction is impossible, part 6
+requires blocking and destruction within six months unless federal law
+provides otherwise. This is conditional. No automatic backup exception
+has been established. Map shorter deadlines, deletion triggers, technical
+feasibility and legal obligations for each class before approving storage.
+
+Preserve managed point-in-time recovery for at least 14 days, independent
+encrypted storage, five-minute loss and four-hour recovery targets, erasure
+replay, weekly drills and owner-only cutover under every option.
+[PostgreSQL 17](https://www.postgresql.org/docs/17/continuous-archiving.html)
+requires physical backups and continuous transaction logs for point-in-time
+recovery. Verify the actual age of the oldest required base backup and logs.
+See [cost assumptions](launch-infrastructure.md#backup-retention-comparison)
+and [RET-12](launch-remediation.md#ret-12). Replace the 12-month privacy
+draft and remove monthly full copies from the launch configuration.
+The [verifier](../../../deploy/recovery/verify.mjs) currently replays account
+erasures and rebuilds projections. The [journal command](../../../apps/api/scripts/erasure-journal.ts)
+checks restored account IDs against current receipts. Neither proves
+that other expired data or previously invalidated links are absent.
+Require a separate check before reopening, including recovery from a
+snapshot taken before a later deleted account finished registration.
+
+## Proof of destruction
+
+**Review 2026-12-31.** [Roskomnadzor Order 179, paragraphs 1–8](https://www.consultant.ru/document/cons_doc_LAW_432556/3657b3fd3f89dca114998f234f7386732da06548/)
+requires a destruction act and an event log extract for covered automated
+or mixed processing. A manual-only process uses an act. Retain the required
+proof for three years from destruction. Recheck the [order's term](https://www.consultant.ru/document/cons_doc_LAW_432556/)
+before 1 March 2029. Separate this statutory evidence from recovery markers,
+routine logs and the original deleted records. It gives no general reason
+to extend full backups or preserve deleted content.
+
+Verify scope per workflow, including scheduled cleanup and processors.
+Document required subject reference, operator and processor details, staff,
+systems, categories, method, reason, date and signatures. Confirm a valid
+signing method and whether batched acts and minimal references suffice.
+Reconcile backup expiry before attesting destruction. Keep identifying
+details private. Current erasure receipts alone do not prove compliance.
+See [RET-13](launch-remediation.md#ret-13).
+
+## Dispute evidence
+
+**Q75 · A selected 2026-12-31.** A specific written
+claim may arrive just before routine deletion, before any binding order.
+Separate compulsory preservation, destruction proof, active case handling
+and ordinary appeal periods from this decision. An allegation alone
+cannot establish authority to retain data. Check [152-FZ art. 6(1)](https://www.consultant.ru/document/Cons_doc_LAW_61801/315f051396c88f1e4f827ba3f2ae313d999a1873/)
+for a specific basis, including necessity and respect for individual rights
+under point 7 where relevant. Check category restrictions, other applicable
+law and [art. 21](https://www.consultant.ru/document/Cons_doc_LAW_61801/d3fe43a7c415353b17faab255bc0de92bea127da/)
+deadlines independently. Internal approval alone cannot extend a legal limit.
+
+- **A · Owner-only exception, selected.** For a concrete dispute, require
+  documented lawful grounds, necessity and a minimal list of records. Restrict
+  access, log every action, set an end date and review at least every 30 days.
+  Release sooner when the need ends. No automatic renewal. Adds review work
+  but can preserve evidence needed to establish or defend a claim.
+- **B · Mandatory exceptions only.** Stay with routine deletion once ordinary
+  handling ends unless retention is required. Less discretion and exposure.
+  Relevant evidence may be unavailable if a later dispute escalates.
+
+Only the owner can approve a fresh term after reviewing the continued
+need, narrowed scope and legal basis. End the exception by day 30 without
+that decision, including during owner absence. Reapply the original
+deadline and any independent requirements. Audit every request, read,
+denial, approval, review, expiry and disposal with restricted references.
+
+Neither option grants disclosure authority, preserves working credentials,
+extends entire backups, delays ordinary self-service erasure or changes
+Q43 emergency authority. No exceptions for hypothetical future claims.
+Use existing restricted case handling where sufficient. No new paid service
+assumed. Test the decision under [RET-13](launch-remediation.md#ret-13).
 
 ## Materials and outcome
 

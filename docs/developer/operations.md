@@ -1,9 +1,10 @@
 # Operations guide
 
 For the one-host installation, start with [deployment and rollback](../../deploy/README.md).
-Use the [monitoring guide](../../deploy/observability/README.md) to configure private scraping, import
-the dashboard, route alerts and run the external uptime probe. The collector retains JSON logs for 30 days.
 It covers prerequisites, the manual release workflow, recovery from a failed rollout and the local rehearsal.
+Use the [monitoring guide](../../deploy/observability/README.md) to configure private scraping, import
+the dashboard, route alerts and run the external uptime probe. Verify [automatic deletion
+after 14 days](../agents/production/launch-remediation.md#ret-09) for private request and error logs before launch.
 The procedures below cover configuration, operator commands and ongoing maintenance.
 
 ## Contents
@@ -143,6 +144,10 @@ node apps/api/dist/jobs.js purge
 ```
 
 Purge removes completed jobs older than seven days and failed jobs older than 30 days, in batches of 500.
+Treat failed-job listings as sensitive. Exception text may survive a successful retry.
+Track unresolved failures separately from queue age. Before launch, verify error sanitization,
+data minimization and administrator delivery under [RET-08](../agents/production/launch-remediation.md#ret-08).
+
 The private listener exports `jobs_enqueued_total{kind}`, `jobs_finished_total{kind,outcome}` and
 `job_duration_seconds{kind}` per process. Each scrape also reads `jobs_pending`, `jobs_failed` and
 `jobs_oldest_pending_seconds` by queue from the shared database. Use one instance or the maximum across
@@ -258,10 +263,13 @@ with no actor.
 - **History guards:** migration `0001_history_guards.sql` installs triggers that make recorded facts
   append-only. They also stop accidental `UPDATE`/`DELETE` by operators. That is intended.
 - Require at least 14 days of managed PITR and a separate encrypted nightly dump in another region or
-  provider. Keep 30 daily and 12 monthly recovery points. Follow the [recovery guide](../../deploy/recovery/README.md)
+  provider. Keep 30 daily full backups and discontinue monthly full backups.
+  The current job still retains monthly copies. Require [RET-12](../agents/production/launch-remediation.md#ret-12)
+  before launch. Follow the [recovery guide](../../deploy/recovery/README.md)
   for the scheduled jobs, storage credentials, erasure gate and restore verification. Only successful
   verification updates the capture timestamp monitored by the 26-hour alert.
-- Restore to an isolated destination. Reconcile erasures, rebuild both metrics and search and verify
+- Restore to an isolated destination. Reconcile erasures and expired private data,
+  rebuild both metrics and search and verify
   private API reads before traffic. Measure the loss window against five minutes and recovery against
   four hours. Three consecutive weekly passes are a launch requirement.
 
@@ -462,6 +470,45 @@ These are engineering rules for the current deployment. The owner approves the p
 [privacy notice](../user/privacy.md), provider agreements and handling rules for legal records.
 Schedule intervals add to the stated ages. Keep the worker, collector and host jobs monitored.
 
+**Launch requirement · Q63–64.** The token schedule below still needs revision.
+[RET-01](../agents/production/launch-remediation.md#ret-01)
+requires removal on the first hourly cleanup after 48 hours, retaining only
+anonymous aggregate statistics and legally required records for abandoned signups.
+[RET-02](../agents/production/launch-remediation.md#ret-02) requires deletion of
+other link records on the first hourly pass after use, replacement, revocation
+or expiry. Verify delayed security notices independently of token storage before
+enabling this schedule. Check catch-up after outages and before reopening a restore.
+
+**Private security history · Q65.** The 90-day window applies to account
+settings and exports. The export currently lacks the history cutoff.
+[RET-03](../agents/production/launch-remediation.md#ret-03) tracks delayed
+downloads, automatic cleanup and earlier erasure of linked events and ZIPs.
+Handle mandatory preservation separately.
+
+**Network identifiers · Q66.** The current schedule retains the network
+field with the event. [RET-04](../agents/production/launch-remediation.md#ret-04)
+requires a separate seven-day cutoff, restricted investigation access and
+an audit of all access. Verify clearing on restored copies before reopening.
+Keep addresses and identifiers out of the audit itself.
+
+**Ended sessions · Q67.** The current 30-day post-session threshold below
+must change before launch. [RET-05](../agents/production/launch-remediation.md#ret-05)
+requires the first hourly cleanup after expiry or revocation, preserving
+active sessions and separately required legal records. Invalidation must
+work even when the worker is down.
+
+**Private moderation evidence · Q68.** The current storage below lacks
+expiry. [RET-06](../agents/production/launch-remediation.md#ret-06) requires
+removal after the applicable appeal window and reviews close, with at most
+seven additional days for necessary final checks. Remove sooner on completion.
+Preserve independent legal holds and public facts. Do not disable history guards.
+
+**AI moderation assessments · Q69.** The current storage below lacks expiry.
+[RET-07](../agents/production/launch-remediation.md#ret-07) requires a 30-day
+limit from creation for individual assessments, including cache use. Preserve
+anonymous statistics. Restrict necessary case, appeal and legally required
+evidence separately. No production mode change follows from this policy.
+
 ### PostgreSQL
 
 | Tables                                                                                                                                                                                                                                                             | What and why                                                                                                                                             | Retention and enforcing mechanism                                                                                                                                                                                                          | Responsible operator and procedure                                                                         |
@@ -490,11 +537,11 @@ and health or breaker state. They have no account fields.
 | Store                                                                                   | What and why                                                                                                                                                                                                                                                                                                                           | Retention and enforcing mechanism                                                                                                                                                                                                                                                                                              | Responsible operator and procedure                                                                                         |
 | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | API memory and browser cookies                                                          | Session cache, in-memory network budgets, session token, short-lived federated sign-in state or pending signup, and language preferences                                                                                                                                                                                               | Cached sessions usable for at most 30 seconds, physically evicted on reread, invalidation, capacity pressure, listener disconnect or process exit. Memory budgets swept every 30 seconds when expired. Browser expires cookies per flow or account session lifetime. Preferences can be cleared in the browser                 | Identity and edge operators, [compromise](runbooks/compromise.md)                                                          |
-| Origin stdout, collector, host spools, optional error reporter and provider diagnostics | Redacted errors and request diagnostics, request IDs, route patterns, status, release and optional actor IDs for security and incident response. Browser beacons provide bounded anonymous diagnostics and aggregate vitals. Raw network data is processed at ingress. Access logging is disabled in the reference Caddy configuration | 30-day private log policy. Operator verifies expiry on the collector, host spools and optional error reporter and provider copies before launch. Never collect credential values or callback URLs. Observability labels contain aggregates and bounded dimensions                                                              | Observability operator, [data expiry](runbooks/retention.md)                                                               |
-| SMTP provider, sign-in providers and operator correspondence                            | Address, message and delivery data, federated login identifiers and contact or incident records to deliver mail, authenticate and respond to requests                                                                                                                                                                                  | Provider queue and log expiry, recipient mailbox controls, and operator records policy. Owner approves periods and agreements before launch. The production SMTP adapter does not archive message bodies in application logs                                                                                                   | Service owner, [mail delivery](runbooks/mail-delivery.md) and [legal removal](runbooks/legal-removal.md)                   |
+| Origin stdout, collector, host spools, optional error reporter and provider diagnostics | Redacted errors and request diagnostics, request IDs, route patterns, status, release and optional actor IDs for security and incident response. Browser beacons provide bounded anonymous diagnostics and aggregate vitals. Raw network data is processed at ingress. Access logging is disabled in the reference Caddy configuration | Q71 requires automatic deletion after 14 days from event time across copies, restricted access, sanitized errors and no unnecessary user IDs. Verify before launch. Preserve anonymous aggregates and legally required records. Exclude credentials and callback URLs                                                          | Observability operator, [data expiry](runbooks/retention.md)                                                               |
+| SMTP provider, sign-in providers and operator correspondence                            | Address, message and delivery data, federated login identifiers and contact or incident records to deliver mail, authenticate and respond to requests                                                                                                                                                                                  | Q72 delivery metadata ≤14 days from first submission. No tracking, unnecessary archives, bodies or tokens in diagnostics. Q73 routine correspondence ≤14 days from resolution. Preserve active enquiries, necessary evidence, shorter deadlines and legal duties. Verify provider expiry. Sign-in rules pending                | Service owner, [mail delivery](runbooks/mail-delivery.md) and [legal removal](runbooks/legal-removal.md)                   |
 | Inference processes and optional shared cache                                           | Content transiently sent to private classifiers, or public responses temporarily cached at the edge                                                                                                                                                                                                                                    | Inference prompt logging disabled. Cache uses origin expiry and `cache.purge` after visibility changes. Shared HTML and API caching remain disabled pending provider evidence                                                                                                                                                  | Worker and edge operators, [inference outage](runbooks/moderation-model.md) and [legal removal](runbooks/legal-removal.md) |
 | Release preflight volume                                                                | Private database dumps for deployment preflight                                                                                                                                                                                                                                                                                        | Hourly [host job](../../deploy/preflight-retention.crontab) removes matching complete or partial files at 30 days                                                                                                                                                                                                              | Release operator, [data expiry](runbooks/retention.md)                                                                     |
-| Off-site dumps, managed WAL, restore scratch space, erasure journal and receipts        | Database snapshots, captured writes and protected deletion markers for disaster recovery                                                                                                                                                                                                                                               | Nightly verified prune keeps 30 daily and 12 monthly generations. Provider lifecycle expires backup objects and versions within 12 months. Managed PITR requires at least 14 days. Drill destroys scratch copies after verification. Journal and receipts survive the longest restorable copy, with no pruning procedure today | Recovery operator, [database recovery](runbooks/database-recovery.md)                                                      |
+| Off-site dumps, managed WAL, restore scratch space, erasure journal and receipts        | Database snapshots, captured writes and protected deletion markers for disaster recovery                                                                                                                                                                                                                                               | Q74 requires 30 daily full dumps and no monthly copies. Nightly code retains 12 monthly generations. Verify lifecycle and version expiry. Require managed PITR for at least 14 days. Destroy scratch copies after verification. Keep journal and receipts through every restorable copy. No safe journal pruning procedure yet | Recovery operator, [database recovery](runbooks/database-recovery.md)                                                      |
 
 ## Scaling
 

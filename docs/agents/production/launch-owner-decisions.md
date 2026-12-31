@@ -8,7 +8,7 @@ the interview's starting revision. No fresh launch review or risk acceptance is 
 
 ## Interview position
 
-Last answered · Q62. No purchase, publication, DNS change or deployment has been approved.
+Last answered · Q75. No purchase, publication, DNS change or deployment has been approved.
 Ask one question at a time. Record each response with its date, rationale, dependencies and
 required proof. Skip matters already answered voluntarily. A request for clarification leaves
 the decision open.
@@ -573,11 +573,132 @@ remedies accessible worldwide. Q21 governing law remains unchanged.
 [LEG-01](launch-remediation.md#leg-01) must check every language and actual
 contact path before owner approval.
 
-**Next question · Q63**
+**Q63 · Confirmed 2026-12-31 · Decisions 7 and 8**
 
-How long should Ideaproxima keep abandoned signup data after the verification link expires?
+Keep the 48-hour verification window. Remove [abandoned signup data](launch-legal-review.md#abandoned-registrations)
+on the next hourly cleanup after expiry. Retain only anonymous aggregate
+statistics and legally required records. Minimize exposure for people who
+never create an account. [RET-01](launch-remediation.md#ret-01) must prove
+deletion, overdue cleanup and recovery. No per-link diagnostic exception.
+The current daily purge still uses a 30-day threshold.
 
-See [abandoned registrations](launch-legal-review.md#abandoned-registrations).
+**Q64 · Confirmed 2026-12-31 · Decisions 7 and 8**
+
+Remove [individual account link records](launch-legal-review.md#account-link-diagnostics)
+on the first hourly cleanup after use, replacement, revocation or expiry.
+Keep active lifetimes unchanged. No individual diagnostic history. Provide
+clear recovery instructions and preserve reliable security notifications.
+[RET-02](launch-remediation.md#ret-02) must prove queued notices survive
+link removal. Q63 still covers abandoned signups. This decision minimizes
+retention without losing safety notices.
+
+**Q65 · Confirmed 2026-12-31 · Decision 8**
+
+Keep [90 days of private security history](launch-legal-review.md#account-security-history)
+so occasional visitors can investigate suspicious activity. Apply the same
+window in settings and account exports. Clean up automatically and remove
+linked history earlier on account erasure, subject to mandatory legal duties.
+[RET-03](launch-remediation.md#ret-03) must verify the cutoff, delayed
+downloads, earlier erasure and recovery. No change to session lifetimes.
+
+**Q66 · Confirmed 2026-12-31 · Decision 8**
+
+Retain [protected network identifiers](launch-legal-review.md#network-identifiers)
+on private security events for seven days with restricted, audited access.
+Support recent investigations while limiting cross-account correlation.
+Remove the identifier earlier on linked account erasure. Preserve Q65's
+90-day member history and separate abuse controls. [RET-04](launch-remediation.md#ret-04)
+must prove the cutoff and access audit. No investigator access granted.
+
+**Q67 · Confirmed 2026-12-31 · Decision 8**
+
+Remove [ended sessions](launch-legal-review.md#ended-sessions) on the first
+hourly cleanup after expiry or revocation, whichever happens first. Preserve
+active sessions and independently required legal records. Reduce retained
+device metadata while keeping Q65 event history and Q66 limits unchanged.
+[RET-05](launch-remediation.md#ret-05) must verify expiry, revocation,
+cache invalidation, export handling and recovery. No change to login lifetimes.
+
+**Q68 · Confirmed 2026-12-31 · Decisions 8 and 10**
+
+Allow up to seven additional days for final checks of [ordinary private
+moderation evidence](launch-legal-review.md#private-moderation-evidence).
+Start after the last applicable appeal window and all related reviews have
+ended. Reconcile late appeals and notices. Remove evidence sooner when
+checks finish. Preserve mandatory exceptions and public decision history.
+[RET-06](launch-remediation.md#ret-06) must prove deadlines, confidentiality
+and recovery without weakening the history guards.
+
+**Q69 · Confirmed 2026-12-31 · Decisions 8 and 17**
+
+Retain [individual AI moderation assessments](launch-legal-review.md#routine-ai-assessments)
+for 30 days from creation to support quality review. Preserve anonymous
+aggregate statistics and only the evidence needed for cases, appeals or
+legal obligations. Apply Q68 to ordinary case evidence. [RET-07](launch-remediation.md#ret-07)
+must cover cached results, review samples and recovery. No change to
+shadow mode or Step 47 approval requirements.
+
+**Q70 · Confirmed 2026-12-31 · Decision 8**
+
+Keep [completed jobs for seven days and failed jobs for 30 days](launch-legal-review.md#background-job-records)
+from their finish time. Allow time to investigate and safely retry failures.
+Sanitize errors before storage, remove unnecessary personal data and alert
+administrators about unresolved failures. [RET-08](launch-remediation.md#ret-08)
+must prove safe handling on every attempt, cleanup and alert delivery.
+
+**Q71 · Confirmed 2026-12-31 · Decision 8**
+
+Automatically delete [routine private request and error logs](launch-legal-review.md#private-operational-logs)
+14 days after each event. Restrict access, sanitize errors and remove
+unnecessary user identifiers. Retain anonymous aggregate statistics and
+legally required records. Two weeks allow investigation of intermittent
+failures while limiting exposure. [RET-09](launch-remediation.md#ret-09)
+must prove enforcement across all copies and reconcile the privacy draft.
+
+**Q72 · Confirmed 2026-12-31 · Decisions 8 and 12**
+
+Limit routine [transactional email delivery metadata](launch-legal-review.md#transactional-email-records)
+to 14 days from submission for troubleshooting. Disable tracking, avoid
+unnecessary archives and exclude bodies and security tokens from diagnostics.
+Preserve earlier deletion deadlines and mandatory legal obligations.
+[RET-10](launch-remediation.md#ret-10) requires evidence across relay copies,
+retries and bounces. No provider selected or approved.
+
+**Q73 · Confirmed 2026-12-31 · Decisions 8 and 16**
+
+Delete [ordinary project correspondence](launch-legal-review.md#ordinary-correspondence)
+within 14 days after resolution. Automate wherever possible, including
+sent messages, attachments and trash. Limit exposure while allowing time
+for cleanup checks. Protect active enquiries, necessary case evidence and
+legally required records. [RET-11](launch-remediation.md#ret-11) must
+verify final removal and exception handling across the six aliases.
+
+**Q74 · Confirmed 2026-12-31 · Decisions 8 and 12**
+
+Keep [30 daily encrypted full backups](launch-legal-review.md#database-backup-retention)
+and discontinue monthly full backups. Allow a month to discover corruption
+while reducing private data exposure. Preserve the five-minute loss limit,
+four-hour recovery, at least 14 days of managed point-in-time recovery,
+independent storage, weekly drills and owner-only cutover. Reapply erasures
+and remove expired private data before reopening. [RET-12](launch-remediation.md#ret-12)
+and [REC-01](launch-remediation.md#rec-01) must prove both. The existing
+pruning code still keeps monthly copies. No backup deletion authorized.
+
+**Q75 · Confirmed 2026-12-31 · Decision 8**
+
+Only the owner may approve or extend [discretionary preservation](launch-legal-review.md#dispute-evidence)
+of the minimum evidence needed for a concrete dispute. Document lawful
+grounds, restrict access and audit all actions. Review every 30 days.
+Without fresh approval the exception ends. Release sooner when grounds
+lapse. Preserve required records separately. This protects specific claims
+without extending routine storage. [RET-13](launch-remediation.md#ret-13)
+must prove expiry, access controls and recovery. No case approved here.
+
+**Next question · Q76**
+
+Which deadlines should apply to fixing vulnerable dependencies?
+
+See the [proposed policy and three open advisories](launch-risks.md#dependency-deadlines).
 
 ## Inherited decisions
 

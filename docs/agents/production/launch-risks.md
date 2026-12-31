@@ -20,6 +20,76 @@ Verify uniform responses and real delivery before rollout. Track unverified cont
 permissions separately under [REG-01](launch-remediation.md#reg-01). The owner retains
 the launch decision.
 
+## Dependency deadlines
+
+**Q76 · Proposed 2026-12-31 · plan 10 D.** The [candidate report](launch-readiness.md#3-security)
+recorded these three findings on 2026-12-27. The current [CI gate](../../../.github/workflows/ci.yml)
+fails at high severity. [Dependabot](../../../.github/dependabot.yml) checks weekly.
+Neither sets a repair deadline. [OWASP ASVS 5.0.0](https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/docs_en/OWASP_Application_Security_Verification_Standard_5.0.0_en.csv)
+15.1.1 and 15.2.1 require an update policy and evidence of timely action.
+The times below are project proposals. No risk accepted or deadline approved.
+
+| Policy                      | Critical | High   | Moderate | Low     |
+| --------------------------- | -------- | ------ | -------- | ------- |
+| A · Small team, recommended | 72 hours | 7 days | 30 days  | 90 days |
+| B · Faster patch cycle      | 24 hours | 3 days | 14 days  | 30 days |
+
+Use elapsed calendar time from the later of first credible notice (including
+public disclosure) and first affected use in this project. A later scan,
+patch release or version change within the affected range never resets time.
+Contain known active exploitation immediately regardless of rating. Disable
+or isolate the affected path within 24 hours at most, sooner if required.
+Treat it as critical or keep it disabled until corrected. Page under Q32.
+Start containment and remediation in parallel. Require a tested fix or
+removal by the deadline. If no compatible fix exists, isolate, escalate and
+record the unresolved finding. Mitigation cannot silently close or extend it.
+
+The owner is accountable for review and release. Codex can prepare targeted
+changes and tests. Propose daily automated checks for new advisories, weekly
+triage, monthly routine patch and minor updates, and quarterly review of
+majors, pins and support dates. Include runtime, build, CI and image
+components. Review constraints before upgrades. Preserve the high/critical
+gate and block overdue releases. Option B leaves less time for regression
+testing and requires more frequent releases. No new subscription assumed.
+Measure hosted runner usage. Track fixes through rollout by digest.
+
+### Three open advisories
+
+**Fix all three before launch · [DEP-01](launch-remediation.md#dep-01).**
+Reviewed 2026-12-31 at `a983c81` using the [lockfile](../../../package-lock.json),
+`npm ls hono fflate minimatch --all`, imports, public npm metadata and the
+linked GitHub advisories. Dates below illustrate option A, using the earlier
+of each proposed deadline and launch. The advisory date is the publication
+date used for this comparison. Reconcile any earlier notice. No new full
+security scan, install, deployment or compatibility test was performed.
+
+| ID     | Package and severity                                                         | Published  | First locked | First fixed on this line | Proposed A deadline |
+| ------ | ---------------------------------------------------------------------------- | ---------- | ------------ | ------------------------ | ------------------- |
+| DEP-R1 | [Hono](https://github.com/advisories/GHSA-fchq-xxfc-3c5m) 4.13.18 · low      | 2026-12-12 | 2026-11-16   | 4.13.26                  | 2027-03-12          |
+| DEP-R2 | [minimatch](https://github.com/advisories/GHSA-3924-r96c-gp9w) 11.0.8 · low  | 2026-11-30 | 2026-11-16   | 11.0.10                  | 2027-02-28          |
+| DEP-R3 | [fflate](https://github.com/advisories/GHSA-px8p-9vwx-vf98) 0.8.2 · moderate | 2026-07-22 | 2026-12-14   | 0.8.3                    | 2027-01-13          |
+
+- **DEP-R1.** The affected Lambda integration could misroute requests.
+  The [API entry](../../../apps/api/src/main.ts) uses the Node adapter.
+  No Lambda adapter import found. Lower expected exposure in this deployment.
+  Stay on Hono 4. The registry's `latest-4` was 4.13.28, within the API
+  and Node adapter ranges. Avoid an unrelated major upgrade.
+- **DEP-R2.** Matcher cache resource use affects development tooling under
+  typescript-eslint. The separate ESLint 3.1.5 minimatch copy is outside
+  this advisory. The [override](../../../package.json) allows 11.0.31.
+  The parent requests 10.x, so verify lint compatibility and keep the
+  override scoped to its current parent. No API dependency path identified.
+- **DEP-R3.** Affected decompression can stall a process. The [exporter](../../../apps/api/src/modules/identity/exports.ts)
+  creates archives. Only the [account test](../../../apps/api/test/account-leaving.test.ts)
+  used `unzipSync` in the reviewed API sources. The runtime package is
+  still present. The [exact pin](../../../apps/api/package.json) must change.
+  Evaluate 0.8.4 with the existing export and erasure tests.
+
+First versions traced to `a271920` and `dc23290`. Recheck maintained patch
+releases and all advisories at implementation. Under B the illustrative
+fflate and minimatch dates have already passed. Prioritize a single tested
+repair batch now under either policy. Low expected exposure is provisional.
+
 ## AUTH-R1
 
 **Open launch dependency · Q53–54 · 2026-12-30 · Decisions 8 and 13.** Assuming
@@ -81,13 +151,118 @@ path, before enabling the affected flow. No risk accepted.
 
 ## RET-R1
 
-**Investigate before launch · 2026-12-31 · PRIV-2.** An abandoned signup
+**Fix before launch · Q63 · 2026-12-31 · PRIV-2.** An abandoned signup
 can leave a mailbox, profile and password hash or external identifier in
 the live database for about a month after the link stops working. A data
 exposure would affect people who never opened accounts. Expiry prevents
-verification. Current cleanup can exceed 30 days after expiry. Verify
+verification. Current cleanup can exceed 30 days after expiry. Require
+the first hourly cleanup after the 48-hour window. Retain only anonymous
+aggregate statistics and legally required records. Verify
 purpose, applicable deadlines, provider copies and recovery treatment under
 [RET-01](launch-remediation.md#ret-01). No risk accepted.
+
+**Q64 · 2026-12-31.** Shortening token retention in isolation can silently
+drop queued password reset or email change warnings. A later account address
+may be the wrong recipient. Require [RET-02](launch-remediation.md#ret-02)
+delivery and failure tests before enabling the shorter schedule. No risk accepted.
+
+## RET-R2
+
+**Fix before launch · Q65 · 2026-12-31.** The member history list excludes events at least
+90 days old. A new account ZIP can contain older events pending physical
+purge. A prepared ZIP can also outlive an event's window. Verify
+[RET-03](launch-remediation.md#ret-03) before publishing a
+retention promise. The difference is based on code inspection. No production
+export was examined and no risk accepted.
+
+## RET-R3
+
+**Fix before launch · Q66 · 2026-12-31.** Security event network identifiers
+currently remain linkable for the full event lifetime. A shared network can
+also yield misleading correlations. Require [RET-04](launch-remediation.md#ret-04)
+to prove seven-day access expiry, independent field cleanup, restricted and
+audited comparisons and recovery behaviour. Current access controls for the
+member history endpoint alone do not prove privileged reads are audited.
+No risk accepted.
+
+## RET-R4
+
+**Fix before launch · Q67 · 2026-12-31.** Ended session rows remain for
+another 30 days under the current cleanup and can enter account exports.
+Require [RET-05](launch-remediation.md#ret-05) and a replay test before
+promising hourly cleanup. No risk accepted.
+
+## RET-R5
+
+**Open launch blocker · 2026-12-31.** Ordinary private moderation evidence
+is embedded in protected facts with no scheduled expiry. Indefinite storage
+exposes reporters and authors. Premature removal could defeat an appeal.
+Q68 limits necessary final checks to seven days after the appeal window and
+all reviews close, with earlier removal on completion. Require
+[RET-06](launch-remediation.md#ret-06) before launch. No guard change or risk
+acceptance authorized.
+
+## RET-R6
+
+**Fix before real assessments · Q69 · 2026-12-31.** Individual model labels
+can be associated with an author through the subject. Unbounded cache reuse
+can keep a mistaken classification in circulation. A result without a case
+ID may still be needed to explain a decision. Require [RET-07](launch-remediation.md#ret-07)
+to verify the 30-day cutoff including cached results, preserve anonymous
+statistics and isolate necessary case, appeal and legal evidence. No risk accepted.
+
+## RET-R7
+
+**Fix before launch · Q70 · 2026-12-31.** A worker can record exception
+text in a job and show it in the operator listing even after a later
+successful attempt. Sensitive data could outlive a separate removal rule.
+Queue alerts can group additional failures and clear when rows expire.
+Verify sanitization at write time, removal of unnecessary personal data,
+safe expiry and administrator follow-up under [RET-08](launch-remediation.md#ret-08).
+No actual private data exposure was verified. No risk accepted.
+
+## RET-R8
+
+**Verify before launch · Q71 · 2026-12-31.** Request IDs can connect errors
+to signed-in activity. Spools and provider copies could outlive the 14-day
+limit. The privacy draft still says 30 days. Verify automatic deletion,
+restricted access, sanitization and identifier minimization across all
+copies under [RET-09](launch-remediation.md#ret-09). No risk accepted.
+
+## RET-R9
+
+**Verify before relay selection · Q72 · 2026-12-31.** Retries, bounce
+diagnostics and provider archives could retain addresses or actionable
+links past their deadlines. Disabling tracking does not establish expiry.
+Require [RET-10](launch-remediation.md#ret-10) evidence for the 14-day
+limit and earlier signup and link deadlines. No risk accepted.
+
+## RET-R10
+
+**Verify before launch · Q73 · 2026-12-31.** Moving a resolved message
+to Trash can leave retrievable copies. Age-only cleanup can destroy
+active enquiries or required evidence. Verify classification, final
+removal within 14 days of resolution and fallback for missed automation
+under [RET-11](launch-remediation.md#ret-11). No risk accepted.
+
+## RET-R11
+
+**Fix before launch · Q74 · 2026-12-31.** Monthly backups still outlive
+the approved 30 daily copies. Older copies
+can retain private records after live deletion. A verified restore
+timestamp can precede a pruning failure. Require age and version evidence
+plus restored-data checks under [RET-12](launch-remediation.md#ret-12).
+No change to the recovery objectives and no risk accepted.
+
+## RET-R12
+
+**Resolve before real processing · Q75 · 2026-12-31.** A recovery receipt
+does not document all required destruction evidence. Missing records
+or indiscriminate preservation can each breach applicable duties. Verify
+scope, signing, restricted storage and expiry. Prove only the owner can
+approve a discretionary exception, every action is logged and a missed
+30-day review ends it under [RET-13](launch-remediation.md#ret-13).
+No risk accepted.
 
 ## TERMS-R1
 
@@ -136,6 +311,11 @@ critical journeys and obtain native approval before promotion under
 starting with English and Russian. Independent checks of critical workflows
 remain due before launch. The English-only policy bodies require separate
 review. Q49 selects English for product copy and transactional emails only.
+
+**Finding · 2026-12-31.** Three API translations and one web string describe
+an invalid link as valid. Verify the [I18N-01](launch-remediation.md#i18n-01)
+corrections before launch. The observed error is in copy. No successful
+verification by an invalid link has been observed.
 
 **Mandatory blocker · Q50–52 · 2026-12-30.** Publishing a filename-matched draft
 or an obsolete translation could misstate a user's rights. Require Codex

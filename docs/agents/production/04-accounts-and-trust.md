@@ -60,7 +60,11 @@ create table account_tokens (
 ```
 
 Operational state (no history guard). Lifetimes: verification 48 h, reset 1 h, e-mail change 24 h. Issuing a
-new token of a purpose invalidates the previous unused one. A purge schedule deletes rows 30 days after expiry.
+new token of a purpose invalidates the previous unused one. Current daily cleanup uses a 30-day
+post-expiry threshold. Q63 requires deletion of abandoned registrations on the first hourly
+cleanup after the 48-hour window. Q64 requires the same cadence for other links after use,
+replacement, revocation or expiry. [RET-01](launch-remediation.md#ret-01) and
+[RET-02](launch-remediation.md#ret-02) track cleanup, notifications and recovery messages.
 
 ### Flows and endpoints
 
@@ -94,6 +98,8 @@ the exception, and it is a real trade-off for the owner:
   `REGISTRATION_MODE=verified-first` and verification of the effective behaviour.
 
 **Sessions.** Add `last_used_at`, `user_agent` (truncated to 200 characters) and `mfa_at` to `sessions`.
+Q67 requires deletion on the first hourly cleanup after expiry or revocation.
+[RET-05](launch-remediation.md#ret-05) preserves active sessions and separate legal records.
 `last_used_at` is written at most once per 10 minutes per session, so a request does not become a write.
 
 **Passwords.** Keep scrypt. Add an optional breached-password check at registration, reset and change:
@@ -195,6 +201,12 @@ create table account_identities (
 and e-mail changes, MFA changes, session revocations, exports, deletions. Private (the account owner sees
 their own in `Account settings`; staff need a reason), retained 90 days, purged by a schedule. It is not the
 activity ledger and never contains public contributions.
+
+Q65 requires a consistent 90-day window in settings and account exports,
+automatic cleanup and earlier removal on erasure subject to legal duties.
+[RET-03](launch-remediation.md#ret-03) covers the export gap and recovery.
+Q66 limits the protected network field to seven days. [RET-04](launch-remediation.md#ret-04)
+requires restricted, audited access and earlier clearing of that field.
 
 ## Phases
 
