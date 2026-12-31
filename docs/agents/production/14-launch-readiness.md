@@ -3,11 +3,11 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/14-launch-readiness-prompt.md`.
 
-| Status     | Step 41 in progress · [Not ready](launch-readiness.md) · REC-02 local pass 2026-12-31 |
-| ---------- | ------------------------------------------------------------------------------------- |
-| Depends on | Every step before it in the [sequence](README.md#sequence-and-status) (steps 1–40)    |
-| Unblocks   | The owner's launch decision                                                           |
-| Size       | 1 session (step 41) · 1–2 engineer-days                                               |
+| Status     | Step 41 in progress · [Not ready](launch-readiness.md) · CI-01 run 40 verified 2026-12-31 |
+| ---------- | ----------------------------------------------------------------------------------------- |
+| Depends on | Every step before it in the [sequence](README.md#sequence-and-status) (steps 1–40)        |
+| Unblocks   | The owner's launch decision                                                               |
+| Size       | 1 session (step 41) · 1–2 engineer-days                                                   |
 
 ## Outcome
 
@@ -295,3 +295,13 @@ browser and publication jobs on this commit before relying on hosted
 evidence. The manual fixture does not count as a scheduled drill.
 Continue with [DEP-01 items 1–2](launch-remediation.md#dep-01), including
 the current advisory set. Keep the owner launch gate and Step 42 closed.
+
+### Step 41 · CI-01 · 2026-12-31
+
+The owner authorized publication, verification and the main workflow fix.
+[Run 40 evidence](10-deployment-and-operations.md#ci-01--2026-12-31)
+covers `a0e13ad`, including REC-02 on a fresh runner. Confirm the new
+publication checks against the exact subsequent push. Keep each digest and
+its SBOM with its own run. The separate staging rehearsal, outstanding
+dependency fixes, Firefox stability and launch decision remain open.
+Next local task is [DEP-01 items 1–2](launch-remediation.md#dep-01).

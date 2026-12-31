@@ -61,6 +61,34 @@ private unless publication is approved. A replacement registry must preserve the
 Mirror the SHA and version tags and set the environment variable `IMAGE_REPOSITORY` in GitHub Actions
 to the mirror's repository path without a scheme or tag.
 
+### Verify the published image and SBOM
+
+The [publisher](publish.mjs) checks the Trivy image ID against the saved
+configuration and checks the revision label before pushing. It attaches the
+CycloneDX file to Docker's returned digest, then fetches the attachment and
+its contents from GHCR. Registry command failures have four bounded retries.
+An identity mismatch fails immediately. The final `Verified publication`
+line records the image, attachment manifest and SBOM file digests separately.
+
+On an independent Docker host, use the reviewed commit and the two **manifest**
+digests from that receipt. For a private package set `DOCKER_CONFIG` to an
+isolated Docker configuration with read access. Avoid writing credentials
+to the checkout. The verifier only needs Node ≥ 22.19 and Docker.
+
+```sh
+node deploy/publish.mjs verify "$IMAGE_REPOSITORY" "$SHA" "$IMAGE_DIGEST" "$ATTACHMENT_DIGEST"
+docker pull "$IMAGE_REPOSITORY@$IMAGE_DIGEST"
+docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGE_REPOSITORY@$IMAGE_DIGEST"
+```
+
+Require the exact SHA, matching Linux amd64 configuration, nonempty component
+list and the original SBOM file checksum. The Actions ZIP checksum is separate.
+If publication alone fails, first check the job permissions, package access
+and tested artifact expiry. Retry only the failed publication against the
+same artifact while available. Do not deploy from a partial push.
+
+### Roll out an approved release
+
 Review the migration diff against the **currently deployed** release, especially if skipping commits.
 Confirm [expand, migrate, contract](../docs/developer/developer-guide.md#change-the-database-schema)
 and compatible job payloads. Keep host settings and infrastructure changes separate from application

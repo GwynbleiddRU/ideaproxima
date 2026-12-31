@@ -238,6 +238,12 @@ document a separate funding dependency. No automatic purchase or resize.
 
 ### CI-01
 
+**2026-12-31 · [Run 40 verified](10-deployment-and-operations.md#ci-01--2026-12-31).**
+Repeat the [registry verification](../../../deploy/README.md#verify-the-published-image-and-sbom)
+on the workflow correction and every release candidate. Keep the published
+run 40 receipts separate from subsequent pushes. Continue with DEP-01
+items 1–2. Stage REL-01 only with separate authorization.
+
 **Hosted artifact chain · OPS-6 · 10 A/C/D · high, 1–2 days plus authorization.**
 After REC-02 and local fixes, reconcile the exact branch and workflow
 permissions in [CI](../../../.github/workflows/ci.yml). A main push can

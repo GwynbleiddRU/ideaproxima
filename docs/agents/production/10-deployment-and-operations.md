@@ -618,3 +618,37 @@ with idempotent replay, both rebuilds and three idea details. Corruption,
 a missing receipt and a missing journal entry each prevented a success metric.
 These are local fixture observations. Provider access, production volumes,
 scheduled recovery, publication evidence and owner-approved cutover remain separate.
+
+### CI-01 · 2026-12-31
+
+[Run 40](https://github.com/GwynbleiddRU/ideaproxima/actions/runs/52997065643)
+on `a0e13ad0f84f254768ca1b2eaf2337ef47ce0b53` passed all ten jobs after
+two publication-only retries. The first push returned `denied` after
+uploading layers. The second returned a digest but the SHA tag was not
+yet resolvable by ORAS. The third used the same tested artifact and
+permissions and succeeded. The cause of the initial denial is unconfirmed.
+Keep the existing package write scope. The [publisher](../../../deploy/publish.mjs)
+uses bounded retries and verifies by digest before accepting a release.
+
+| Independent receipt                               | Value                                                                     |
+| ------------------------------------------------- | ------------------------------------------------------------------------- |
+| Image index                                       | `sha256:a475ab546f4ae4faecf738b171463d66183eece7a6b7c3bd58b460605b6549cc` |
+| Linux amd64 configuration                         | `sha256:6253f55a4a52898f2ebf022afc4aafa5f1ade25bda915e18fb80aac7336bd39f` |
+| SBOM attachment manifest                          | `sha256:d9897a8350b0771ec55dce420aaa7bbec6fad365acebdc59d938c4cce7ef7a3c` |
+| CycloneDX 1.6 file, 183,554 bytes, 136 components | `sha256:5e22e32bbb10931de081448235454ea37e98bb124f98d3c79e3ce6b8118f7358` |
+
+Verified the registry tag, attached subject, downloaded file checksum,
+Trivy configuration ID and revision against an independent digest pull.
+Booted the image under isolated production Compose with synthetic secrets,
+PostgreSQL 17 and both verified GGUF models. Checked 31 migration hashes,
+23 active history guards, initialized journal, worker and model health,
+loopback-only Caddy, private metrics, demo reads, cache headers and
+external metrics denial. Removed the disposable project.
+
+The hosted stack passed release rollback, alerting, recovery after removing
+the primary (3,413 ms target age, 15,682 ms PITR and 17,580 ms logical),
+negative restore tests, image secret and high/critical scans. PostgreSQL
+passed 445 tests. Eight Firefox tests needed a retry. The high threshold
+does not close [lower-severity work](launch-risks.md#dependency-deadlines).
+Release remains gated on [CI-01](launch-remediation.md#ci-01) evidence for
+the final candidate and separate staging approval.
