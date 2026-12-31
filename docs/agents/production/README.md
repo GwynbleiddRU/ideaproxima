@@ -11,6 +11,13 @@ plans, `00` to `14`. Each has a prompt in `prompts/api/` with the same number an
 
 ## How to use this
 
+**Current instruction · Step 41 in progress.** The owner authorized
+the Step 41A planning checkpoint and [focused corrections](launch-remediation.md#execution-order).
+Within row 41 use its next task instead of another unchanged review.
+Start with [DEP-01](launch-remediation.md#dep-01), local patches only.
+Use [the handoff](codex-handoff.md#step-41-remediation) for each session.
+Keep Steps 1–40 complete and post-launch work gated.
+
 - **The owner** reads this page, then [Decisions for the owner](#decisions-for-the-owner), and starts one
   session at a time with: "Do the next step of the production-readiness program."
 - **For OpenAI models**, use the [Codex handoff and model guide](codex-handoff.md) for the kickoff message and phase map.
@@ -210,7 +217,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 38   | 05   | D     | Glossaries, drafts in eleven languages, `i18n:check`, pseudo-locale, audits in `de`, `ar`, `ja`            | Decision 3 confirmed  | Done 2026-12-26 |
 | 39   | 10   | F     | Game day on the production layout                                                                          | —                     | Done 2026-12-26 |
 | 40   | 12   | A     | Contract freeze: checklist, baseline, compatibility test, deprecation mechanism                            | Decision 14 approved  | Done 2026-12-27 |
-| 41   | 14   | —     | Launch-readiness review of `d35a742` · [Not ready](launch-readiness.md) · 2026-12-27                       | The launch decision   | In progress     |
+| 41   | 14   | —     | 41A planned · [DEP-01 next](launch-remediation.md#dep-01) · [Not ready](launch-readiness.md) · 2026-12-31  | The launch decision   | In progress     |
 |      |      |       | **Launch** (the owner's decision, on the report of step 41)                                                |                       |                 |
 | 42   | 12   | B     | Idempotency keys                                                                                           | —                     | Not started     |
 | 43   | 12   | C     | API keys, the generated typed client                                                                       | Decision 20           | Not started     |
@@ -329,10 +336,12 @@ default.
 
 The [Step 41A register](launch-owner-decisions.md) records the launch interview. On 2026-12-29
 the owner confirmed individual operation, a Russian primary server and database, worldwide
-public access and independent international monitoring. The infrastructure ceilings are
-USD 50 per month for operations and USD 50 total for one-time setup. Minimize both.
+public access and independent international monitoring. Minimize spending within USD 50
+monthly, up to USD 60 for a material improvement under Q79, and USD 50 total setup.
+No [public scenario](launch-infrastructure.md#four-deployment-scenarios) is within budget.
 The owner chose [Timeweb for `ideaproxima.org` only](launch-infrastructure.md#domain-choice).
-Domain registration, DNS, hosting and mail arrangements remain open.
+Q82 selects a send-only address and fresh support messages. Domain registration,
+DNS, hosting, identity disclosures, appointments and provider proof remain open.
 Anyone may browse and read public content without an account. Registration is open.
 Verify email before creating an account and before allowing contributions. See the
 [pending permission](launch-remediation.md#reg-01) and [signup](launch-remediation.md#reg-02) work.

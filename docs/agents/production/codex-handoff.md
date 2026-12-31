@@ -37,6 +37,24 @@ Use **GPT-6.2 Sol at medium effort** for bounded work and **GPT-6.2 Astra at hig
 | [13](13-public-web.md)                      | 31 A, 32 B                         | Sol; Astra for A          | Read each public page via plain HTTP and as a signed-in browser. Check visibility, cache headers and all three engines. |
 | [14](14-launch-readiness.md)                | 41                                 | Astra                     | Start from the candidate revision and image digest. Trace each launch claim to evidence and issue the verdict.          |
 
+## Step 41 remediation
+
+The owner authorized focused remediation while Step 41 remains open.
+Use [the queue](launch-remediation.md#execution-order) as the current
+instruction for row 41. The historical review prompt applies to FINAL-01.
+Do one unblocked correction, record its evidence, open dependencies
+and exact successor here or in the queue, update the owning plan and
+commit only that work. Keep the verdict unchanged until the final review.
+No automatic publication or release. No risk acceptance by Codex.
+
+**First task · GPT-6.2 Astra at high reasoning effort** under plan 14
+and 10 D. Local brief `prompts/api/41a-dependencies-prompt.md`. The
+tracked instruction below is sufficient without the prompts directory.
+
+```text
+Read AGENTS.md, docs/agents/production/launch-remediation.md (Execution order and DEP-01), docs/agents/production/launch-risks.md (Dependency deadlines) and the developer dependency policy. Within Step 41 implement DEP-01 items 1–2 only, local patch and verification. Recheck all three advisories and compatible fixes. Update the exact API fflate pin and targeted Hono and scoped minimatch resolutions. Preserve existing pins outside scope, v1, accounts and unrelated working changes. Test clean installation, resolved trees, full audit including low findings, routing, exports, erasure and npm run check. Report actual advisory IDs, diff and tests, and defer hosted evidence to CI-01. Record the result and next task, commit only this correction locally on main and verify the commit. No push, publication, deployment, full launch review or Step 42.
+```
+
 ## Hand off to the next chat
 
 For Step 41 include the [policy approval count](launch-legal-review.md#policy-approval-tracker)

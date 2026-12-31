@@ -1,5 +1,14 @@
 # Launch readiness · Step 41 · 2026-12-27
 
+**2026-12-31 · Step 41A planning complete · Step 41 in progress · Not ready.**
+The [owner register](launch-owner-decisions.md) records Q01–82. Start
+[DEP-01](launch-remediation.md#dep-01) locally under the [remediation
+sequence](launch-remediation.md#execution-order). Use the historical
+candidate review below as the evidence inventory. The [cost ledger](launch-infrastructure.md#cost-ledger)
+rules out the compared public combinations at current limits. Require
+new evidence for changes and all missing provider tests. No risk
+acceptance, approved hosting, policy approval (0/48) or launch date.
+
 **Q82 · 2026-12-31.** The outbound identity is `no-reply@ideaproxima.org`.
 Direct users to compose a fresh message to `support@ideaproxima.org`.
 [MAIL-01](launch-remediation.md#mail-01) remains open for all eight message

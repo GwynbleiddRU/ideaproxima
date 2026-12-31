@@ -800,8 +800,8 @@ An implementation choice does not dispose of a launch risk.
 
 ## Evidence needed for the remaining owner decisions
 
-The next provider decision depends on a complete quote and comparable
-capacity and recovery evidence. Keep private testing until the owner
+The next provider decision depends on a capped quote, local capacity
+tests and a recovery design. Keep private testing until the owner
 chooses a qualifying package. Do not repeat Q01–82. Ask one question
 when evidence is ready, starting with “Do you approve the proposed
 provider combination for a separately budgeted isolated staging trial?”
@@ -817,9 +817,8 @@ Approval of a design alone grants no permission to spend or deploy.
 - Verify registration disclosure fixes, dependency deadlines and Q77 freshness.
   Review translation risk. Preserve immediate durable facts. Record specific risk decisions
   separately from product preferences.
-- Compare private testing, minimum public service, recommended production and growth.
-  Keep the [recovery and monitoring conditions](launch-readiness.md#5-operations) visible
-  in each comparison. Require measured corrections before crediting capacity.
+- Refresh the [four estimates](launch-infrastructure.md#cost-ledger) after
+  local corrections. Obtain production approval separately after staging proof.
 
 Step 41A covers decisions and planning only. Use focused corrections under the original
 plans before another final review. The owner retains the launch decision. Step 42 requires

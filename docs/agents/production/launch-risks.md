@@ -3,6 +3,28 @@
 Working register opened 2026-12-29. The [candidate report](launch-readiness.md) remains
 the inventory during the interview. No dated risk acceptance has been recorded.
 
+## Remaining launch gates
+
+**2026-12-31 · Open.** The [queue](launch-remediation.md#execution-order)
+assigns every finding. None of the following is temporarily accepted.
+An owner exception, where allowed, requires a separate dated record of
+the ID, affected users, likelihood, impact, existing and additional
+controls, accountable person, explicit response, expiry, review and
+repair deadline. Mandatory gates remain binding.
+
+| Risk      | Exposure and consequence                                                                                      | Required disposition                                                         |
+| --------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| COST-R1   | All priced public options exceed funding. A suspended server or expired domain interrupts access.             | Keep private. COST-01 needs a fully funded and capped quote.                 |
+| BUILD-R1  | Clean recovery tools, hosted scan, SBOM, digest and real rollback are missing. Recovery may fail when needed. | Fix REC-02, WEB-01 and CI-01, then prove REL-01.                             |
+| READ-R1   | Browse and search exceeded budgets. 178 burst requests failed and results diverged from committed votes.      | Fix and repeat GD-01–04. Monitor ledger growth. No silent retries of writes. |
+| LIVE-R1   | One lost API stopped all reads. Shared resources can starve the judge, while worker loss hides queue age.     | HA-01, CAP-01 and OBS-01–04 must pass. Q15 changes the target only.          |
+| SEC-R1    | Early rejects missed accounting. ASVS control failures and evidence gaps remain.                              | SEC-L1, SEC-A–E and DEP-01 before launch. Preserve every passing control.    |
+| CLIENT-R1 | Navigation failed in Firefox. Revision checks, small phones and regional access lack proof.                   | WEB-02–04, EDGE-01, I18N-01 and DOC-01.                                      |
+
+Keep SEC-13 and API-2 deferred under their original post-launch triggers.
+Keep shadow operation and Q51 policy approval mandatory. Never count
+previous acceptance of a product preference as acceptance of these risks.
+
 ## SEC-2
 
 **Fix before launch · open.** On 2026-12-29 the owner chose email confirmation before

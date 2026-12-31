@@ -1,5 +1,290 @@
 # Step 41A · Infrastructure planning
 
+## Four deployment scenarios
+
+**Decision basis · 2026-12-31.** Use A now. Qualify B first on synthetic
+data if its price drops. C is the preferred reliability layout if funding
+changes. D is an upgrade model for measured pressure. **No public option
+has proved the budget or launch gates.** Earlier single-host totals are
+partial comparisons. This section controls the recommendation. Prices
+are estimates for an individual in Russia, without annual discounts or
+donations. No supplier, capacity reservation, trial or spend is approved.
+
+### Cost ledger
+
+RUB per month unless indicated. Apply the [31 December rate](#database-management-options)
+of ₽83.0028/USD to compare with the [monthly ceilings](#conditional-budget).
+Count one domain payment in the month invoiced. Annual figures use 12
+ordinary months plus the indicated single domain charge. A is local only
+and has no rented services. Zeroes below are conditional on the assumptions
+and checks that follow. Unconfirmed costs are purchase blockers.
+
+| Service or allocation                                                                                                                                                 |              B lean |         C resilient |              D growth |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------: | ------------------: | --------------------: |
+| Main compute, or two API hosts in D                                                                                                                                   |                2200 |                2200 |                  2679 |
+| Alternate compute, or database pair in D                                                                                                                              |                1579 |                3150 |                  2679 |
+| Separate CPU inference and workers                                                                                                                                    |                   0 |                   0 |                  5350 |
+| Recovery drill host (shared with alternate in B)                                                                                                                      |                   0 |                 919 |                  1579 |
+| Protected erasure journal host                                                                                                                                        |                 299 |                 299 |                   299 |
+| Independently administered receipt host                                                                                                                               |                 399 |                 399 |                   399 |
+| Independent alert receiver                                                                                                                                            |                 299 |                 299 |                   299 |
+| Contact mailbox and six aliases                                                                                                                                       |                 180 |                 180 |                   180 |
+| Static CDN, one resource                                                                                                                                              |                 301 |                 301 |                   301 |
+| Encrypted dumps, physical bases and WAL                                                                                                                               |              187.70 |              187.70 |                948.02 |
+| Object operations reserve, planning allowance                                                                                                                         |                 100 |                 100 |                   200 |
+| Object download overage                                                                                                                                               |                   0 |                   0 |                167.99 |
+| Transactional email                                                                                                                                                   |                   0 |                   0 |                240.96 |
+| CI compute overage                                                                                                                                                    |                   0 |                   0 |                348.61 |
+| DNS, certificates, registry, DNS switching, private tunnels, additional IPv4, snapshots, WAF licence, staging runner rent, overseas probes, Beget and ntfy increments |                   0 |                   0 |                     0 |
+| **Ordinary bill**                                                                                                                                                     |         **5544.70** |         **8034.70** |          **15670.58** |
+| Registration month (+1640)                                                                                                                                            |             7184.70 |             9674.70 |              17310.58 |
+| Renewal month (+1780)                                                                                                                                                 |             7324.70 |             9814.70 |              17450.58 |
+| First year / renewal year                                                                                                                                             | 68176.40 / 68316.40 | 98056.40 / 98196.40 | 189686.96 / 189826.96 |
+
+| USD estimate                      | A private |          B lean |       C resilient |          D growth |
+| --------------------------------- | --------: | --------------: | ----------------: | ----------------: |
+| Ordinary month                    |         0 |           66.80 |             96.80 |            188.80 |
+| Registration / renewal month      |         0 |   86.56 / 88.25 |   116.56 / 118.25 |   208.55 / 210.24 |
+| First year / renewal year         |         0 | 821.37 / 823.06 | 1181.36 / 1183.05 | 2285.31 / 2286.99 |
+| Renewal-month shortfall at USD 60 |         0 |           28.25 |             58.25 |            150.24 |
+
+**Hard constraint.** B already exceeds USD 50 by USD 16.80 routinely.
+Even without the receiver and object operation reserve, its renewal
+month would be ₽6,925.70. B's two large machines and renewal alone
+cost ₽5,559. The conditional USD 60 cannot cover those three charges.
+Spreading renewal payments would not fix B's ordinary bill. This rules
+out these combinations at today's estimates. It does not prove a global
+minimum. A qualifying quote must include recovery, fees, tax, worst
+billing periods and working spending controls. No gate may be traded
+for a lower price.
+
+### Compute and purchasing evidence
+
+- **F16 and F8.** [Fatmetal monthly plans](https://fatmetal.ru/pricing/vps)
+  Профи, 6 shared 2 GHz vCPUs, 16 GB, 200 GB NVMe, ₽2,200 and Бизнес,
+  4 vCPUs, 8 GB, 100 GB NVMe, ₽1,100. Russia, IPv4, 1 Gbit/s for 20 TB
+  combined then 100 Mbit/s. [Terms](https://fatmetal.ru/legal/service-terms)
+  confirm sharing and basic filtering. [Individual agreement](https://fatmetal.ru/legal/user-agreement)
+  includes 5% VAT and gives checkout precedence. [Cards and SBP](https://fatmetal.ru/products/vps)
+  are listed. Confirm sustained CPU inference permission, CPU flags,
+  storage durability, actual site and provider independence.
+- **S1, S4 and S8.** [FirstVDS SSD 10.0](https://firstvds.ru/docs/tariffs.html)
+  Прогрев 1/1/15 at ₽299, Разгон 2/4/60 at ₽919, Отрыв 4/8/80 at
+  ₽1,579 (vCPU/GB RAM/GB SSD). Use one included IPv4 and the unmetered
+  100 Mbit/s option. Verify [Moscow placement and basic filtering](https://firstvds.ru/products/vds_vps_hosting),
+  [card payment](https://firstvds.ru/technology/sposoby-oplaty-uslug)
+  and net sustained throughput. No panel or snapshot option.
+- **C16.** [Coopertino CloudVDS-6](https://coopertino.ru/vds-vps-virtual-server/)
+  in Moscow lists 8 CPUs, 16 GB, 160 GB NVMe, one IP, up to 1 Gbit/s
+  for ₽3,150/month or ₽315/day. Confirm transfer allowance and stop at
+  a bounded quote. Compare [HOSTKEY's Russian inventory](https://hostkey.ru/documentation/server_order/vps_list/)
+  before relying on generic offers. Its 12 GB vm.medium saves only
+  ₽100 versus F16. A [RootVDS Moscow dedicated example](https://rootvds.ru/services/dedicated/all/)
+  with Xeon E3, 16 GB, two 4 TB HDDs and 50 TB traffic costs ₽12,750
+  alone. Neither dedicated hardware nor a managed database solves this budget.
+- **R1.** [RUVDS Старт Хит SSD](https://ruvds.com/ru/vps_start/)
+  lists Linux, one CPU, 1 GB, 20 GB SSD, one IP, ₽399/month and
+  unlimited traffic. Require Russian placement, confirmed speed,
+  individual eligibility and secure administration. Use only for receipts.
+- These are list prices. Verify current stock, true month length,
+  individual account and address eligibility, invoice tax, payment
+  methods, fees, bandwidth limits, shared CPU policy, support and
+  cancellation for every supplier. Assume quoted RUB as paid and
+  zero payment fees only for the comparison. A 5% increase adds ₽366.24
+  at B renewal. Never rely on foreign card access alone.
+
+### Shared controls and cost assumptions
+
+1. **Network.** [Timeweb DNS](https://timeweb.com/ru/services/hosting/dns/)
+   advertises free hosting. Verify domain-only entitlement, change API,
+   cache lifetimes and independent fallback. [Fatmetal DNS](https://fatmetal.ru/products/dns)
+   is bundled with paid service but shares its outage. Use [free TLS](https://letsencrypt.org/about/)
+   with tested renewal and [static delivery](#public-delivery-options).
+   Model under 250 GB CDN traffic, one billion requests and included
+   origin transfer. Test direct dynamic routes separately. For example
+   7,500 daily API calls at 50 KiB over 31 days are about 11.1 GiB
+   before assets, writes and operational transfers. Multiply by ten at
+   growth and measure actual response sizes. Use encrypted private
+   links on included IPs. Account for all WAL, probes and restore traffic.
+2. **Protection.** Budget the included network filtering and a local
+   compatible proxy using [OWASP CRS](https://coreruleset.org/docs/) with
+   explicit connection, bot and HTTP rate controls. This requires
+   engineering, CPU and real L0 verification. Rule licensing is free.
+   A local filter cannot absorb upstream saturation. [Fatmetal enhanced
+   protection](https://fatmetal.ru/ddos-protection) starts at ₽3,200/month
+   for L3–4. Its L7 offer was marked forthcoming. [Timeweb Cloud WAF](https://timeweb.cloud/services/waf)
+   starts at ₽30,000. Reject the design if baseline protection fails.
+3. **Storage.** Apply [Yandex Standard examples](https://yandex.cloud/ru/docs/storage/pricing)
+   including VAT. B/C assume 30 × 1 GB encrypted logical, 30 GB bases,
+   20 GB compressed WAL. D assumes 30 × 5 GB, 150 GB bases and 100 GB
+   WAL. At ₽2.376 after 1 GB free the estimates are ₽187.70 and ₽948.02.
+   Model 60/60/200 GB monthly downloads including drills, first 100 GB
+   free then ₽1.67994/GB in this band. Confirm rates, account allowance,
+   failed requests and restore traffic. Model operation reserves above
+   10,000 writes/lists and 100,000 reads, replace with actual counts and
+   tariffs. A forced WAL switch every 180 seconds can produce 14,880
+   segments in 31 days, about 232.5 GiB at 16 MiB each before compression.
+   Never size from dumps alone. Measure quiet and busy archives and
+   overlap while pruning. Keep 30 daily full dumps, no monthly full dumps,
+   continuous ≥14 days PITR. Measure headroom before enabling writes.
+4. **Erasure and alerts.** Include two independent private stores on
+   S1 and R1 plus another S1 for [notification dispatch](#notification-placement).
+   Price is for machines only. Neither a normal mount nor a VM snapshot
+   proves non-rollback. Require [REC-03](launch-remediation.md#rec-03).
+   No public ports on storage. Keep signed-off remote listings, admin
+   roles, recovery keys and failure tests separate. Verify Beget probes
+   and push at zero incremental rent. Validate [international checks](#monitoring-locations).
+   [HetrixTools Professional](https://hetrixtools.com/pricing/uptime-monitor/)
+   adds USD 9.95/month if eligible and necessary. Price replacement
+   alerting if free limits, regional access or independence fail.
+5. **Messaging and delivery.** Use [contacts](#project-contacts) and
+   [Postbox](#transactional-mail) with separate credentials. Model
+   2,000/2,000/5,000 accepted messages monthly. D costs 3 × ₽80.32.
+   Prove daily peaks, security reserve, quotas and retention first.
+   [CI](#build-and-registry-costs) assumes 20/20/40 runs. Assume no
+   paid registry storage, runner rental or extra artifacts. Use a
+   disposable trusted release runner on isolated operator capacity only
+   during owner-led releases, with separate access controls. Verify
+   eligibility and costs for the selected login method. A paid identity
+   provider, external legal obligation or staffing fee requires repricing.
+6. **Setup.** A needs no purchase. For each B/C/D comparison start
+   with the same small synthetic pilot using two C16 days plus one isolated
+   CDN package, ₽630 + ₽301 = ₽931 (USD 11.22) once, before transfer
+   and activation. No setup fees assumed. Verify daily cancellation
+   and all minimum deposits. This is a feasibility trial only. Do not
+   multiply it by three. Reuse paid private infrastructure sequentially
+   for drills before opening traffic. A month of B alone exceeds the
+   USD 50 setup limit. No full staging package or ongoing spend approved.
+
+### A · Private testing now
+
+```text
+Local browser -> loopback API -> synthetic PostgreSQL 17
+                      worker -> screen + judge on CPU
+                   test mail -> local sink
+```
+
+One [development PC](#development-pc), zero rental. Use Docker's measured
+15.15 GiB and 16 logical CPUs. Try the 8.75 GiB application limits plus
+3 GiB PostgreSQL and leave about 3.4 GiB for other guest work. Check NVMe
+space before each fixture. Local-only transfer, no public IP, local
+metrics and synthetic journal and recovery targets. Power cost equals
+metered kWh × local tariff. Owner starts it on demand. Low administration.
+Suitable for development and demonstrations. No independent failure
+domain, public uptime, overnight response or scheduled recovery proof.
+
+### B · Lean public candidate for qualification
+
+```text
+Readers -> static CDN / protected live routes -> F16 API + worker + both models + PG17
+                                            -> S8 alternate API + standby + isolated drills
+F16 -> encrypted backup storage    worker -> S1 journal / R1 receipts
+Overseas + Beget probes -> S1 receiver -> Beget ntfy and independent email
+```
+
+Five new servers plus limited Beget reuse. F16 shares compute across
+PostgreSQL and the application. Start with 8.75 GiB reference limits,
+3 GiB database and 1 GiB monitoring/proxy allowance. Measure usable RAM.
+S8 allows about 1 GiB alternate API and proxy, 2 GiB standby and 2.5 GiB
+scratch target, with the balance for OS and monitoring. Keep scratch
+credentials and network isolated. Hold a live secondary API against
+the primary. Test cross-provider latency and health-based traffic switching.
+A complete primary loss also needs worker and inference replacement.
+One C16 replacement day adds ₽315 if available. Require a timed cold
+rebuild with reserved capacity or reject B. A database promotion always
+requires owner approval. Drill contention, shared administration on
+FirstVDS and loss of that provider can compromise recovery or dispatch.
+No credit for availability before proof. High owner workload. This is
+the cheapest full role allocation compared, already over budget.
+
+### C · Preferred resilient candidate if affordable
+
+```text
+Readers -> static CDN / protected live routes -> F16 primary + C16 alternate
+F16 PG17 -> C16 standby       active worker -> local models on active host
+Backup storage -> S4 private recovery host      journal / receipts / alerts as B
+```
+
+Six new servers plus Beget reuse. Keep API and models ready on both
+sites with B's main memory budget at each. Use a single active worker
+group initially. Avoid duplicate schedules and require fencing. S4
+reserves 4 GB and 60 GB for verification only. Reject if restored data,
+WAL, rebuilds and scratch do not fit. Confirm genuinely different sites
+and upstream networks. Removes B's cold model replacement and moves
+drills off the standby for ₽2,490 more per month. More patching but less
+emergency provisioning. A shared DNS, network, object store or admin
+failure is still possible. Owner and trained backup must rehearse it.
+
+### D · Growth by measured trigger
+
+```text
+Readers -> static CDN / live traffic switch -> F8 + S8 API pair
+API pair -> F8 PG17 -> S8 standby    F16 + C16 -> private workers and model pairs
+Backups -> separate S8 drills         journal / receipts / alerts as B
+```
+
+Ten new servers plus Beget reuse. Keep PG17 authoritative. Reserve
+about 2 GiB per API and proxy, 5 GiB per database, 9 GiB per model
+and worker host for services and 5 GiB on the drill host. Validate
+pool limits and host loss at 10,000 monthly users, 75,000 API calls/day,
+100 readers and the 150/200 stress levels. Add only the tier shown to
+be limiting. Prefer C until it fails measured capacity. Separate hosts
+reduce contention and add network, deployment and on-call overhead.
+Reconfirm provider independence of journal, receiver and alternate
+services. Require a new funding decision. Never assume donations.
+
+### Sizing and savings tests
+
+All public scenarios keep the same image, private CPU inference,
+shadow in twelve languages, `judge_all`, 300-second maximum loss,
+four hours through owner-approved readmission, 99.5% public reads,
+three scheduled weekly passes and the [remediation gates](launch-remediation.md#execution-order).
+There is no measured sustainable public throughput yet. Test B and C for
+500–1,000 monthly users and 50 written submissions/day, plus 250/day
+stress. All resource splits are trial budgets. Reference limits sum to
+7.5 vCPUs including Caddy before PostgreSQL. F16 can contend at peak.
+Set separate database, API and model budgets and cap inference threads.
+Propose 20% measured RAM and CPU headroom under concurrent normal load,
+no swap pressure, no OOM and bounded queue age. Do not assume limits
+equal usage. Current judge limit needs remeasurement before deployment.
+
+| Memory class | Trial decision                                                                       |
+| ------------ | ------------------------------------------------------------------------------------ |
+| 8 GB         | App, database or drill role separately. Below combined limits.                       |
+| 12 GB        | Test private inference alone. Combined database and app leave little reserve.        |
+| 16 GB        | First colocated trial after fixes. Validate OS, database, model and restore peaks.   |
+| 24 GB        | Next colocated trial if measurements show memory pressure. Check costs first.        |
+| 32 GB        | Growth or larger fixtures only with measured need. Local Docker currently sees less. |
+
+At the historical 0.31 judge items/s, five unique field jobs per
+submission imply about 13.4 minutes of serial judging per day at 50
+and 67.2 at 250. A 20-field burst alone takes about 65 seconds before
+other work. Test distinct input and queue drain under [CAP-01](launch-remediation.md#cap-01).
+No current evidence justifies a GPU. The PC must stay optional.
+Fix the database paths first. Reprice when p95s, 60-second queue age,
+storage, memory, availability or recovery limits are threatened.
+
+- Sharing API, worker and PG saves at least one F8 allocation (₽1,100)
+  against adding a separate small host. Use private connectivity and
+  resource isolation. Require workload and failover tests before credit.
+- Local CPU avoids a dedicated rental. Moving inference to another F16
+  adds ₽2,200 but frees about 7 GiB of configured limits. Private links,
+  model access controls and outage tests remain necessary. Desktop-only
+  service fails overnight coverage.
+- One alias mailbox saves ₽900 against six Standard boxes at list price.
+  Test MFA, access and absence handling. Reusing Beget for push avoids
+  another S1 (₽299) if headroom and isolation pass. Combining alerts
+  with the origin fails the outage test.
+- On-demand C16 for two days instead of a permanent staging C16 saves
+  ₽2,520 in that month. Automate cleanup after evidence capture and
+  preserve all scheduled checks on permanent infrastructure. Compare
+  an eligible free static CDN against ₽301 only after regional, privacy,
+  purge, abuse and traffic proofs. No such plan is qualified yet.
+- Investigate cheaper independently protected storage before renting
+  two journal hosts. The upper saving is ₽698 less replacement charges.
+  Even removing both charges entirely leaves B at ₽6,626.70 in renewal
+  month. A redesign needs durability, permission and recovery tests first.
+
 ## Initial budget analysis · 2026-12-29
 
 [Q01](launch-owner-decisions.md) sets USD 50 per month by default, with a

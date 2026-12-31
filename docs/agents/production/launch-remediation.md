@@ -4,6 +4,262 @@ Working register during the [owner interview](launch-owner-decisions.md). Step 4
 in progress and the [verdict](launch-readiness.md) remains **Not ready**. The entries
 below supplement the historical review. Completed numbered steps stay closed.
 
+## Execution order
+
+**Step 41A · 2026-12-31.** Planning baseline complete through Q82.
+Step 41 stays **In progress** and **Not ready**. Start with **DEP-01,
+items 1–2, local patch and verification**. No live access, new choice
+or launch review is needed to start. Follow with DEP-01 item 3 in a
+separate session. This queue supersedes the older repeat-review handoffs.
+
+One focused correction or evidence pass per chat. Use the owning plan
+and its notes. Do not reopen completed numbered steps. In each wave
+work left to right on the first unblocked local part. Record partial
+proof, the missing dependency and next eligible ID. Never wait for a
+host before fixing a local defect. Complete remote acceptance later
+against the exact corrected candidate. Keep completed work unless
+a dependency changes. Do not advance to Step 42.
+
+| Wave                       | Order within the wave                                                                                                        | Exit evidence or dependency                                                                                                                                                                                                                         |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 · Local release blockers | [DEP-01](#dep-01), REC-02, WEB-01, WEB-02, WEB-03, SEC-L1, OBS-04, DOC-01                                                    | Clean install, reproducible recovery inputs, tested builds, browser and request regressions, reliable queue signal. Record inaccessible registries separately.                                                                                      |
+| 2 · Security and workload  | REG-01, REG-02, SEC-A through SEC-D, PERF-W1, PERF-R1, PERF-R2, PERF-L1, CAP-01, OBS-01, HA-01                               | Preserve existing users and v1. Establish comparable local performance and failure evidence before buying compute.                                                                                                                                  |
+| 3 · Privacy and operations | DRAFT-01, ERASE-01, RET-01 through RET-13, REC-03, DB-01, AUTO-01, OPS-01, OBS-03, OBS-02, REL-01, EDGE-01                   | Prepare synthetic fixtures, local corrections and drills. External storage, routing, accounts and people are later gates.                                                                                                                           |
+| 4 · Policy and people      | LEG-01 analysis, AUTH-01, TERMS-01, LIC-01 through LIC-03, MAIL-01, MOD-01 through MOD-07, I18N-01, I18N-02                  | Review designs before UI changes. Obtain identity wording, lawful flows, staff and exact version approvals separately. Test the final texts after reconciling actual behaviour.                                                                     |
+| 5 · Explicit authorization | COST-01, CI-01, REL-01, SEC-E, EDGE-01, WEB-04, HA-01, CAP-01, DB-01, REC-03, OBS-01 through OBS-04, AUTO-01, OPS-01, REC-01 | Verify clean published digest, staging, paid and external dependencies, real devices, coverage, alerts and elapsed drills. Repeat all provider-dependent items in waves 2–4 including authentication, mail, retention, rights and all 48 documents. |
+| 6 · Final evidence         | DOC-01 reconciliation, then FINAL-01                                                                                         | One final review when mandatory evidence is ready. Carry forward only unaffected dated evidence. Owner decides launch.                                                                                                                              |
+
+**Scheduling rules.** Wave 5 is a checklist of outstanding evidence.
+Quote and approve staging separately from production. Run local storage
+and failover fixtures before requesting trials. Once the authorized
+environment works, start weekly drills and calendar observation while
+subsequent sessions address other eligible items. Affected evidence must
+be refreshed after a change. Do not count manual drills as scheduled
+ones. A blocked legal or policy path can remain under review while
+independent fixes continue. [EXP-01](#exp-01) is for Step 44.
+Reserve 42–47 and T1/T2 for their [documented triggers](launch-readiness.md#2-sequence-and-deferred-work).
+
+**Defaults for every brief.** Each ID is a tracked task brief. Use its
+named plan, evidence, file links, tests and gates. Unless specified
+otherwise, pre-launch items are mandatory, local work can begin when
+inputs are ready, and no new owner choice is needed beyond the
+[register](launch-owner-decisions.md). Use GPT-6.2 Astra at high effort
+for security, recovery, policy-sensitive code and concurrency. Use
+GPT-6.2 Sol at medium effort for bounded documentation and fixture work.
+For Q52 analysis use the owner's review setting in [I18N-02](#i18n-02).
+For entries without an estimate reserve 1–2 engineer-days for a bounded
+test or 3–5 for a complex cross-service change, excluding reviews,
+provider setup and calendar waits. Split larger briefs before coding.
+Provider trials and people require authorization, current quotes, named
+participants and redacted receipts. No permission to spend, publish,
+contact others, deploy, accept risks or promote a database is implied.
+
+Record baseline and retest, exact SHA, config, fixtures, relevant commands,
+counts, failures and next ID here and in the owning plan. Run `npm run check`
+plus applicable PostgreSQL, browser, migration and contract checks from
+[AGENTS.md](../../../AGENTS.md). Compare identical workloads. Keep the
+last compatible build and evidence. On failed checks block promotion,
+revert the affected change safely or roll forward compatible schema
+repairs. Preserve facts, secrets, existing accounts and erasure history.
+Any unverified control remains open.
+
+### Coverage cross-check
+
+The [December 27 matrix](launch-readiness.md#1-audit-dispositions) is
+the per-ID historical oracle at `d35a742`. All 58 rows are assigned
+below, including regression coverage for previous passes. No promotion
+of old results to a changed build.
+
+| Audit group | Previous passes to preserve                                                   | Open or deferred work                                                              |
+| ----------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| SEC (13)    | 1, 3–12 through request, session, MFA and throttling tests                    | 2 REG-01/02. 13 scoped clients at Step 43. SEC-L1 is an additional pipeline issue. |
+| MOD (8)     | 1–8 through visibility, case, notice, appeal and enforcement regression tests | MOD-01–07, RET-06/07 and CAP-01 extend the prior checks. Shadow only.              |
+| I18N (8)    | 1–8 through multilingual search, catalogue, slug, locale and layout tests     | I18N-01/02, WEB-04 and MAIL-01                                                     |
+| PERF (11)   | 2, 3, 5–9, 11 through database, pagination and cache tests                    | 1 PERF-W1, 4 PERF-R2, 10 PERF-L1. PERF-R1 also required.                           |
+| OPS (8)     | 1–5 through monitoring, deadline, drain and worker tests                      | 6 CI-01/REL-01/WEB-01/REC-02, 7 DB-01/REC-01/03, 8 HA-01                           |
+| API (2)     | 1 frozen baseline and client compatibility                                    | 2 retried POSTs at Step 42                                                         |
+| PRIV (3)    | 1 export, deletion and protected history tests                                | 2 LEG-01/TERMS-01/LIC-01–03, 3 RET-01–13/ERASE-01                                  |
+| WEB (5)     | 1, 3, 5 through previews, telemetry and old-tab rollback                      | 2 MAIL-01/I18N-02, 4 WEB-02/03/04                                                  |
+
+Totals 45 pass, ten fail, one waiting, two scheduled after launch.
+Reconcile all [70 ASVS rows](#asvs-remediation) and all [20 owner
+decisions](launch-owner-decisions.md#inherited-decisions). GD-01/02
+map to PERF-R1/R2, GD-03/04 to PERF-W1, GD-05 to HA-01 and OBS-01,
+GD-06 to CAP-01, GD-07 to DB-01 and REC-01–03, GD-08 to OBS-02/03,
+GD-09 to OBS-04. Use each [game-day closure test](game-day.md#open-issues).
+
+## Additional correction briefs
+
+### REC-02
+
+**Clean recovery images · OPS-6/7, GD-07 · 10 C/D · high, 1–3 days.**
+[Run 33](launch-readiness.md#13-final-run) stopped at the client pull.
+The local fixture server pin also failed a fresh pull. Identify both
+pins in the [Dockerfile](../../../deploy/recovery/Dockerfile) and
+[rehearsal](../../../deploy/recovery/rehearse.mjs). Verify registry,
+architecture, maintenance, licence, provenance and permissions from
+a clean runner without cached layers. Retain accessible verified pins
+or qualify a maintained compatible client and fixture by digest. Do
+not float tags or erase local caches. Exercise every command used by
+archive and restore. Require fresh pulls, reproducible tools built from
+the candidate, retention tests, encrypted dump and PITR drills, marker
+ordering, missing receipt and corrupt backup refusal. Test an unavailable
+image fails closed. Keep prior tools for every retained generation.
+Capture both digests, clean runner logs and version output. CI-01 owns
+the final hosted run.
+
+### WEB-02
+
+**Firefox navigation · WEB-4 · 13 B · high, 2–4 days.** Use the
+[four failures](launch-readiness.md#9-public-web) and their linked specs.
+Compare full-suite and isolated load with the same worker count, seeds
+and no retries. Capture outstanding resources, page lifecycle, navigation
+events and app readiness on failure. Fix the demonstrated cause. Preserve
+load assertions where relevant and all accessibility checks. No global
+timeout increase or retry masking. Require both themes, small phone,
+home, confirmation and independent appeal, three consecutive targeted
+passes and a complete four-project run with zero unexpected failures
+or retries. Report optional skips, counts and timings. Repeat on CI.
+
+### WEB-03
+
+**Revision telemetry · WEB-3/4 · 13 B · medium, 0.5–1 day.** The
+[image diagnostic](launch-readiness.md#13-final-run) failed eight checks.
+Pass an independently known expected revision from the build harness to
+[policies.spec.ts](../../../audit/e2e/policies.spec.ts). Exercise both
+unstamped and full-SHA bundles across four projects. Require both events
+once each where expected, exact revision, redaction and no private URL,
+with a wrong-SHA negative test. Never derive the expected revision from
+the beacon itself. Keep both modes in CI and retest the published digest.
+
+### SEC-L1
+
+**Early rejection accounting · 00 H2, 03 B · high, 1–2 days.** Reproduce
+[413 then 200 then 429](launch-readiness.md#3-security) on a fresh synthetic
+fixture. In [app.ts](../../../apps/api/src/app.ts) establish trusted
+identity and charge L1 once before body handling or CORS can finish an
+eligible API request. Preserve preflight semantics, safe CORS on errors,
+size rejection, documented exemptions and cheap failure before session
+or database work beyond the limiter. Test missing and malformed identity,
+OPTIONS, oversize, ordinary, denied and exempt paths plus concurrent
+PostgreSQL instances. A one-unit budget must be spent on the initial
+oversize request, with the next eligible read denied. Assert no double
+charge and retain all 111 existing endpoint declarations.
+
+### OBS-04
+
+**Lost worker signal · GD-09 · 08 C, 10 B/F · medium, 1–2 days.**
+The [110.995-second backlog](launch-readiness.md#5-operations) was
+visible only on API during worker loss. Correct [AssessmentQueueLate](../../../deploy/alerts/origin.yml)
+to take the maximum fresh age across healthy API and worker observations.
+Retain the >60 s ticket threshold at the next evaluation. Reconcile
+the conflicting five-minute text, dashboard and rehearsal. Test 60,
+61, absent worker, duplicate instances, drain and loss of all inputs
+using promtool and the isolated stack. Missing telemetry must raise a
+separate alert. Require firing and clearing with the worker absent and
+a human receipt under OBS-02.
+
+### DOC-01
+
+**Guide accuracy · 10 B, 13 B, 14 §12 · low, 0.5 day.** Recheck
+[known discrepancies](launch-readiness.md#12-documentation). Reconcile
+`CLAUDE.md`, root README and developer testing guide with Node ≥22.19,
+worker modes, locales, generated changelog, browser matrix and OBS-04.
+Check example commands, owner placeholders and operating procedures
+against the corrected code. Run formatting and link checks. Repeat the
+cross-plan audit at handoff. Preserve generated files.
+
+### HA-01
+
+**Service loss · GD-05, OPS-8 · 10 A/B/F · high, 3–5 days.** The
+single API produced 783 gateway failures. Extend [rehearsal](../../../deploy/rehearse.mjs)
+and routing to drain between ready instances. Test process loss, whole
+host loss, stale routing and failback with international probes. Measure
+interruption, queue catch-up, session revocation across instances, shared
+limits and write outcomes. Prove a surviving serving path, no split
+writers and no automated database promotion. Repeat the 100-reader
+journey after loss, Q16 release drill and OBS-01 monthly calculation.
+Keep GD-05 open until failover and 99.5% are evidenced. Keep a working
+single-host rollback only for controlled tests. Never declare it redundant.
+
+### REC-03
+
+**Independent erasure stores · GD-07, PRIV-1 · 10 C/E · high, 3–5 days.**
+Test two independent stores against the [directory protocol](../../../deploy/recovery/README.md#provision-before-enabling-erasure)
+with the actual worker and read-only recovery identities. Require atomic
+exclusive creation, file and directory sync through power loss, current
+consistent listings, protected prior entries and separately administered
+receipts outside the primary domain. Deny overwrite, deletion and rollback
+at the storage layer. Simulate stale paired snapshots, missing recent
+receipts, reused credentials, unavailable mounts and credential rotation.
+Require detection, no premature success and no reopening on uncertainty.
+Use service-side append-only enforcement or reject the supplier. [Yandex
+version locks](https://yandex.cloud/ru/docs/storage/concepts/object-lock)
+and [Selectel locks](https://docs.selectel.ru/s3/buckets/object-lock/)
+protect versions. Neither establishes the required filesystem or current
+listing semantics. A different adapter needs separate design and full
+replay evidence. Record permissions, site separation, cost and results
+before REC-01. Preserve existing journals on every failed migration.
+
+### WEB-04
+
+**Regional and device evidence · 03 C, 05 C2, 06 C, 13 B · medium,
+1–2 days plus device access.** Reproduce the 418 px Russian header
+at 375 px. Test 320, 375 and 418 px plus RTL, zoom and keyboard access.
+Require no horizontal loss of controls. Preview larger changes for
+approval. Measure normal registration on real low-end mobile and the
+owner's iPhone using the documented settings. Record device, completion
+times, failures and expiry recovery. Require completion before expiry,
+responsive controls and no duplicate account. Repeat the [regional
+matrix](launch-infrastructure.md#reachability-and-eligibility), crawler,
+preview, full file integrity and I18N-01 journeys. Reject persistent
+regional failures. Use synthetic data and separate device authorization.
+
+### COST-01
+
+**Purchase gate · decision 12 · 10 A–F · medium, 1–2 days plus quotes.**
+Use the [scenario ledger](launch-infrastructure.md#cost-ledger). Replace
+assumptions with itemized quotes for the actual individual and payment
+route. Verify taxes, FX, volume, retention, renewals, IPs, locations,
+availability, traffic limits, overage blocks, restore space and cancellation.
+Obtain capped trial approval after local sizing and before any activation.
+Check full recurring bills under normal, incident and renewal conditions
+and cumulative setup. Require ≤USD 50 setup and monthly USD 50 or ≤60
+only with a documented material benefit. Reconcile actual metering in
+staging. If a limit fails remain private and submit a lower quote or
+document a separate funding dependency. No automatic purchase or resize.
+
+### CI-01
+
+**Hosted artifact chain · OPS-6 · 10 A/C/D · high, 1–2 days plus authorization.**
+After REC-02 and local fixes, reconcile the exact branch and workflow
+permissions in [CI](../../../.github/workflows/ci.yml). A main push can
+publish automatically. Obtain explicit authority covering both actions
+before triggering it. Require a green clean hosted run on the chosen SHA,
+both Node jobs, PostgreSQL, all browsers, protected monitoring, recovery
+and rollback. Check the actual [image scan](../../../deploy/scan-image.sh),
+no secrets or high/critical findings, three advisory dispositions and a
+nonempty CycloneDX SBOM attached to the same immutable registry digest.
+Verify revision labels and independent clean pull by digest. Boot in
+an isolated Compose project with synthetic secrets and real pinned models.
+Check migrations, guards, health, private ports and headers. Record run,
+digest, scan, SBOM checksum and smoke receipts. Exercise REL-01 on a
+separately approved staging runner with no production credentials. Block
+rollout on missing or substituted artifacts. Keep prior verified digests.
+
+### FINAL-01
+
+**One final review · 14 · high, 1–2 days after evidence.** Only after
+the queue and outside gates pass, use the [plan 14 checklist](14-launch-readiness.md#the-checklist)
+against a single candidate and digest. Reconcile the 58, 70, nine and
+20 inventories, 48 policy approvals and new requirements. Rerun affected
+checks, record evidence dates, deviations and remaining blockers in the
+[report](launch-readiness.md). Include the private cold-start and live
+provider evidence separately. Require no unresolved mandatory row,
+no unexplained skips or stale receipts. Keep Step 41 open on any gap
+and return the first specific fix. The owner alone decides whether to
+launch. A recorded launch date gates the post-launch sequence.
+
 ## ASVS remediation
 
 **2026-12-31 · Plan 10 D.** Reconciled the [December 27 evidence for

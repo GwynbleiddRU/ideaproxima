@@ -3,13 +3,18 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/14-launch-readiness-prompt.md`.
 
-| Status     | Step 41 open · `d35a742` · [Not ready](launch-readiness.md) · 2026-12-27           |
+| Status     | Step 41 in progress · [Not ready](launch-readiness.md) · 41A planned 2026-12-31    |
 | ---------- | ---------------------------------------------------------------------------------- |
 | Depends on | Every step before it in the [sequence](README.md#sequence-and-status) (steps 1–40) |
 | Unblocks   | The owner's launch decision                                                        |
 | Size       | 1 session (step 41) · 1–2 engineer-days                                            |
 
 ## Outcome
+
+**Current scope.** The [execution order](launch-remediation.md#execution-order)
+supersedes earlier instructions below to resume a full review. Work one
+correction at a time under Step 41. The first is DEP-01 items 1–2.
+Use the original checklist for FINAL-01 once blockers have new evidence.
 
 A written, evidence-backed answer to one question: **can the platform be opened to the public now?** The
 answer is `Ready`, `Ready with accepted risks` (each residual risk has dated owner acceptance), or
@@ -249,3 +254,34 @@ security and privacy closure, representative load and recovery, three weekly rec
 CDN purge and human paging. Recheck decisions 2, 8, 12 and 16, staffing and dated risk
 dispositions. Repeat affected checks and keep the row open until mandatory evidence exists.
 The owner decides whether to launch. Step 42 requires a recorded launch date.
+
+### Step 41A · Owner decisions and remediation plan · 2026-12-31
+
+Local interview started at `5a236d1`. The [register](launch-owner-decisions.md)
+records Q01–82 through `d8ce3d3`. Preserve December 27 candidate
+`d35a742`, December 26 game day `d2fbc17` and December 27 hosted run
+33 on `6a3d889` as separate historical evidence. No corrective application
+change or repeated release review in this planning session.
+
+Use the [four scenarios](launch-infrastructure.md#four-deployment-scenarios),
+[risk register](launch-risks.md), [policy tracker](launch-legal-review.md#policy-approval-tracker)
+and [coverage cross-check](launch-remediation.md#coverage-cross-check).
+0/48 current policy versions approved. No dated launch-risk acceptance.
+The least costly public candidate priced exceeds both monthly limits.
+Keep testing privately. Reprice after local corrections before staging.
+
+The initial working-tree check passed typechecking and lint and stopped
+at the pre-existing plan 08 spacing edit. Preserve it and local skills.
+The next session must implement
+the [dependency patch](launch-remediation.md#dep-01) and record actual
+evidence. Do not start Step 42, publish, spend or deploy.
+
+**Local verification · 2026-12-31.** In a clean local clone of `c61ad2a`,
+`npm ci --ignore-scripts --prefer-offline --no-audit --no-fund` and
+`npm run check` passed. Checked types, lint, formatting, 1,909 links in
+71 tracked Markdown files, 12 locales, all 111 endpoint contracts and
+both builds. PGlite passed 439 tests in 58 files. Six PostgreSQL-only
+tests were skipped. The register cross-check found Q01–82 in order and
+mapped all 20 original decisions, 58 audit findings, 70 ASVS requirements
+and nine game-day issues. Mapping does not close a finding. No new browser,
+PostgreSQL, recovery, load, hosted or provider evidence was collected.
