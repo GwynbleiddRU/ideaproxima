@@ -728,7 +728,56 @@ CI threshold, migration, account data or v1 baseline changed.
   were absent. The SBOM image ID matched the exported configuration
   `sha256:e86db0cdfad00445c0e1c7a5d867f95b672ac801dd3b1339a42d718ed78a2e2c`.
 
-Next is [DEP-01 item 3](launch-remediation.md#dep-01). Local evidence
-cannot establish rollout. Require hosted CI, a fresh image scan and
-verification of the digest-linked SBOM on the authorized candidate.
-Keep the [publication gate](launch-risks.md#web-r1) in place.
+### DEP-01 item 3
+
+**2027-01-01 UTC · Q76 · local checks.** Rechecked `b743d8c` with
+Node 24.16 and npm 11.13. Clean install with scripts disabled,
+`npm ls` and full audit including dev, optional, peer and low severity
+confirmed zero findings. Hono 4.13.28, fflate 0.8.4, minimatch 11.0.33
+with @isaacs/nonrecursive-glob-match 1.1.15, ESLint's minimatch 3.1.5
+and js-yaml 4.3.3 remained installed. No lockfile or application changes.
+
+The [private scanner](../../../deploy/dependencies/README.md) checks
+npm, pinned Actions, image packages and known exploitation twice daily
+when installed. Ten component records cover nine historical advisories
+including DEP-R4. Check first use and any earlier disclosure against
+history during triage. The provisional clock blocks release pending
+review. Rescans and downgrades cannot extend an established deadline.
+Keep mitigation, tested repair and verified rollout separate.
+
+- `node --test deploy/dependencies/policy.test.mjs` passed 11 tests.
+  Cases included the millisecond before, at and after each deadline,
+  priority changes, repeated reports and regressions, missing patches,
+  incomplete, failed, missing and stale scans, mismatched targets,
+  unavailable intelligence, containment and distinct proof of repair.
+- Scanned a disposable local Linux image built at `b743d8c`
+  (`sha256:063e05113c13e3486c3e333f418b55095de9d2a23f97217273377c3c84089aca`).
+  One complete run found no open cases. Anonymous GitHub API throttling
+  later produced incomplete Actions scans. The private metrics switched
+  to failure. The release entry point refused the incomplete result
+  before calling the rejecting Compose fixture. After the quota reset,
+  a fresh run at 13:27 UTC completed all sources and the matching
+  image gate passed with zero open cases. No waiver or cached success.
+- Existing high-severity, secret and image gates remain in place.
+  The new CI tests need no external access. The operational scanner
+  runs on the private host to retain clocks and limit hosted usage.
+- `node deploy/observability/rehearse.mjs` passed. Promtool checked 31
+  origin and two external rules and three controlled-clock scenarios.
+  The drill isolated a low-rated affected fixture path (HTTP 200 to
+  503). Synthetic metrics reached Prometheus, the origin rule fired
+  and Alertmanager delivered the Q32 page to the isolated on-call
+  inbox. The independent outage fixture still received its alert.
+- Before and after, `npm run check` passed in clean local copies
+  excluding the unrelated plan 08 edit. Both passed 440 tests in 58
+  files with six PostgreSQL-only skips. All 111 endpoints were
+  exercised and contract-checked. The separate deployment tests passed
+  with the POSIX retention test run in offline Linux because the
+  Windows shell lacked `sh`.
+
+Keep the [publication gate](launch-risks.md#web-r1) in place. Require
+authorized host setup, authenticated feed reliability, schedule and
+ledger recovery checks, hosted CI, a fresh scan, digest-linked SBOM and
+deployment receipt for the actual candidate. Verify real owner delivery,
+acknowledgement and 30-minute backup escalation under
+[OBS-03](launch-remediation.md#obs-03). No live notification or release.
+Continue locally with [WEB-02](launch-remediation.md#web-02).

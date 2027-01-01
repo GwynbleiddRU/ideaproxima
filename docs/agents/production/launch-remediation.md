@@ -7,8 +7,8 @@ below supplement the historical review. Completed numbered steps stay closed.
 ## Execution order
 
 **2027-01-01.** Planning baseline complete through Q82.
-Step 41 stays **In progress** and **Not ready**. Next is **DEP-01
-item 3, dependency policy automation**. Items 1–2 passed locally.
+Step 41 stays **In progress** and **Not ready**. Next is **WEB-02,
+Firefox navigation**. DEP-01, REC-02 and WEB-01 have local evidence.
 No live access, new choice or launch review is needed to start.
 This queue supersedes the older repeat-review handoffs.
 
@@ -299,7 +299,10 @@ paths until fixed. Never waive a finding solely to keep compatibility.
 The [dated advisory register](launch-risks.md#dependency-verification)
 includes the five additional matcher advisories. Require zero matches
 for all eight IDs. Keep CI-01 verification of the published candidate
-separate. Next is item 3 only, estimated 1–2 days.
+separate. [Item 3 local evidence](10-deployment-and-operations.md#dep-01-item-3)
+covers automated checks and the isolated alert. Verify the approved
+host schedule, private state recovery and real owner delivery later.
+Continue with [WEB-02](#web-02) locally.
 
 1. Recheck advisory ranges and maintained versions. In a clean worktree
    update the API's exact fflate pin and refresh only the required Hono

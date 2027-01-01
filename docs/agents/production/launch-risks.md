@@ -51,6 +51,12 @@ Neither sets a repair deadline. [OWASP ASVS 5.0.0](https://raw.githubusercontent
 15.1.1 and 15.2.1 require an update policy and evidence of timely action.
 The owner approved these project deadlines. No risk accepted.
 
+**2027-01-01 · local automation.** The [private ledger](../../../deploy/dependencies/README.md)
+seeds these cases and DEP-R4 from the [reviewed clocks](../../../deploy/dependencies/backlog.mjs).
+The [release check](10-deployment-and-operations.md#dep-01-item-3) requires
+a complete result less than 24 hours old for the exact revision and image.
+Deployment and human escalation remain unverified.
+
 | Severity | Critical | High   | Moderate | Low     |
 | -------- | -------- | ------ | -------- | ------- |
 | Fix by   | 72 hours | 7 days | 30 days  | 90 days |

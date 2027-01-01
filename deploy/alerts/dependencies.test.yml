@@ -1,0 +1,55 @@
+rule_files: [origin.yml]
+evaluation_interval: 30s
+tests:
+  - name: Missing scan alerts without a scanner process
+    interval: 30s
+    alert_rule_test:
+      - eval_time: 0s
+        alertname: DependencyScanUnavailable
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations:
+              { summary: "Dependency scan missing, stale or failed. Check the private ledger." }
+
+  - name: Contain immediately and send the Q32 owner page on the first evaluation
+    interval: 30s
+    input_series:
+      - series: ipx_dependency_urgent
+        values: "1 1 1"
+      - series: ipx_dependency_next_due_timestamp_seconds
+        values: "60 60 60"
+    alert_rule_test:
+      - eval_time: 0s
+        alertname: DependencyEmergency
+        exp_alerts:
+          - exp_labels: { severity: page, policy: Q32 }
+            exp_annotations:
+              {
+                summary: "Contain active exploitation immediately. Page the owner now and start repair in parallel.",
+              }
+      - eval_time: 30s
+        alertname: DependencyDeadline
+        exp_alerts: []
+      - eval_time: 60s
+        alertname: DependencyDeadline
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations: { summary: "Dependency repair due. Block release and page the owner." }
+
+  - name: Stale even when the last run reported success
+    interval: 1h
+    input_series:
+      - series: ipx_dependency_scan_ok
+        values: "1+0x24"
+      - series: ipx_dependency_scan_timestamp_seconds
+        values: "0+0x24"
+    alert_rule_test:
+      - eval_time: 23h
+        alertname: DependencyScanUnavailable
+        exp_alerts: []
+      - eval_time: 24h
+        alertname: DependencyScanUnavailable
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations:
+              { summary: "Dependency scan missing, stale or failed. Check the private ledger." }

@@ -80,7 +80,9 @@ on the release candidate before launch, even if a deadline is later.
 Check advisories daily, triage weekly, batch routine compatible updates
 monthly and review majors, pins and support dates quarterly. Apply shorter
 security deadlines first. [DEP-01](../agents/production/launch-remediation.md#dep-01)
-tracks automation and evidence. Keep the existing high-severity CI gate.
+tracks automation and evidence. Run `node --test deploy/dependencies/policy.test.mjs`
+for local clock, scanner and release tests. Use the [private scanner runbook](../../deploy/dependencies/README.md)
+for operation. Keep the existing high-severity CI gate.
 
 - **Install scripts** are denied explicitly in the root `package.json` (`allowScripts`, npm ≥ 11): esbuild and
   `@parcel/watcher` (via sass) get their platform binaries through optional dependencies, and Vite never uses the

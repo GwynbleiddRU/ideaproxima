@@ -101,6 +101,13 @@ same artifact while available. Do not deploy from a partial push.
 
 ### Roll out an approved release
 
+Follow the [Q76 runbook](dependencies/README.md) first. Use a matching clean
+checkout, scan the exact approved image locally and set `Q76_STATE_DIR`
+in the release environment. The production preflight checks the private
+ledger before packaging and again before backup. A missing, incomplete,
+stale or mismatched receipt blocks the change. After verified rollout
+record the [deployment receipt](dependencies/README.md#before-and-after-rollout).
+
 Review the migration diff against the **currently deployed** release, especially if skipping commits.
 Confirm [expand, migrate, contract](../docs/developer/developer-guide.md#change-the-database-schema)
 and compatible job payloads. Keep host settings and infrastructure changes separate from application

@@ -18,6 +18,7 @@ jobs:
         with:
           node-version: 24
       - run: npm audit --audit-level=high
+      - run: node --test deploy/dependencies/*.test.mjs
       - name: Scan the tracked checkout for secrets
         run: |
           mkdir "$RUNNER_TEMP/source"

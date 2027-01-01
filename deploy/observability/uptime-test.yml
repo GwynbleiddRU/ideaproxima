@@ -1,6 +1,12 @@
 services:
+  policy-test:
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./observability/policy-test.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts/origin.yml:/etc/prometheus/origin.yml:ro
   fixture:
     image: node:22-alpine
     volumes:
       - ./observability/test-fixture.mjs:/fixture.mjs:ro
+      - ${UPTIME_TARGET_DIR:?required}:/targets:ro
     command: ["node", "/fixture.mjs"]

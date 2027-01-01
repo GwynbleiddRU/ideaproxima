@@ -44,6 +44,14 @@ public TLS chain and the registrar's expiry for the domain itself.
 
 ## Operator inputs
 
+The [dependency scanner](../dependencies/README.md) writes a separate
+`dependencies.prom` in the same directory. Check the [origin rules](../alerts/origin.yml)
+for missing scans, open cases, unavailable patches, exact deadlines and
+critical priority. The emergency route skips the grouping delay. The
+isolated rehearsal exercises the rules and sends a synthetic Q32 page
+to the private fixture. The receiver still needs the [OBS-03](../../docs/agents/production/launch-remediation.md#obs-03)
+acknowledgement and escalation drill.
+
 Set `METRICS_INPUT_DIR` to a private directory. Have the provider adapters publish atomic `.prom` files
 with the following fields. Write the new file beside the old file, then rename it into place after obtaining
 fresh values. The last successful provider update is a Unix timestamp in seconds.

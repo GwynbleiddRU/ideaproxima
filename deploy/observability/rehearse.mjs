@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 import process from "node:process";
 import { setTimeout as delay } from "node:timers/promises";
 import { docker } from "../release.mjs";
+import { assess, initialState, metrics, recordScan, review } from "../dependencies/policy.mjs";
 
 const config = resolve("deploy");
 const directory = mkdtempSync(join(tmpdir(), "ipx-observability-"));
@@ -49,8 +50,27 @@ try {
       "/deploy/alerts/external.yml",
     ),
   );
+  console.info(
+    docker(
+      "run",
+      "--rm",
+      "--network",
+      "none",
+      "-v",
+      `${config}:/deploy:ro`,
+      "--entrypoint",
+      "/bin/promtool",
+      "prom/prometheus:v3.5.0",
+      "test",
+      "rules",
+      "/deploy/alerts/dependencies.test.yml",
+    ),
+  );
+  const drill = initialState();
+  const input = join(directory, "dependencies.prom");
+  writeFileSync(input, metrics(drill, Date.now()));
   compose("up", "-d");
-  for (const service of ["prometheus", "alertmanager", "blackbox", "fixture"]) {
+  for (const service of ["prometheus", "policy-test", "alertmanager", "blackbox", "fixture"]) {
     const id = compose("ps", "-q", service);
     const bindings = JSON.parse(docker("inspect", "--format", "{{json .HostConfig.PortBindings}}", id));
     assert.equal(Object.keys(bindings ?? {}).length, 0, service);
@@ -75,6 +95,58 @@ try {
   assert.equal(alert.labels.alertname, "PublicEndpointUnavailable");
   assert.equal(alert.labels.environment, "step34-test");
   assert.equal(alert.labels.instance, targets[1]);
+  // The receiver and all alert targets in this project are private synthetic fixtures.
+  const now = Date.now();
+  recordScan(
+    drill,
+    {},
+    [{ id: "drill", component: "fixture", exposure: "build", severity: "low", patch: false }],
+    now,
+    true,
+  );
+  compose(
+    "exec",
+    "-T",
+    "fixture",
+    "node",
+    "--input-type=module",
+    "-e",
+    `
+      const path = "http://localhost:8080/affected";
+      if ((await fetch(path)).status !== 200) throw new Error("Missing drill path");
+      await fetch(path, {method: "POST"});
+      if ((await fetch(path)).status !== 503) throw new Error("Containment failed");
+    `,
+  );
+  review(
+    drill,
+    {
+      id: "drill",
+      component: "fixture",
+      exposure: "build",
+      firstUse: now,
+      exploited: true,
+      mitigation: "Disabled affected fixture path",
+    },
+    now,
+  );
+  assert.equal(assess(drill, now).urgent.length, 1);
+  writeFileSync(input, metrics(drill, now));
+  async function checkOwnerPage() {
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const { payload: page } = JSON.parse(fromPrometheus("http://fixture:8080/inbox"));
+      if (page.alerts[0]?.labels.alertname === "DependencyEmergency") {
+        assert.equal(page.receiver, "on-call");
+        assert.equal(page.status, "firing");
+        assert.equal(page.alerts[0].labels.policy, "Q32");
+        console.info("Q32 owner page reached isolated inbox");
+        return;
+      }
+      await delay(500);
+    }
+    throw new Error("Missing Q32 fixture page");
+  }
+  await checkOwnerPage();
   const query = encodeURIComponent('probe_success{job="public"}');
   const result = JSON.parse(fromPrometheus(`http://localhost:9090/api/v1/query?query=${query}`));
   assert.deepEqual(

@@ -6,6 +6,8 @@ import process from "node:process";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL, URL } from "node:url";
 import { checkImage } from "./check-web-image.mjs";
+import { gate } from "./dependencies/run.mjs";
+import { target } from "./dependencies/scan.mjs";
 
 // Keep command output private. In particular, never dump Compose config, database
 // diagnostics or the environment of an unhealthy container to the workflow log.
@@ -115,6 +117,11 @@ async function smoke(compose, origin, image) {
 export async function release(project, compose, candidate) {
   const origin = new URL(process.env.PUBLIC_BASE_URL).origin;
   const digest = inspect(candidate, "{{.Id}}");
+  // Only the disposable rehearsal uses synthetic revisions and no operator state.
+  const verifyDependencies = () => {
+    if (!/^ipx-smoke-[0-9a-f]{10}$/.test(project)) gate(process.env.Q76_STATE_DIR, target(digest));
+  };
+  verifyDependencies();
   const source = `${project}-base:${digest.slice(7)}`;
   docker("tag", digest, source);
   console.info("Candidate", candidate, digest);
@@ -168,6 +175,7 @@ export async function release(project, compose, candidate) {
   }
 
   process.env.RELEASE_IMAGE = image;
+  verifyDependencies();
   console.info("Pre-release dump", compose("run", "--rm", "-T", "backup"));
   up("moderation-screen", "moderation-judge");
   try {

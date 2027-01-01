@@ -288,6 +288,8 @@ CI gates releases on high-severity dependency findings, source and image secret 
 image vulnerability scans. Look up the CycloneDX SBOM by the published image digest.
 Check the [dependency deadlines](developer-guide.md#dependency-policy) and
 [advisory register](../agents/production/launch-risks.md#dependency-verification) separately.
+Follow the [dependency runbook](../../deploy/dependencies/README.md) for private
+scans, missing receipt alerts, case review, release checks and rollout evidence.
 Contain active exploitation immediately at any severity and page the owner.
 Escalate after 30 minutes without acknowledgement. Record containment and
 verified repair separately. Block launch until all recorded fixes are verified on the candidate.

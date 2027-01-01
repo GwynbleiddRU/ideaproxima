@@ -1,7 +1,19 @@
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 
 let received;
+let isolated = false;
 createServer(async (request, response) => {
+  if (request.url === "/metrics") {
+    response.writeHead(200, { "Content-Type": "text/plain; version=0.0.4" });
+    response.end(readFileSync("/targets/dependencies.prom"));
+    return;
+  }
+  if (request.url === "/affected") {
+    if (request.method === "POST") isolated = true;
+    response.writeHead(isolated ? 503 : 200).end();
+    return;
+  }
   if (request.method === "POST" && request.url === "/inbox") {
     let data = "";
     for await (const chunk of request) data += chunk;

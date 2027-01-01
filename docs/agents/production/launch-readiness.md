@@ -3,8 +3,9 @@
 **2027-01-01 · Step 41A planning complete · Step 41 in progress · Not ready.**
 The [owner register](launch-owner-decisions.md) records Q01–82. The
 [local patch](10-deployment-and-operations.md#dep-01) cleared all eight
-dependency advisories. Hosted release evidence is pending. Continue
-with [DEP-01 item 3](launch-remediation.md#dep-01) under the [remediation
+dependency advisories. [Q76 automation](10-deployment-and-operations.md#dep-01-item-3)
+was exercised privately. Hosted release evidence is pending. Continue
+with [WEB-02](launch-remediation.md#web-02) under the [remediation
 sequence](launch-remediation.md#execution-order). Use the historical
 candidate review below as the evidence inventory. The [cost ledger](launch-infrastructure.md#cost-ledger)
 rules out the compared public combinations at current limits. Require

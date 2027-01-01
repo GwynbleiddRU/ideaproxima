@@ -21,6 +21,41 @@ groups:
         expr: sum by (instance) (pg_stat_database_numbackends{job="postgres"}) / on (instance) pg_settings_max_connections{job="postgres"}
   - name: origin-alerts
     rules:
+      - alert: DependencyScanUnavailable
+        expr: |
+          absent(ipx_dependency_scan_ok) or ipx_dependency_scan_ok != 1
+          or absent(ipx_dependency_scan_timestamp_seconds)
+          or time() - ipx_dependency_scan_timestamp_seconds >= 86400
+          or ipx_dependency_scan_timestamp_seconds > time()
+        labels:
+          severity: ticket
+        annotations:
+          summary: Dependency scan missing, stale or failed. Check the private ledger.
+      - alert: DependencyReview
+        expr: ipx_dependency_open > 0
+        labels:
+          severity: ticket
+        annotations:
+          summary: Review new or unresolved dependency cases and verify repair evidence.
+      - alert: DependencyPatchUnavailable
+        expr: ipx_dependency_no_patch > 0
+        labels:
+          severity: ticket
+        annotations:
+          summary: Escalate missing patches and isolate affected paths. Keep repair deadlines.
+      - alert: DependencyDeadline
+        expr: ipx_dependency_next_due_timestamp_seconds > 0 and ipx_dependency_next_due_timestamp_seconds <= time()
+        labels:
+          severity: page
+        annotations:
+          summary: Dependency repair due. Block release and page the owner.
+      - alert: DependencyEmergency
+        expr: ipx_dependency_urgent > 0
+        labels:
+          severity: page
+          policy: Q32
+        annotations:
+          summary: Contain active exploitation immediately. Page the owner now and start repair in parallel.
       - alert: ReadAvailabilityBurn
         expr: ipx:read_errors:ratio5m > 0.0144 and ipx:read_errors:ratio1h > 0.0144
         labels:
