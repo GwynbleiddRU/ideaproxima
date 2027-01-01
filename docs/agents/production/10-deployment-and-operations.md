@@ -152,7 +152,7 @@ external), a `Caddyfile`, an example environment file listing every secret, and 
   GitHub Actions pinned by commit.
 - Apply the [Q76 dependency deadlines](../../developer/developer-guide.md#dependency-policy)
   and immediate containment rule. Verify [DEP-01](launch-remediation.md#dep-01)
-  before launch, including all three lower-severity findings.
+  before launch, including all [recorded findings](launch-risks.md#dependency-verification).
 - Runtime: the container already runs as an unprivileged user; add a read-only root filesystem, dropped
   capabilities, memory and CPU limits, and network rules so that only `api` is reachable from the load
   balancer and the inference and internal ports are reachable from nowhere else.
@@ -687,3 +687,48 @@ Old tabs loaded `AboutPage-D0FOUmcD.js` and `AboutPage-CFORHXst.js` without
 reloading. Forced repeated chunk misses caused exactly one reload. No real
 CDN, staging, deployment, registry write or cache purge. Require authorized
 CI-01, REL-01 and EDGE-01 evidence on the actual candidate.
+
+### DEP-01
+
+**2027-01-01 UTC · items 1–2 · local verification.** The clean
+`73d33c8` baseline passed `npm run check` with 440 tests, six driver-only
+skips and 111 contract-checked endpoints. The full npm audit identified
+[eight unique advisories](launch-risks.md#dependency-verification).
+
+| Resolution                      | Before  | Verified | Reason                                                         |
+| ------------------------------- | ------- | -------- | -------------------------------------------------------------- |
+| API fflate                      | 0.8.2   | 0.8.4    | Exact workspace pin.                                           |
+| API Hono                        | 4.13.18 | 4.13.28  | Maintained 4.x release within the API and Node adapter ranges. |
+| typescript-estree minimatch     | 11.0.8  | 11.0.33  | Existing scoped override. ESLint retains 3.1.5.                |
+| @isaacs/nonrecursive-glob-match | 1.1.0   | 1.1.15   | Required by minimatch, also clears DEP-R8.                     |
+| Nested brace-expansion          | 5.0.13  | 5.1.6    | Required by the new minimatch range.                           |
+
+Only the [API pin](../../../apps/api/package.json) and these five
+[lockfile](../../../package-lock.json) resolutions changed in the dependency
+tree. Keep both files together on rollback. No override, lifecycle script,
+CI threshold, migration, account data or v1 baseline changed.
+
+- Clean `npm ci --ignore-scripts` and `npm run check` passed on Windows
+  Node 24.16.0 / npm 11.13.0 and Linux Node 22.19.0 / npm 10.9.3.
+  Each passed 440 tests in 58 files with six PostgreSQL-only skips.
+  All 111 endpoints were exercised and contract-checked. No schema drift
+  from `npm run db:generate`. The isolated checkouts excluded an unrelated
+  local edit to plan 08.
+- `npm ls hono minimatch fflate --all` and the matcher subtree confirmed
+  the table. The full audit including development, optional, peer and low
+  findings, the existing high gate and the production-only audit all
+  returned zero vulnerabilities. The focused run passed 49 tests across
+  contract, compatibility, account-leaving, rate-limit-http and web.
+  Coverage includes routing, owner-only ZIP download and single use,
+  erasure, journal failure, retry and replay.
+- The disposable Linux release build used an all-zero revision.
+  The pinned Trivy secret and high/critical image checks passed.
+  WEB-01 inspected 15 layers and 167 web files. CycloneDX listed 136
+  components including both patched runtime packages. The dev matchers
+  were absent. The SBOM image ID matched the exported configuration
+  `sha256:e86db0cdfad00445c0e1c7a5d867f95b672ac801dd3b1339a42d718ed78a2e2c`.
+
+Next is [DEP-01 item 3](launch-remediation.md#dep-01). Local evidence
+cannot establish rollout. Require hosted CI, a fresh image scan and
+verification of the digest-linked SBOM on the authorized candidate.
+Keep the [publication gate](launch-risks.md#web-r1) in place.

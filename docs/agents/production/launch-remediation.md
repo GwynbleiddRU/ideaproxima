@@ -6,11 +6,11 @@ below supplement the historical review. Completed numbered steps stay closed.
 
 ## Execution order
 
-**Step 41A · 2026-12-31.** Planning baseline complete through Q82.
-Step 41 stays **In progress** and **Not ready**. Start with **DEP-01,
-items 1–2, local patch and verification**. No live access, new choice
-or launch review is needed to start. Follow with DEP-01 item 3 in a
-separate session. This queue supersedes the older repeat-review handoffs.
+**2027-01-01.** Planning baseline complete through Q82.
+Step 41 stays **In progress** and **Not ready**. Next is **DEP-01
+item 3, dependency policy automation**. Items 1–2 passed locally.
+No live access, new choice or launch review is needed to start.
+This queue supersedes the older repeat-review handoffs.
 
 One focused correction or evidence pass per chat. Use the owning plan
 and its notes. Do not reopen completed numbered steps. In each wave
@@ -96,8 +96,8 @@ GD-09 to OBS-04. Use each [game-day closure test](game-day.md#open-issues).
 See [plan 10 evidence](10-deployment-and-operations.md#rec-02--2026-12-31).
 The replacement uses one pinned image for both roles. Verify the hosted
 rehearsal against this change and preserve the separate CI-01 release gate.
-Next local task is [DEP-01](#dep-01), items 1–2. Recheck all current findings
-including the [CI 38 follow-up](launch-risks.md#dep-r4--ci-38-security-failure).
+See [DEP-01](#dep-01) for the subsequent dependency work including the
+[CI 38 follow-up](launch-risks.md#dep-r4--ci-38-security-failure).
 
 **Clean recovery images · OPS-6/7, GD-07 · 10 C/D · high, 1–3 days.**
 [Run 33](launch-readiness.md#13-final-run) stopped at the client pull.
@@ -241,8 +241,8 @@ document a separate funding dependency. No automatic purchase or resize.
 **2026-12-31 · [Run 40 verified](10-deployment-and-operations.md#ci-01--2026-12-31).**
 Repeat the [registry verification](../../../deploy/README.md#verify-the-published-image-and-sbom)
 on the workflow correction and every release candidate. Keep the published
-run 40 receipts separate from subsequent pushes. Continue with DEP-01
-items 1–2. Stage REL-01 only with separate authorization.
+run 40 receipts separate from subsequent pushes. Stage REL-01 only with
+separate authorization.
 
 **Hosted artifact chain · OPS-6 · 10 A/C/D · high, 1–2 days plus authorization.**
 After REC-02 and local fixes, reconcile the exact branch and workflow
@@ -294,12 +294,12 @@ paths until fixed. Never waive a finding solely to keep compatibility.
 
 ### DEP-01
 
-**15.1.1 and 15.2.1 · Q76 confirmed 2026-12-31 · 10 D.**
-Use the [dated advisory register](launch-risks.md#dependency-deadlines)
-for DEP-R1–R3. Fix all three before launch and within the approved deadlines.
-The earliest is fflate on 2027-01-13. Codex can prepare the patch batch
-in the next authorized engineering session. Medium complexity, 0.5–1 day
-for direct remediation plus 1–2 days for policy automation.
+**15.1.1 and 15.2.1 · Q76 · 10 D · 2027-01-01.**
+[Items 1–2 passed locally](10-deployment-and-operations.md#dep-01).
+The [dated advisory register](launch-risks.md#dependency-verification)
+includes the five additional matcher advisories. Require zero matches
+for all eight IDs. Keep CI-01 verification of the published candidate
+separate. Next is item 3 only, estimated 1–2 days.
 
 1. Recheck advisory ranges and maintained versions. In a clean worktree
    update the API's exact fflate pin and refresh only the required Hono
@@ -309,7 +309,7 @@ for direct remediation plus 1–2 days for policy automation.
 2. Verify a clean install, `npm ls hono minimatch fflate --all`, the full
    audit including low findings, CI gates, lint, API routing, exports,
    erasure, contract tests and the release build. Require zero remaining
-   matches for the three IDs. Recheck the image scan and digest-linked
+   matches for the recorded IDs. Recheck the image scan and digest-linked
    SBOM after the separately authorized build and publication. Revert
    manifest and lock together on incompatibility and keep release blocked.
 3. Automate the [approved policy](../../developer/developer-guide.md#dependency-policy). Track first
@@ -445,8 +445,7 @@ and exercise the real provider only with separate authorization.
 and [debugging and browser evidence](13-public-web.md#web-01). The
 [existing exposure](launch-risks.md#web-r1) requires owner decisions.
 Keep publication blocked pending those decisions. Verify the exact
-authorized candidate under CI-01, REL-01 and EDGE-01. The next local
-correction is [DEP-01 items 1–2](#dep-01).
+authorized candidate under CI-01, REL-01 and EDGE-01.
 
 **Keep frontend source private · Q81 confirmed · 10 A/D, 13 B · OPS-6, WEB-5.**
 Mandatory before public packaging. At `b6452de` an [in-memory production build](launch-infrastructure.md#frontend-source-distribution)

@@ -74,7 +74,8 @@ of first credible notice and first affected use in this project. A new
 scan or delayed patch does not restart the clock. Contain active exploitation
 immediately at any severity and alert the owner. Escalate unavailable fixes.
 Track verification and rollout in the [advisory register](../agents/production/launch-risks.md#dependency-deadlines).
-Fix all three recorded advisories before launch, even if a deadline is later.
+Verify all [recorded fixes](../agents/production/launch-risks.md#dependency-verification)
+on the release candidate before launch, even if a deadline is later.
 
 Check advisories daily, triage weekly, batch routine compatible updates
 monthly and review majors, pins and support dates quarterly. Apply shorter

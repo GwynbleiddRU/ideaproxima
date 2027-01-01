@@ -287,10 +287,10 @@ Use the [edge requirements](../../deploy/edge.md) before configuring a CDN and t
 CI gates releases on high-severity dependency findings, source and image secret scans, and candidate
 image vulnerability scans. Look up the CycloneDX SBOM by the published image digest.
 Check the [dependency deadlines](developer-guide.md#dependency-policy) and
-[open findings](../agents/production/launch-risks.md#three-open-advisories) separately.
+[advisory register](../agents/production/launch-risks.md#dependency-verification) separately.
 Contain active exploitation immediately at any severity and page the owner.
 Escalate after 30 minutes without acknowledgement. Record containment and
-verified repair separately. Block launch until all three advisory fixes are verified.
+verified repair separately. Block launch until all recorded fixes are verified on the candidate.
 
 Production registration uses a five-minute, network-bound proof of work. Provision a separate random
 `CHALLENGE_SECRET` on every API instance and keep their clocks synchronized with PostgreSQL.

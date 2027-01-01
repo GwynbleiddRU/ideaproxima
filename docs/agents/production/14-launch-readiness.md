@@ -3,17 +3,17 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/14-launch-readiness-prompt.md`.
 
-| Status     | Step 41 in progress · [Not ready](launch-readiness.md) · WEB-01 local pass 2026-12-31 |
-| ---------- | ------------------------------------------------------------------------------------- |
-| Depends on | Every step before it in the [sequence](README.md#sequence-and-status) (steps 1–40)    |
-| Unblocks   | The owner's launch decision                                                           |
-| Size       | 1 session (step 41) · 1–2 engineer-days                                               |
+| Status     | Step 41 in progress · [Not ready](launch-readiness.md) · DEP-01 items 1–2 local pass 2027-01-01 |
+| ---------- | ----------------------------------------------------------------------------------------------- |
+| Depends on | Every step before it in the [sequence](README.md#sequence-and-status) (steps 1–40)              |
+| Unblocks   | The owner's launch decision                                                                     |
+| Size       | 1 session (step 41) · 1–2 engineer-days                                                         |
 
 ## Outcome
 
 **Current scope.** The [execution order](launch-remediation.md#execution-order)
 supersedes earlier instructions below to resume a full review. Work one
-correction at a time under Step 41. The first is DEP-01 items 1–2.
+correction at a time under Step 41. Next is DEP-01 item 3.
 Use the original checklist for FINAL-01 once blockers have new evidence.
 
 A written, evidence-backed answer to one question: **can the platform be opened to the public now?** The
@@ -316,3 +316,12 @@ Require explicit owner action before any publication, visibility change,
 withdrawal or deployment. Repeat on the authorized candidate and real
 edge. Continue locally with [DEP-01 items 1–2](launch-remediation.md#dep-01).
 Step 42 remains closed.
+
+### Step 41 · DEP-01 items 1–2 · 2027-01-01 UTC
+
+[Plan 10](10-deployment-and-operations.md#dep-01) records the local
+patch and tests. The full audit cleared all [eight advisory IDs](launch-risks.md#dependency-verification).
+Keep the original deadlines, CI security checks, frozen v1 and owner
+release gate. Continue with [DEP-01 item 3](launch-remediation.md#dep-01)
+only. Verify the approved release by digest under CI-01 after publication
+is authorized. No change to the launch verdict or Step 42.

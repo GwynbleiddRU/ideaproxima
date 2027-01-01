@@ -86,43 +86,42 @@ resolved 4.3.3 and passed `npm audit --audit-level=high`. Verify the
 replacement commit in hosted CI. Reassess the four lower-severity
 package findings under [DEP-01](launch-remediation.md#dep-01) before release.
 
-### Three open advisories
+### Dependency verification
 
-**Fix all three before launch · [DEP-01](launch-remediation.md#dep-01).**
-Reviewed 2026-12-31 at `a983c81` using the [lockfile](../../../package-lock.json),
-`npm ls hono fflate minimatch --all`, imports, public npm metadata and the
-linked GitHub advisories. All three are open. Fix each by its listed
-deadline or before public launch, whichever comes first. The advisory
-publication date is the first known notice used here. Reconcile any earlier
-notice and record precise times in the automation. No new full
-security scan, install, deployment or compatibility test was performed.
+**2027-01-01 UTC · DEP-01 items 1–2 · fixed locally, rollout pending.**
+At `73d33c8`, npm reported four package entries (three moderate, one low).
+There were eight distinct GitHub advisories. One applies to two packages.
+The [tested lockfile](../../../package-lock.json) returned zero findings
+including low severity. [Plan 10](10-deployment-and-operations.md#dep-01)
+records the install and build checks. The owner remains accountable for
+release. No waiver, live patch or containment claim.
 
-| ID     | Package and severity                                                         | Published  | First locked | First fixed on this line | Severity deadline |
-| ------ | ---------------------------------------------------------------------------- | ---------- | ------------ | ------------------------ | ----------------- |
-| DEP-R1 | [Hono](https://github.com/advisories/GHSA-fchq-xxfc-3c5m) 4.13.18 · low      | 2026-12-12 | 2026-11-16   | 4.13.26                  | 2027-03-12        |
-| DEP-R2 | [minimatch](https://github.com/advisories/GHSA-3924-r96c-gp9w) 11.0.8 · low  | 2026-11-30 | 2026-11-16   | 11.0.10                  | 2027-02-28        |
-| DEP-R3 | [fflate](https://github.com/advisories/GHSA-px8p-9vwx-vf98) 0.8.2 · moderate | 2026-07-22 | 2026-12-14   | 0.8.3                    | 2027-01-13        |
+| ID     | Advisory                                                                 | Severity | Affected package before patch                              | First fixed        | Due UTC             |
+| ------ | ------------------------------------------------------------------------ | -------- | ---------------------------------------------------------- | ------------------ | ------------------- |
+| DEP-R1 | [GHSA-fchq-xxfc-3c5m](https://github.com/advisories/GHSA-fchq-xxfc-3c5m) | Low      | hono 4.13.18                                               | 4.13.26            | 2027-03-12 13:22:23 |
+| DEP-R2 | [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w) | Low      | minimatch 11.0.8                                           | 11.0.10            | 2027-02-28 19:39:25 |
+| DEP-R3 | [GHSA-px8p-9vwx-vf98](https://github.com/advisories/GHSA-px8p-9vwx-vf98) | Moderate | fflate 0.8.2                                               | 0.8.3              | 2027-01-13 15:09:34 |
+| DEP-R5 | [GHSA-2mvf-44v5-7m6v](https://github.com/advisories/GHSA-2mvf-44v5-7m6v) | Low      | minimatch 11.0.8                                           | 11.0.11            | 2027-03-07 18:05:52 |
+| DEP-R6 | [GHSA-49wm-jrhm-7jr8](https://github.com/advisories/GHSA-49wm-jrhm-7jr8) | Low      | minimatch 11.0.8                                           | 11.0.12            | 2027-03-08 18:11:53 |
+| DEP-R7 | [GHSA-x3pc-7mcg-p4r2](https://github.com/advisories/GHSA-x3pc-7mcg-p4r2) | Moderate | minimatch 11.0.8                                           | 11.0.14            | 2027-01-16 17:27:26 |
+| DEP-R8 | [GHSA-69rp-mmxg-f33g](https://github.com/advisories/GHSA-69rp-mmxg-f33g) | Moderate | minimatch 11.0.8 and @isaacs/nonrecursive-glob-match 1.1.0 | 11.0.23 and 1.1.11 | 2027-01-24 00:36:06 |
+| DEP-R9 | [GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr) | Moderate | minimatch 11.0.8                                           | 11.0.25            | 2027-01-24 21:54:00 |
 
-- **DEP-R1.** The affected Lambda integration could misroute requests.
-  The [API entry](../../../apps/api/src/main.ts) uses the Node adapter.
-  No Lambda adapter import found. Lower expected exposure in this deployment.
-  Stay on Hono 4. The registry's `latest-4` was 4.13.28, within the API
-  and Node adapter ranges. Avoid an unrelated major upgrade.
-- **DEP-R2.** Matcher cache resource use affects development tooling under
-  typescript-eslint. The separate ESLint 3.1.5 minimatch copy is outside
-  this advisory. The [override](../../../package.json) allows 11.0.31.
-  The parent requests 10.x, so verify lint compatibility and keep the
-  override scoped to its current parent. No API dependency path identified.
-- **DEP-R3.** Affected decompression can stall a process. The [exporter](../../../apps/api/src/modules/identity/exports.ts)
-  creates archives. Only the [account test](../../../apps/api/test/account-leaving.test.ts)
-  used `unzipSync` in the reviewed API sources. The runtime package is
-  still present. The [exact pin](../../../apps/api/package.json) must change.
-  Evaluate 0.8.4 with the existing export and erasure tests.
+**Clock evidence.** Hono and both matcher packages were present at
+`a271920` on 2026-11-15 UTC (November 16 locally). Use the earlier
+upstream repository advisory `published_at` timestamps for
+[Hono](https://github.com/honojs/hono/security/advisories/GHSA-fchq-xxfc-3c5m)
+and [minimatch](https://github.com/isaacs/minimatch/security/advisories)
+when the global database entry appeared later. For fflate the July 22
+disclosure predates first use at `dc23290` on 2026-12-14 15:09:34 UTC.
+Keep any earlier credible notice if found. Track DEP-R4 separately above.
 
-First versions traced to `a271920` and `dc23290`. Recheck maintained patch
-releases and all advisories at implementation. Prioritize a single tested
-repair batch by the first deadline, fflate on 2027-01-13, or before
-launch if sooner. Low expected exposure is provisional.
+**Exposure.** The [API](../../../apps/api/src/main.ts) uses the Node
+adapter. No Lambda adapter import was found. The [exporter](../../../apps/api/src/modules/identity/exports.ts)
+creates ZIPs. Only the [account tests](../../../apps/api/test/account-leaving.test.ts)
+use `unzipSync` in the API tree. The matcher findings affect development
+tooling under typescript-eslint. The separate ESLint 3.1.5 matcher falls
+outside the reported ranges. Lower expected exposure changes no deadline.
 
 ## PERF-WR1
 

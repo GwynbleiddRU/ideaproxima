@@ -47,12 +47,12 @@ and exact successor here or in the queue, update the owning plan and
 commit only that work. Keep the verdict unchanged until the final review.
 No automatic publication or release. No risk acceptance by Codex.
 
-**First task · GPT-6.2 Astra at high reasoning effort** under plan 14
-and 10 D. Local brief `prompts/api/41a-dependencies-prompt.md`. The
-tracked instruction below is sufficient without the prompts directory.
+**Next task · GPT-6.2 Astra at high reasoning effort** under plan 14
+and 10 D. The [local patch](10-deployment-and-operations.md#dep-01) completed
+items 1–2. Use the tracked brief for the automation.
 
 ```text
-Read AGENTS.md, docs/agents/production/launch-remediation.md (Execution order and DEP-01), docs/agents/production/launch-risks.md (Dependency deadlines) and the developer dependency policy. Within Step 41 implement DEP-01 items 1–2 only, local patch and verification. Recheck all three advisories and compatible fixes. Update the exact API fflate pin and targeted Hono and scoped minimatch resolutions. Preserve existing pins outside scope, v1, accounts and unrelated working changes. Test clean installation, resolved trees, full audit including low findings, routing, exports, erasure and npm run check. Report actual advisory IDs, diff and tests, and defer hosted evidence to CI-01. Record the result and next task, commit only this correction locally on main and verify the commit. No push, publication, deployment, full launch review or Step 42.
+Read AGENTS.md, docs/agents/production/launch-remediation.md (execution order and DEP-01), docs/agents/production/launch-risks.md (dependency deadlines and verification), plan 10 D and the developer dependency policy. Verify the items 1–2 patch and the current advisory set. Within Step 41 implement DEP-01 item 3 only. Automate Q76 deadlines and alerting, test the listed boundary and failure cases, and preserve the high-severity gate, v1 and unrelated changes. Run npm run check and record evidence and the next eligible task. Commit locally on main. No push, publication, deployment, visibility change, live alerts, risk acceptance or Step 42.
 ```
 
 ## Hand off to the next chat
