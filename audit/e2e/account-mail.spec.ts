@@ -5,7 +5,7 @@ import { enrolAuthenticator } from "./authenticator";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
-import { settle } from "./helpers";
+import { settle, openDocument } from "./helpers";
 
 for (const mode of ["immediate", "verified-first"])
   test("account mail through the browser in " + mode + " mode", async ({ page, request }) => {
@@ -52,7 +52,7 @@ for (const mode of ["immediate", "verified-first"])
     async function openPage(url: string) {
       // Do not race a form's client-side navigation with the next document load.
       await settle(page);
-      await page.goto(url);
+      await openDocument(page, url);
     }
 
     async function login(address: string, pass: string) {
@@ -75,7 +75,7 @@ for (const mode of ["immediate", "verified-first"])
           { timeout: 20000 },
         )
         .toBe(200);
-      await page.goto(origin + "/join");
+      await openDocument(page, origin + "/join");
       await page.getByLabel("Name", { exact: true }).fill("Browser Reader");
       await page.getByLabel("Handle").fill("browser-reader");
       await page.getByLabel("Email", { exact: true }).fill(email);

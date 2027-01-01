@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { DEMO, IDEA, signIn } from "./helpers";
+import { DEMO, IDEA, signIn, openDocument } from "./helpers";
 
 test("account decisions restrict, lift the restriction and hide contributions", async ({
   page: staff,
@@ -28,7 +28,7 @@ test("account decisions restrict, lift the restriction and hide contributions", 
     expect(comment.ok()).toBe(true);
     const { id } = await comment.json();
     await signIn(staff, { email: "demo-idris@demo.ideaproxima.invalid", password: DEMO.password });
-    await staff.goto("/people/" + handle);
+    await openDocument(staff, "/people/" + handle);
     for (const action of ["restrict", "unrestrict", "hide_contributions"] as const) {
       await staff.getByRole("button", { name: `Moderate @${handle}’s account` }).click();
       const dialog = staff.getByRole("dialog");
@@ -94,7 +94,7 @@ async function auditScreen(page: Page) {
 
 test("a human restores an automated hide from its confirmation case", async ({ page }) => {
   await signIn(page, { email: "demo-idris@demo.ideaproxima.invalid", password: DEMO.password });
-  await page.goto("/moderation/cases");
+  await openDocument(page, "/moderation/cases");
   await page
     .getByRole("link", { name: "Automated review · comment 00000000-0000-4000-8000-000000000025" })
     .click();
@@ -112,7 +112,7 @@ for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.setViewportSize({ width: scheme === "dark" ? 390 : 1280, height: 850 });
     await signIn(page, { email: "demo-idris@demo.ideaproxima.invalid", password: DEMO.password });
-    await page.goto("/moderation/cases");
+    await openDocument(page, "/moderation/cases");
     await page
       .getByRole("link", { name: "Automated review · comment 00000000-0000-4000-8000-000000000024" })
       .click();
@@ -163,7 +163,7 @@ for (const scheme of ["light", "dark"] as const) {
       });
       expect(comment.ok()).toBe(true);
       const id = (await comment.json()).id as string;
-      await reporter.goto(path);
+      await openDocument(reporter, path);
       await reporter
         .locator("li")
         .filter({ has: reporter.getByText(body, { exact: true }) })
@@ -176,10 +176,10 @@ for (const scheme of ["light", "dark"] as const) {
       await dialog.getByRole("button", { name: "Send report" }).click();
       await expect(reporter.getByText("Report received", { exact: true })).toBeVisible();
       expect((await reader.request.get("/v1/me")).status()).toBe(401);
-      await reader.goto(path);
+      await openDocument(reader, path);
       await expect(reader.getByText(body, { exact: true })).toBeVisible();
 
-      await first.goto("/moderation/cases");
+      await openDocument(first, "/moderation/cases");
       await first.getByLabel("Severity").selectOption("critical");
       await first.getByRole("button", { name: "Apply filters" }).click();
       const reportLink = first.getByRole("link", { name: "Report · comment " + id });
@@ -208,7 +208,7 @@ for (const scheme of ["light", "dark"] as const) {
       await expect(reader.getByText(body, { exact: true })).toHaveCount(0);
 
       for (const p of [reporter, author]) {
-        await p.goto("/account");
+        await openDocument(p, "/account");
         await p.getByRole("link", { name: "Moderation notices", exact: true }).click();
         await expect(p.getByText(statement, { exact: true })).toBeVisible();
         await expect(p.getByText(note, { exact: true })).toHaveCount(0);
@@ -221,7 +221,7 @@ for (const scheme of ["light", "dark"] as const) {
       await notice.getByRole("button", { name: "Submit appeal" }).click();
       await expect(notice.getByText("Appeal awaiting review")).toBeVisible();
       for (const p of [first, reporter, reviewer]) {
-        await p.goto("/moderation/cases");
+        await openDocument(p, "/moderation/cases");
         await p.getByRole("link", { name: "Appeal · comment " + id }).click();
         await expect(p.getByText(appeal, { exact: true })).toBeVisible();
       }
@@ -244,7 +244,7 @@ for (const scheme of ["light", "dark"] as const) {
         await expect(p.getByText(reversed, { exact: true })).toBeVisible();
       }
       await expect(notice.getByText("Decision overturned")).toBeVisible();
-      await reader.goto("/activity?action=moderation.");
+      await openDocument(reader, "/activity?action=moderation.");
       await expect(reader.getByText(reversed, { exact: true })).toBeVisible();
       for (const privateText of [note, internal, appeal])
         await expect(reader.getByText(privateText, { exact: true })).toHaveCount(0);

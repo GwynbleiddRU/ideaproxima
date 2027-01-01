@@ -269,3 +269,132 @@ anonymous search timed out waiting for page load. The light independent
 restoration trace still had navigation to `/moderation/cases` open at
 timeout. Keep [WEB-02](launch-remediation.md#web-02) open. No browser
 checks or timeouts changed.
+
+### WEB-02
+
+**Step 41 · Plan 13 B · 2027-01-01 UTC.** Started on local main at
+`6370ca908af98b66dbc9322449a7cdc351b60df9`. Verified the preceding
+[DEP-01 work](10-deployment-and-operations.md#dep-01-item-3) with all
+11 policy tests and the unchanged Step 40 v1 snapshot. Used clean local
+copies excluding the unrelated plan 08 edit, Node 24.16, npm 11.19,
+Playwright 1.63 and Firefox 155 (1543). Each project had one worker,
+fresh demo PGlite data and staff roles, separate fixture ports, the
+standard unstamped production build, `CI=1` and `--retries=0`.
+
+**Diagnosis before changes.** Ran `node audit/run-e2e.mjs --workers=1 --retries=0`
+after the baseline build with `AUDIT_PORT=41500`. The four projects ran
+together. Temporary Firefox listeners recorded main frame navigation,
+outstanding requests, document events, navigation timing, fonts and
+rendered content. Kept raw traces private. Each failure was a first
+navigation from a blank tab. The trace still showed `goto` waiting for
+load after the browser itself reported `load` and `pageshow`.
+
+| Firefox trace (SHA-256 prefix)  | Test limit | Requests | Native load end | Links in main | Last sample |
+| ------------------------------- | ---------: | -------: | --------------: | ------------: | ----------: |
+| Dark connections `45a691380808` |       60 s |       34 |          126 ms |            22 |      46.2 s |
+| Claim evidence `8274b788f57c`   |       60 s |       41 |          124 ms |            23 |      49.0 s |
+| Dark reviewer `c935543c2224`    |      150 s |       25 |          104 ms |             2 |      48.1 s |
+
+Counts are for the affected page. Documents and data returned 200,
+except the expected anonymous session 401 on the first two. The dark
+appeal stalled at the same reviewer visit to `/moderation/cases` as
+[section 9](launch-readiness.md#9-public-web). Session and case list
+both returned 200. At the first sample around one second and again at
+the last, each document was complete with loaded fonts, no incomplete
+images and no outstanding requests. The light reviewer completed load
+at 100 ms and advanced. Confirmation, home and 360 × 740 passed here.
+
+On port 41503 the isolated Firefox selection with `--trace on` passed
+12/12 in 58.9 s. The three corresponding native loads took 110, 86
+and 98 ms. Each successful visit had the initial frame navigation,
+the router's same-document update and both Playwright lifecycle events.
+Failing visits had only the same-document update in the page observer.
+
+**Protocol comparison.** Cycled confirmation, home, connections and
+evidence across 100 fresh tabs per project, one worker each, running
+axe on alternate visits. Separate Firefox-only runs passed 100/100
+with and without those scans. Under four-project load the diagnostic
+3 s navigation probe stopped at Firefox sample 47 (zero-based). The
+adapter reported `Page.navigationStarted` for `nav-401`, no matching
+`Page.navigationCommitted`, then `Page.sameDocumentNavigation` and
+`Page.eventFired` for DOMContentLoaded and load. A direct evaluation
+read the correct evidence page, complete at 131 ms. The pinned
+Playwright implementation waits for a new-document commit before
+checking lifecycle state. Changing only `waitUntil` would still wait
+on the missing event. The underlying browser race is unresolved.
+
+**Negative control.** A first attempt waited directly for native
+load timing. It passed 400 diagnostic visits and a full matrix but
+failed a separate forced-loss experiment. Dropping the first HTTP
+`Page.navigationCommitted` per Firefox session in a disposable test
+process left subsequent locator actions waiting for the navigation.
+Discarded that approach and repeated acceptance.
+
+**Correction.** [The shared helper](../../../audit/e2e/helpers.ts)
+establishes the origin and opener policy on the server's script-free
+`/robots.txt` when leaving `about:blank` in scripted Firefox tests.
+It requires HTTP 200, plain text, the exact probe URL and complete
+document state. Every tested page still uses a single ordinary
+`page.goto` with its default load wait. Other browsers, the no-script
+journey and later visits require no probe. No application,
+security header, engine preference, v1, timeout or axe rule changed.
+The [scan](../../../audit/e2e/accessibility.spec.ts) also requires a
+mounted main heading before network and font settling. The
+[regression](../../../audit/e2e/public-web.spec.ts) holds an image
+through the interactive state and requires one visit, load completion,
+HTTP 200 and the fragment. CI now runs with zero retries too.
+
+Repeated forced loss in six separate tabs on the isolated server.
+For home, confirmation and evidence, direct `goto` hit the diagnostic
+3 s limit despite a complete document and a rendered heading checked
+through native evaluation. With the correction, the missing event
+affected the probe and all three real visits returned 200, reached
+complete state on the expected path and passed the heading locator
+check (596, 446 and 530 ms per case). The temporary event filter
+and diagnostic time limit are absent from acceptance runs.
+
+**Targeted acceptance.** Ran this command three times in separate
+processes on port 41503 with fresh fixtures. All 13 tests passed
+each time (56.7, 56.7 and 56.6 s). No skips, failures or retries.
+The isolated baseline used the same selection except the new held
+image test. This covers both themes for home, connections, confirmation
+and independent appeal, anonymous home and claim evidence, the small
+phone and the previously affected contact footer.
+
+```bash
+CI=1 AUDIT_PORT=41503 npx playwright test -c audit/playwright.config.ts \
+  --project=firefox --workers=1 --retries=0 \
+  --grep 'first document waits|idea connections|claim marker|confirm email change|home presents|small phone 360|independent restoration|footer theme selector|accessibility .*home$'
+```
+
+**Four-project acceptance.** `CI=1 AUDIT_PORT=41500 npm run test:e2e -- --workers=1 --retries=0`
+exited 0. Both matrices skipped only the optional pseudo-locale build
+once per project. No retries. Durations include fixture startup and
+overlap across projects. The baseline had diagnostic listeners, so the
+times describe these audit runs only.
+
+| Project        | Baseline passes | Failures |    Time | Final passes | Failures |    Time |
+| -------------- | --------------: | -------: | ------: | -----------: | -------: | ------: |
+| Chromium       |             104 |        0 | 4.0 min |          105 |        0 | 4.1 min |
+| Firefox        |              97 |        3 | 9.2 min |          101 |        0 | 5.2 min |
+| Desktop WebKit |             100 |        0 | 6.9 min |          101 |        0 | 7.1 min |
+| Phone WebKit   |              67 |        0 | 3.4 min |           68 |        0 | 3.6 min |
+| Total          |             368 |        3 |         |          375 |        0 |         |
+
+All 192 primary accessibility scans passed (24 pages × two themes
+× four projects), alongside the other axe, browser and performance
+checks. Firefox light and dark appeals completed in 12.8 and 12.2 s.
+The four Chromium budget samples peaked at 155.4 KiB JavaScript,
+17.5 KiB CSS, 256 ms LCP and 0.008 CLS.
+
+**Repository checks.** Clean installation with
+`npm ci --prefer-offline --ignore-scripts --no-audit --no-fund`.
+Baseline and final `npm run check` each passed 440 tests in 58 files
+with six PostgreSQL-only skips. All 111 endpoints were exercised and
+contract-checked. The final check resolved 2,001 documentation links,
+passed both builds and checked 167 frontend distribution files.
+No SQL, locking, schema or contract changes.
+
+The [next local brief](launch-remediation.md#web-03) covers revision
+telemetry. Hosted CI must repeat WEB-02 on the authorized candidate.
+Step 41 remains open and the launch verdict stays **Not ready**.

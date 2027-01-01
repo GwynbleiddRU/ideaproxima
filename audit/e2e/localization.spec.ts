@@ -1,7 +1,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { ClaimDetailDto, IdeaClaimDto, IdeaDetail } from "@ideaproxima/contracts";
-import { DEMO, IDEA, settle, signIn, watchErrors } from "./helpers";
+import { DEMO, IDEA, settle, signIn, watchErrors, openDocument } from "./helpers";
 import { UI_DRAFTS } from "../../apps/web/src/locales/drafts";
 import { englishMessages, type MessageId } from "../../apps/web/src/locales/messages";
 
@@ -23,7 +23,7 @@ for (const locale of ["de", "ar", "ja"] as const) {
       return line!;
     };
     async function visit(path: string, id: MessageId) {
-      expect((await page.goto(path))?.ok()).toBe(true);
+      expect((await openDocument(page, path))?.ok()).toBe(true);
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
       await expect(page.locator("html")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
       await expect(page.getByRole("main").getByText(copy(id), { exact: true }).first()).toBeVisible();
@@ -81,7 +81,7 @@ for (const locale of ["de", "ar", "ja"] as const) {
 
 test("the pseudo-locale expands interface text and preserves contributed text", async ({ page }, info) => {
   test.skip(process.env.AUDIT_PSEUDO !== "1", "Requires the locale-audit web build");
-  await page.goto(ideaPath + "?hl=en-XA");
+  await openDocument(page, ideaPath + "?hl=en-XA");
   await expect(page.locator("html")).toHaveAttribute("lang", "en-XA");
   const heading = page.getByRole("heading", { name: IDEA.title, exact: true });
   await expect(heading).toHaveAttribute("lang", "en");
@@ -93,7 +93,7 @@ test("the pseudo-locale expands interface text and preserves contributed text", 
 test("an anonymous reader can switch language on a canonical idea URL", async ({ page }) => {
   const errors = watchErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(ideaPath);
+  await openDocument(page, ideaPath);
   await page.getByRole("button", { name: "Display language" }).click();
   const picker = page.getByRole("dialog");
   await expect(picker.getByRole("radio")).toHaveCount(12);
@@ -117,7 +117,7 @@ test("an anonymous reader can switch language on a canonical idea URL", async ({
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   await settle(page);
-  await page.goto(`${ideaPath}?hl=ru`);
+  await openDocument(page, `${ideaPath}?hl=ru`);
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   await expect(page.getByText("Замысел", { exact: true }).first()).toBeVisible();
@@ -146,7 +146,7 @@ test("publishes at the weighted minimum, filters by saved languages and copies a
   });
   expect(registered.ok()).toBe(true);
   await page.setViewportSize({ width: 375, height: 850 });
-  await page.goto("/new");
+  await openDocument(page, "/new");
   await page.getByLabel("What possibility do you want humanity to remember?").fill("雨水池");
   const summary = page.getByLabel("In two or three sentences");
   await summary.fill("地域の工場から出る余熱を利用して、冬の温室を暖めます。");
@@ -182,32 +182,32 @@ test("publishes at the weighted minimum, filters by saved languages and copies a
       ? await page.evaluate(() => navigator.clipboard.readText())
       : (await page.locator("html").getAttribute("data-audit-clipboard"))!;
   expect(new URL(shortLink).pathname).toMatch(/^\/ideas\/[a-f0-9-]{36}$/);
-  await page.goto(shortLink);
+  await openDocument(page, shortLink);
   await expect(page).toHaveURL(canonical);
   const body = "GPS يساعد في تحديد مواقع تجميع المياه";
   const comment = await page.request.post("/v1" + new URL(shortLink).pathname + "/comments", {
     data: { body, language: "ar" },
   });
   expect(comment.ok()).toBe(true);
-  await page.goto(canonical + "/discussion");
+  await openDocument(page, canonical + "/discussion");
   await expect(page.getByText(body, { exact: true })).toHaveAttribute("lang", "ar");
   await expect(page.getByText(body, { exact: true })).toHaveCSS("direction", "rtl");
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
-  await page.goto("/explore");
+  await openDocument(page, "/explore");
   const idea = page.getByRole("heading", { name: "雨水池", exact: true });
   await expect(page.getByRole("heading", { name: IDEA.title, exact: true })).toBeVisible();
   await expect(idea).toHaveCount(0);
   await page.getByText("All languages", { exact: true }).click();
   await expect(idea).toBeVisible();
   await expect(idea.locator("..").getByText("Japanese", { exact: true })).toBeVisible();
-  await page.goto("/account");
+  await openDocument(page, "/account");
   await page.getByRole("checkbox", { name: "日本語" }).check();
   await page.getByRole("checkbox", { name: "English" }).uncheck();
   await page.getByRole("button", { name: "Save languages" }).click();
   await expect
     .poll(async () => (await (await page.request.get("/v1/me")).json()).preferences.contentLanguages)
     .toEqual(["ja"]);
-  await page.goto("/explore");
+  await openDocument(page, "/explore");
   await expect(idea).toBeVisible();
   await expect(page.getByRole("heading", { name: IDEA.title, exact: true })).toHaveCount(0);
 });
@@ -225,7 +225,7 @@ test("the account picker saves its preference and an explicit URL overrides it",
     },
   });
   expect(response.ok()).toBeTruthy();
-  await page.goto("/account");
+  await openDocument(page, "/account");
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
   await page
     .getByRole("main")
@@ -250,7 +250,7 @@ test("the account picker saves its preference and an explicit URL overrides it",
   await expect(page.getByRole("heading", { name: "प्रोफ़ाइल", exact: true })).toBeVisible();
   const me = await (await page.request.get("/v1/me")).json();
   expect(me.preferences.locale).toBe("hi");
-  await page.goto("/account?hl=ja");
+  await openDocument(page, "/account?hl=ja");
   await expect(page.locator("html")).toHaveAttribute("lang", "ja");
   await page
     .getByRole("main")
@@ -264,7 +264,7 @@ test("the account picker saves its preference and an explicit URL overrides it",
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   expect(await page.evaluate(() => localStorage.getItem("ip-locale"))).toBe("ar");
   await page.evaluate(() => localStorage.removeItem("ip-locale"));
-  await page.goto("/account");
+  await openDocument(page, "/account");
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
 });
 
@@ -273,7 +273,7 @@ test("the Arabic fixture reaches discovery, the idea layout and each idea tab", 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => localStorage.setItem("ip-locale", "ar"));
 
-  await page.goto("/");
+  await openDocument(page, "/");
   await expect(page.getByRole("heading", { level: 1 }).locator("em")).toHaveText("البشرية؟");
   await expect(page.getByPlaceholder("ابحث في الأفكار والادعاءات")).toBeVisible();
   await settle(page);
@@ -288,7 +288,7 @@ test("the Arabic fixture reaches discovery, the idea layout and each idea tab", 
   await settle(page);
   await page.screenshot({ path: info.outputPath("explore.png"), fullPage: true });
 
-  await page.goto(ideaPath);
+  await openDocument(page, ideaPath);
   await expect(page.getByRole("heading", { name: IDEA.title, exact: true })).toBeVisible();
   const sections = page.getByRole("navigation", { name: "أقسام الفكرة" });
   for (const [path, tab, heading] of [
@@ -342,7 +342,7 @@ test("the Arabic fixture reaches the remaining reading and editor screens", asyn
     ["/about", "about", "ذاكرة جماعية لمحاولات البشرية تخيل مستقبلها"],
     ["/missing-fixture", "not-found", "لا يوجد شيء في الأرشيف هنا."],
   ] as const) {
-    const response = await page.goto(path);
+    const response = await openDocument(page, path);
     expect(response?.status()).toBe(name === "not-found" ? 404 : 200);
     const main = page.getByRole("main");
     const localized =
@@ -380,7 +380,7 @@ test("the Arabic fixture renders dialogs, mutation toasts and error feedback", a
   });
   expect(user.ok()).toBeTruthy();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/account");
+  await openDocument(page, "/account");
   await expect(page.getByRole("heading", { name: "حسابك", exact: true })).toBeVisible();
   await settle(page);
   await page.screenshot({ path: info.outputPath("account.png"), fullPage: true });
@@ -404,7 +404,7 @@ test("the Arabic fixture renders dialogs, mutation toasts and error feedback", a
   await page.screenshot({ path: info.outputPath("error.png") });
   await page.unroute(profileUrl);
 
-  await page.goto(ideaPath);
+  await openDocument(page, ideaPath);
   await page.getByRole("button", { name: "قيّم", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "قيّم «" + IDEA.title + "»" });
   await expect(dialog).toBeVisible();
@@ -428,7 +428,7 @@ for (const colorScheme of ["light", "dark"] as const) {
   test(`Arabic idea page stays readable and accessible in ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto(`${ideaPath}?hl=ar`);
+    await openDocument(page, `${ideaPath}?hl=ar`);
     await settle(page);
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(376);

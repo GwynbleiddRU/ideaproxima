@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { IDEA, signIn } from "./helpers";
+import { IDEA, signIn, openDocument } from "./helpers";
 
 type BeaconWindow = Window & { auditBeacons?: Blob[] };
 
@@ -20,7 +20,7 @@ async function beaconBodies() {
 }
 
 test("the public footer links to all policy and help documents", async ({ page }) => {
-  await page.goto("/");
+  await openDocument(page, "/");
   const footer = page.locator("footer");
   for (const [label, heading, path] of [
     ["Content policy", "Content policy", "/policies/content"],
@@ -34,7 +34,7 @@ test("the public footer links to all policy and help documents", async ({ page }
     await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
     expect(await page.locator("article a[href*='.md']").count()).toBe(0);
   }
-  await page.goto("/policies/content?hl=ru");
+  await openDocument(page, "/policies/content?hl=ru");
   await expect(page.getByText("Этот документ пока доступен только на английском языке.")).toBeVisible();
   await expect(page.locator("article")).toHaveAttribute("lang", "en");
   await expect(page.getByRole("table").first()).toBeVisible();
@@ -43,7 +43,7 @@ test("the public footer links to all policy and help documents", async ({ page }
 });
 
 test("the footer theme selector works and the English tagline fits narrow screens", async ({ page }) => {
-  await page.goto("/contact");
+  await openDocument(page, "/contact");
   const footer = page.locator("footer");
   const tagline = footer.getByText("An open repository of humanity’s possible futures.", { exact: true });
   await expect(tagline).toBeVisible();
@@ -67,7 +67,7 @@ test("terms, privacy and the report dialog point to the public documents", async
     const response = await route.fetch();
     await route.fulfill({ response, json: { ...(await response.json()), termsVersion: "audit-terms" } });
   });
-  await page.goto("/join");
+  await openDocument(page, "/join");
   const main = page.getByRole("main");
   await expect(main.getByRole("link", { name: "terms", exact: true })).toHaveAttribute(
     "href",
@@ -79,7 +79,7 @@ test("terms, privacy and the report dialog point to the public documents", async
   );
 
   await signIn(page);
-  await page.goto(`/ideas/${IDEA.slug}`);
+  await openDocument(page, `/ideas/${IDEA.slug}`);
   await page.getByRole("button", { name: "Report idea", exact: true }).click();
   await expect(page.getByRole("dialog").getByRole("link", { name: "Content policy" })).toHaveAttribute(
     "href",
@@ -89,7 +89,7 @@ test("terms, privacy and the report dialog point to the public documents", async
 
 test("a real browser beacon omits the thrown message and URL and sends only once", async ({ page }) => {
   await page.addInitScript(trackBeacons, 0.9);
-  await page.goto(`/ideas/${IDEA.slug}?private=private-query`);
+  await openDocument(page, `/ideas/${IDEA.slug}?private=private-query`);
   await expect(page.getByRole("heading", { name: IDEA.title, level: 1 })).toBeVisible();
   const received = page.waitForResponse((response) => new URL(response.url()).pathname === "/v1/telemetry");
   const secondError = page.waitForEvent("pageerror", {
@@ -121,7 +121,7 @@ test("a real browser beacon omits the thrown message and URL and sends only once
 
 test("sampled vitals keep the initial route pattern through client navigation", async ({ page }) => {
   await page.addInitScript(trackBeacons, 0.01);
-  await page.goto(`/ideas/${IDEA.slug}?private=private-query`);
+  await openDocument(page, `/ideas/${IDEA.slug}?private=private-query`);
   await page.waitForLoadState("networkidle");
   await page.locator("footer").getByRole("link", { name: "Contact", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Contact", level: 1 })).toBeVisible();

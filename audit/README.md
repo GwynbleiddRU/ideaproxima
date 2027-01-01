@@ -13,7 +13,7 @@ Install the engines with `npx playwright install chromium firefox webkit`. The d
 all three engines. The `webkit-phone` project runs accessibility, localization, policies and public-document
 journeys with the iPhone 13 device settings. Screenshots and performance budgets use Chromium.
 Each project gets its own demo database. Locally the runner builds once and starts the projects on
-separate ports. CI runs one project per job.
+separate ports. CI runs one project per job. Both default to zero retries.
 
 ## What is checked
 
@@ -31,7 +31,7 @@ spec forces the vitals sample to include the collector in each first-visit trans
 | `e2e/browse.spec.ts`        | Reading works without an account: home (lens tabs, domains), lenses and filters, topics with real counts, every view of an idea, claim evidence on demand, search, not-found pages, the sign-in detour for contributions, and the API still answering under `/v1`. No console errors.                                             |
 | `e2e/hero.spec.ts`          | The home hero fills exactly the visible area under the header, with headline, search and both calls to action fully visible and no horizontal scroll, on seven screens from 360×740 to 1440×900; `/` focuses the search.                                                                                                          |
 | `e2e/contribute.spec.ts`    | The whole contribution loop as a newcomer: join → propose an idea → take a stance → evaluate → add a claim → attach evidence (with its limitations) → argue → comment → publish a revision → sign out.                                                                                                                            |
-| `e2e/accessibility.spec.ts` | axe-core WCAG 2.1 AA scans of 14 pages in the light **and** dark theme. Serious and critical violations fail; minor ones are annotated in the report.                                                                                                                                                                             |
+| `e2e/accessibility.spec.ts` | axe-core WCAG 2.1 AA scans of 24 pages in the light **and** dark theme. Serious and critical violations fail; minor ones are annotated in the report.                                                                                                                                                                             |
 | `e2e/localization.spec.ts`  | Language switching, failed-save retry, English fallback, RTL and LTR transitions, and Arabic mobile axe scans in both themes. The Arabic fixture covers discovery, idea tabs, the editor, topics, search, the ledger, profiles, account settings, standalone knowledge and principles pages, dialogs, toasts, and error recovery. |
 | `e2e/performance.spec.ts`   | First-visit (cold cache) budgets for the entry pages: compressed JS ≤ 160 KB, CSS ≤ 25 KB, LCP ≤ 2.5 s, CLS ≤ 0.05. Measured values go to `artifacts/performance.json`.                                                                                                                                                           |
 | `e2e/screenshots.spec.ts`   | Not a test: the screenshot set for visual review, `artifacts/screenshots/<viewport>-<theme>/<page>.png`.                                                                                                                                                                                                                          |
@@ -59,6 +59,13 @@ AUDIT_WEB_ROOT="$PWD/audit/artifacts/pseudo-web" AUDIT_PSEUDO=1 \
 
 ## Writing specs
 
+- Use `openDocument(page, path)` from `e2e/helpers.ts` for scripted app visits. Firefox can lose
+  the initial document commit event even when the browser finishes loading. On that first visit
+  the helper establishes the origin with the server's static `/robots.txt` before using
+  `page.goto` with its normal load wait for the requested page. Other engines and subsequent
+  visits go straight to the requested page. Keep the script-disabled
+  reading test on direct navigation. Check the actual UI after loading and retain `settle` for
+  network and font readiness where needed.
 - Select by role and accessible name (`getByRole("button", { name: "Evaluate" })`), as assistive technology does.
   If a selector is hard to write, the UI is probably hard to use.
 - Use `watchErrors(page)` from `e2e/helpers.ts` and assert it is empty at the end: a console error is a bug.

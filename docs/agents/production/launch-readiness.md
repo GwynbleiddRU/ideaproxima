@@ -4,8 +4,9 @@
 The [owner register](launch-owner-decisions.md) records Q01–82. The
 [local patch](10-deployment-and-operations.md#dep-01) cleared all eight
 dependency advisories. [Q76 automation](10-deployment-and-operations.md#dep-01-item-3)
-was exercised privately. Hosted release evidence is pending. Continue
-with [WEB-02](launch-remediation.md#web-02) under the [remediation
+was exercised privately. [Firefox navigation](13-public-web.md#web-02)
+passed locally. Hosted release evidence is pending. Continue
+with [WEB-03](launch-remediation.md#web-03) under the [remediation
 sequence](launch-remediation.md#execution-order). Use the historical
 candidate review below as the evidence inventory. The [cost ledger](launch-infrastructure.md#cost-ledger)
 rules out the compared public combinations at current limits. Require
@@ -340,6 +341,12 @@ Of 70 requirements, 39 pass, 15 lack a control or sufficient proof, four await e
 **Pass for a non-English first visit.** On the extracted local image bundle, Chromium measured the Russian idea at 155.8 KiB JS, 13.7 KiB CSS, 428 ms LCP and 0.008 CLS. Section 7 covers the other languages.
 
 ## 9. Public web
+
+**2027-01-01 · WEB-02 local retest.** The [browser evidence](13-public-web.md#web-02)
+records 39 targeted passes and 375 full-suite passes with four optional
+skips and zero retries. Hosted verification, stamped telemetry and
+device evidence remain open. The results below describe the December
+candidate.
 
 - **Pass.** `pages`, `visibility` and `public-web.spec.ts` exercise entity previews, missing and hidden states, sitemap boundaries, XML parsing and visibility. Plain HTTP GET of `/ideas/water-cleaning-nanorobots` on the isolated audit server returned 200, title “Water-cleaning nanorobots · ideaproxima”, Open Graph title “Water-cleaning nanorobots” and description “Autonomous nanoscale machines capable of detecting and removing specific contaminants from water.”
 - **Fail · 13 B.** Firefox timed out at `page.goto` after 60 s on [dark email-change confirmation](../../../audit/e2e/accessibility.spec.ts), [home](../../../audit/e2e/browse.spec.ts) and the [360 × 740 home layout](../../../audit/e2e/hero.spec.ts). Each trace shows the document returned 200 and anonymous `/v1/me` returned 401. Both home traces show 200 for topics, ideas and activity. All three waited for `load` before the assertions. The confirmation page timed out before axe ran. The other 191 accessibility tests passed.

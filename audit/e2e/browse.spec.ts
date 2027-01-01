@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { IDEA, watchErrors } from "./helpers";
+import { IDEA, watchErrors, openDocument } from "./helpers";
 
 test.describe("reading the archive (anonymous)", () => {
   test("a redacted activity keeps its place with a moderation notice", async ({ page }) => {
@@ -27,7 +27,7 @@ test.describe("reading the archive (anonymous)", () => {
         },
       }),
     );
-    await page.goto("/activity");
+    await openDocument(page, "/activity");
     await expect(page.getByRole("region", { name: "The record" }).getByRole("listitem")).toContainText(
       "content hidden by moderation",
     );
@@ -35,7 +35,7 @@ test.describe("reading the archive (anonymous)", () => {
 
   test("home presents the lenses, the domains, ways to help and live progress", async ({ page }) => {
     const errors = watchErrors(page);
-    await page.goto("/");
+    await openDocument(page, "/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("What could humanity");
     const lenses = page.getByRole("tablist", { name: "Lenses" });
     await expect(lenses.getByRole("tab", { name: "Highest potential" })).toHaveAttribute(
@@ -53,7 +53,7 @@ test.describe("reading the archive (anonymous)", () => {
   });
 
   test("topics show real counts and their newest ideas", async ({ page }) => {
-    await page.goto("/topics");
+    await openDocument(page, "/topics");
     const environment = page
       .getByRole("listitem")
       .filter({ has: page.getByRole("link", { name: "Environment" }) });
@@ -68,7 +68,7 @@ test.describe("reading the archive (anonymous)", () => {
 
   test("explore switches lenses, and each lens says what it measures", async ({ page }) => {
     const errors = watchErrors(page);
-    await page.goto("/explore");
+    await openDocument(page, "/explore");
     await expect(page.getByText(/Most recently proposed/)).toBeVisible();
     await page.getByRole("navigation", { name: "Lenses" }).getByRole("link", { name: "Neglected" }).click();
     await expect(page).toHaveURL(/lens=neglected/);
@@ -80,7 +80,7 @@ test.describe("reading the archive (anonymous)", () => {
 
   test("an idea shows its narrative, its signals and every view", async ({ page }) => {
     const errors = watchErrors(page);
-    await page.goto("/explore");
+    await openDocument(page, "/explore");
     await page.getByRole("link", { name: IDEA.title }).first().click();
     await expect(page).toHaveURL(new RegExp(`/ideas/${IDEA.slug}$`));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(IDEA.title);
@@ -107,7 +107,7 @@ test.describe("reading the archive (anonymous)", () => {
   });
 
   test("a claim marker's evidence opens on demand", async ({ page }) => {
-    await page.goto(`/ideas/${IDEA.slug}/evidence`);
+    await openDocument(page, `/ideas/${IDEA.slug}/evidence`);
     const claim = page.locator("article[id^='claim-']").first();
     const toggle = claim.getByRole("button", { name: /Evidence \(/ });
     await toggle.click();
@@ -116,7 +116,7 @@ test.describe("reading the archive (anonymous)", () => {
   });
 
   test("search finds ideas and people", async ({ page }) => {
-    await page.goto("/");
+    await openDocument(page, "/");
     await page.getByRole("search").first().getByRole("searchbox").fill("water");
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/search\?q=water/);
@@ -125,14 +125,14 @@ test.describe("reading the archive (anonymous)", () => {
   });
 
   test("unknown pages and missing ideas show a helpful not-found page", async ({ page }) => {
-    await page.goto("/no-such-page");
+    await openDocument(page, "/no-such-page");
     await expect(page.getByRole("heading", { name: "Nothing is archived here." })).toBeVisible();
-    await page.goto("/ideas/this-idea-does-not-exist");
+    await openDocument(page, "/ideas/this-idea-does-not-exist");
     await expect(page.getByRole("heading", { name: "Nothing is archived here." })).toBeVisible();
   });
 
   test("visitors are asked to sign in before contributing, then brought back", async ({ page }) => {
-    await page.goto(`/ideas/${IDEA.slug}`);
+    await openDocument(page, `/ideas/${IDEA.slug}`);
     await page.getByRole("button", { name: /Worth researching/ }).click();
     await expect(page).toHaveURL(/\/sign-in\?redirect=/);
     await page.getByLabel("Email").fill("demo-mira@demo.ideaproxima.invalid");
@@ -148,7 +148,7 @@ test.describe("reading the archive (anonymous)", () => {
     const scrollTo = (y: number) => page.evaluate((top) => window.scrollTo(0, top), y);
 
     // Connections: the direction and depth toolbar sits mid-page.
-    await page.goto(`/ideas/${IDEA.slug}/connections`);
+    await openDocument(page, `/ideas/${IDEA.slug}/connections`);
     await expect(page.getByRole("figure", { name: /Connection map/ })).toBeVisible();
     await scrollTo(250);
     await page.getByRole("radiogroup", { name: "Direction" }).getByText("What it needs").click();
@@ -158,7 +158,7 @@ test.describe("reading the archive (anonymous)", () => {
     expect(Math.abs((await scrollY()) - 250)).toBeLessThanOrEqual(1);
 
     // Explore: filters refine the list where it is.
-    await page.goto("/explore");
+    await openDocument(page, "/explore");
     await expect(page.getByLabel("Stage")).toBeVisible();
     await scrollTo(120);
     await page.getByLabel("Stage").selectOption("imagined");
@@ -166,7 +166,7 @@ test.describe("reading the archive (anonymous)", () => {
     expect(Math.abs((await scrollY()) - 120)).toBeLessThanOrEqual(1);
 
     // A topic's lens tabs change the list below them, not the page.
-    await page.goto("/topics/environment");
+    await openDocument(page, "/topics/environment");
     const order = page.getByRole("navigation", { name: "Order" });
     await expect(order).toBeVisible();
     await scrollTo(100);
@@ -175,7 +175,7 @@ test.describe("reading the archive (anonymous)", () => {
     expect(await scrollY()).toBeGreaterThan(0);
 
     // Activity: a filter from the sticky rail shows the new feed from its first entry, not the page top.
-    await page.goto("/activity");
+    await openDocument(page, "/activity");
     const feed = page.getByRole("region", { name: "The record" });
     await expect(feed.getByRole("listitem").first()).toBeVisible();
     await scrollTo(1500);

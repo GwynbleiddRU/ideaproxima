@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { openDocument } from "./helpers";
 
 test("registration waits for the server's retry interval and preserves the form", async ({ page }) => {
   const origin = `http://127.0.0.1:${Number(process.env.AUDIT_PORT ?? 3100) + 1}`;
   const worker = page.waitForEvent("worker");
-  await page.goto(origin + "/join");
+  await openDocument(page, origin + "/join");
   expect((await worker).url()).toMatch(new RegExp("^" + origin + "/assets/pow\\.worker-"));
   const handle = "retry-" + Date.now();
   await page.getByLabel("Name", { exact: true }).fill("Retry test");

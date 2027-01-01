@@ -3,17 +3,17 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/14-launch-readiness-prompt.md`.
 
-| Status     | Step 41 in progress · [Not ready](launch-readiness.md) · DEP-01 automation local 2027-01-01 |
-| ---------- | ------------------------------------------------------------------------------------------- |
-| Depends on | Every step before it in the [sequence](README.md#sequence-and-status) (steps 1–40)          |
-| Unblocks   | The owner's launch decision                                                                 |
-| Size       | 1 session (step 41) · 1–2 engineer-days                                                     |
+| Status     | Step 41 in progress · [Not ready](launch-readiness.md) · WEB-02 local browser pass 2027-01-01 |
+| ---------- | --------------------------------------------------------------------------------------------- |
+| Depends on | Every step before it in the [sequence](README.md#sequence-and-status) (steps 1–40)            |
+| Unblocks   | The owner's launch decision                                                                   |
+| Size       | 1 session (step 41) · 1–2 engineer-days                                                       |
 
 ## Outcome
 
 **Current scope.** The [execution order](launch-remediation.md#execution-order)
 supersedes earlier instructions below to resume a full review. Work one
-correction at a time under Step 41. Next is WEB-02.
+correction at a time under Step 41. Next is WEB-03.
 Use the original checklist for FINAL-01 once blockers have new evidence.
 
 A written, evidence-backed answer to one question: **can the platform be opened to the public now?** The
@@ -334,3 +334,11 @@ Q32 fixture. Keep hosted CI, authenticated feed reliability, scheduled
 operation, human receipt, escalation and verified rollout open. No
 production monitoring or notification was enabled. Next local work is
 [WEB-02](launch-remediation.md#web-02). Step 42 remains closed.
+
+### Step 41 · WEB-02 · 2027-01-01 UTC
+
+[Plan 13 B](13-public-web.md#web-02) records the missing Firefox
+navigation commit event, native load checks and three consecutive
+targeted passes. The four-project local run passed with zero retries.
+Repeat on hosted CI when authorized. Continue within Step 41 with
+[WEB-03](launch-remediation.md#web-03) only. No launch or Step 42.

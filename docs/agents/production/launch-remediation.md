@@ -7,8 +7,8 @@ below supplement the historical review. Completed numbered steps stay closed.
 ## Execution order
 
 **2027-01-01.** Planning baseline complete through Q82.
-Step 41 stays **In progress** and **Not ready**. Next is **WEB-02,
-Firefox navigation**. DEP-01, REC-02 and WEB-01 have local evidence.
+Step 41 stays **In progress** and **Not ready**. Next is **WEB-03,
+revision telemetry**. DEP-01, REC-02, WEB-01 and WEB-02 have local evidence.
 No live access, new choice or launch review is needed to start.
 This queue supersedes the older repeat-review handoffs.
 
@@ -116,6 +116,14 @@ Capture both digests, clean runner logs and version output. CI-01 owns
 the final hosted run.
 
 ### WEB-02
+
+**Local pass · 2027-01-01 UTC.** At `6370ca9` the full baseline failed
+three Firefox navigations including the dark reviewer. The isolated
+selection passed. [Plan 13 B](13-public-web.md#web-02) records traces,
+protocol events and timings. After the correction three fresh 13-test
+selections and the entire matrix passed without retries (375 passes,
+four optional pseudo-locale skips). Require a hosted repeat on the
+authorized candidate under [CI-01](#ci-01). Next local task is [WEB-03](#web-03).
 
 **Firefox navigation · WEB-4 · 13 B · high, 2–4 days.** Use the
 [four failures](launch-readiness.md#9-public-web) and their linked specs.
@@ -302,7 +310,7 @@ for all eight IDs. Keep CI-01 verification of the published candidate
 separate. [Item 3 local evidence](10-deployment-and-operations.md#dep-01-item-3)
 covers automated checks and the isolated alert. Verify the approved
 host schedule, private state recovery and real owner delivery later.
-Continue with [WEB-02](#web-02) locally.
+Follow the [current queue](#execution-order) for local work.
 
 1. Recheck advisory ranges and maintained versions. In a clean worktree
    update the API's exact fflate pin and refresh only the required Hono

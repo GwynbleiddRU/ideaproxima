@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { settle } from "./helpers";
+import { settle, openDocument } from "./helpers";
 
 /**
  * The home hero fills exactly the visible area under the header, and everything in it — headline, search and
@@ -18,7 +18,7 @@ const SCREENS = [
 for (const screen of SCREENS) {
   test(`hero fits the first screen: ${screen.name}`, async ({ page }) => {
     await page.setViewportSize({ width: screen.width, height: screen.height });
-    await page.goto("/");
+    await openDocument(page, "/");
     await settle(page);
 
     const header = await page.locator("header").first().boundingBox();
@@ -43,7 +43,7 @@ for (const screen of SCREENS) {
 }
 
 test("the hero search finds things, and / focuses it", async ({ page }) => {
-  await page.goto("/");
+  await openDocument(page, "/");
   await settle(page);
   await page.keyboard.press("/");
   const search = page.getByRole("searchbox", { name: "Search the archive" });
@@ -55,7 +55,7 @@ test("the hero search finds things, and / focuses it", async ({ page }) => {
 
 test("a click anywhere in the search field, the shortcut hint included, focuses it", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await openDocument(page, "/");
   await settle(page);
   const search = page.getByRole("searchbox", { name: "Search the archive" });
   const form = page.getByRole("search");
@@ -69,7 +69,7 @@ test("a click anywhere in the search field, the shortcut hint included, focuses 
 
 test("the scroll cue leads to the ways to discover", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await openDocument(page, "/");
   await settle(page);
   await page.getByRole("link", { name: "Ways to discover" }).click();
   await expect(page.getByRole("heading", { name: "Many ways to look, never one ranking" })).toBeInViewport();

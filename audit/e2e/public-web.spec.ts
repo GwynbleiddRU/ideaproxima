@@ -1,6 +1,43 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
-import { IDEA, signIn } from "./helpers";
+import { IDEA, signIn, openDocument } from "./helpers";
+
+test("first document waits for load even when the page is already interactive", async ({ page }) => {
+  let visits = 0;
+  await page.route("**/load-check", (route) => {
+    visits++;
+    return route.fulfill({
+      contentType: "text/html",
+      headers: { "Cross-Origin-Opener-Policy": "same-origin" },
+      body: '<main>Visible</main><img src="/held.svg" alt="">',
+    });
+  });
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/held.svg", async (route) => {
+    await held;
+    await route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg"/>' });
+  });
+
+  let returned = false;
+  const opening = openDocument(page, "/load-check#fragment").then((response) => {
+    returned = true;
+    return response;
+  });
+  try {
+    await expect(page.getByRole("main")).toHaveText("Visible");
+    await page.waitForFunction(() => document.readyState === "interactive");
+    expect(returned).toBe(false);
+  } finally {
+    release();
+  }
+  expect((await opening)?.status()).toBe(200);
+  expect(await page.evaluate(() => document.readyState)).toBe("complete");
+  expect(await page.evaluate(() => location.hash)).toBe("#fragment");
+  expect(visits).toBe(1);
+});
 
 test("the built shell preserves its placeholders and previews survive a raw wildcard fetch", async ({
   request,
@@ -21,7 +58,7 @@ test("the built shell preserves its placeholders and previews survive a raw wild
   expect(raw.match(/<script\b(?![^>]*\bsrc=)/g)).toHaveLength(2);
   expect(raw).toContain('type="application/ld+json"');
   await signIn(page);
-  const signed = await page.goto(path);
+  const signed = await openDocument(page, path);
   expect(signed?.headers()["cache-control"]).toBe("private, no-store");
   expect(await signed?.text()).toBe(raw);
   await expect(page.getByRole("navigation", { name: "Idea sections" })).toBeVisible();

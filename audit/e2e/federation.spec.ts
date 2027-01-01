@@ -7,6 +7,7 @@ import { enrolAuthenticator } from "./authenticator";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
 import { test, expect } from "@playwright/test";
+import { openDocument } from "./helpers";
 import AxeBuilder from "@axe-core/playwright";
 import { createApp } from "../../apps/api/src/app";
 import { loadConfig } from "../../apps/api/src/config";
@@ -50,7 +51,7 @@ test("register with Google, link GitHub, then return to the same account with Gi
         );
       return app.fetch(req);
     };
-    await page.goto(origin + "/sign-in");
+    await openDocument(page, origin + "/sign-in");
     await expect(page.getByRole("link", { name: "Sign in with ORCID" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Sign in with Yandex" })).toBeVisible();
     await page.getByRole("link", { name: "Sign in with Google" }).click();
@@ -74,18 +75,18 @@ test("register with Google, link GitHub, then return to the same account with Gi
     await expect(
       page.getByRole("heading", { name: "What could humanity become?", exact: true }),
     ).toBeVisible();
-    await page.goto(origin + "/account");
+    await openDocument(page, origin + "/account");
     await page.getByRole("button", { name: "Link GitHub" }).click();
     await expect(page.getByRole("button", { name: "GitHub linked" })).toBeDisabled();
     await expect(page.getByRole("link", { name: "Set a password by email" })).toBeVisible();
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(page).toHaveURL(origin + "/");
-    await page.goto(origin + "/sign-in?redirect=%2Faccount");
+    await openDocument(page, origin + "/sign-in?redirect=%2Faccount");
     await page.getByRole("link", { name: "Sign in with GitHub" }).click();
     await expect(page).toHaveURL(origin + "/account");
     await expect(page.getByRole("button", { name: "Google linked" })).toBeDisabled();
     const moderator = await assignRoleAsOperator(database.db, "browser-member", "moderator");
-    await page.goto(origin + "/moderation/cases");
+    await openDocument(page, origin + "/moderation/cases");
     await page.getByRole("link", { name: "Verify your session" }).click();
     await page.getByRole("link", { name: "Set up authenticator" }).click();
     const recovery = await enrolAuthenticator(page);
@@ -93,7 +94,7 @@ test("register with Google, link GitHub, then return to the same account with Gi
       .update(sessions)
       .set({ mfaAt: sql`now() - interval '13 hours'` })
       .where(eq(sessions.personId, moderator.id));
-    await page.goto(origin + "/moderation/cases");
+    await openDocument(page, origin + "/moderation/cases");
     await page.getByRole("link", { name: "Verify your session" }).click();
     await page.getByRole("button", { name: "Use a recovery code" }).click();
     await page.getByLabel("Recovery code", { exact: true }).fill(recovery);

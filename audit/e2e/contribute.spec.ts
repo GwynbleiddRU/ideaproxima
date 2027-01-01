@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { IDEA, signIn, watchErrors } from "./helpers";
+import { IDEA, signIn, watchErrors, openDocument } from "./helpers";
 
 test("a failed stance shows the server request ID in the error toast", async ({ page }) => {
   await signIn(page);
@@ -9,7 +9,7 @@ test("a failed stance shows the server request ID in the error toast", async ({ 
       json: { error: { code: "unavailable", message: "Try again shortly.", requestId: "stance-test-id" } },
     }),
   );
-  await page.goto(`/ideas/${IDEA.slug}`);
+  await openDocument(page, `/ideas/${IDEA.slug}`);
   await page
     .getByRole("button", { name: /^Important/ })
     .first()
@@ -29,7 +29,7 @@ test("a newcomer joins, proposes an idea and develops it", async ({ page }) => {
   const title = `Приливное опреснение воды ${id}`;
 
   await test.step("join", async () => {
-    await page.goto("/join");
+    await openDocument(page, "/join");
     await page.getByLabel("Name").fill("Erin Test");
     await page.getByLabel("Handle").fill(`e2e-${id}`);
     await page.getByLabel("Email").fill(`e2e-${id}@example.test`);

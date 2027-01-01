@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 export const DEMO = {
   email: "demo-mira@demo.ideaproxima.invalid",
@@ -6,6 +6,25 @@ export const DEMO = {
   handle: "demo-mira",
 };
 export const IDEA = { slug: "water-cleaning-nanorobots", title: "Water-cleaning nanorobots" };
+
+/** Keep the initial Firefox origin transition separate from the page under test. */
+export async function openDocument(page: Page, path: string) {
+  if (page.url() === "about:blank" && page.context().browser()?.browserType().name() === "firefox") {
+    // On leaving about:blank Firefox can omit navigationCommitted even after native load.
+    // That strands both goto and subsequent locator actions. Establish the same origin and
+    // opener policy on a script-free static document, then use normal goto for the real visit.
+    const origin = new URL(path, test.info().project.use.baseURL).origin;
+    const probe = origin + "/robots.txt";
+    const [response] = await Promise.all([
+      page.waitForResponse(probe),
+      page.evaluate((url) => location.replace(url), probe),
+    ]);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toContain("text/plain");
+    await page.waitForFunction((url) => location.href === url && document.readyState === "complete", probe);
+  }
+  return page.goto(path);
+}
 
 /**
  * Collects console errors and uncaught exceptions. The one expected browser message — the 401 from `GET /v1/me`

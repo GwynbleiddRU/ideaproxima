@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { IDEA, settle, signIn } from "./helpers";
+import { IDEA, settle, signIn, openDocument } from "./helpers";
 
 /**
  * Automated WCAG 2.1 AA checks (axe-core) on the main pages, in both colour schemes: contrast is tuned per theme,
@@ -50,7 +50,8 @@ for (const colorScheme of ["light", "dark"] as const) {
     for (const [name, path] of PAGES) {
       test(name, async ({ page }) => {
         if (path === "/change-email" || path === "/account") await signIn(page);
-        await page.goto(path);
+        await openDocument(page, path);
+        await expect(page.locator("main#main h1").first()).toBeAttached();
         await settle(page);
         const results = await new AxeBuilder({ page })
           .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

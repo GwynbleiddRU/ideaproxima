@@ -48,11 +48,11 @@ commit only that work. Keep the verdict unchanged until the final review.
 No automatic publication or release. No risk acceptance by Codex.
 
 **Next task · GPT-6.2 Astra at high reasoning effort** under plan 14
-and 13 B. [DEP-01 item 3](10-deployment-and-operations.md#dep-01-item-3)
-has local evidence. Hosted checks and rollout remain gated.
+and 13 B. [WEB-02](13-public-web.md#web-02) passed locally. Hosted
+checks and rollout remain gated.
 
 ```text
-Read AGENTS.md, docs/agents/production/launch-remediation.md (execution order and WEB-02), launch-readiness.md section 9 and plan 13 B. Within Step 41 do WEB-02 only. Compare the four Firefox navigation failures in full and isolated runs at identical settings. Capture traces and readiness before fixing the demonstrated cause. Preserve accessibility, load assertions, v1 and unrelated changes. No retry masking or global timeout increase. Require three consecutive targeted passes and a full four-project run without retries. Run npm run check, document counts, timings, skips and remaining CI proof, and commit locally on main. No push, publication, deployment, visibility changes, live alerts, risk acceptance or Step 42.
+Read AGENTS.md, docs/agents/production/launch-remediation.md (execution order and WEB-03), launch-readiness.md section 13 and plan 13 B. Within Step 41 do WEB-03 only. Verify the preceding WEB-02 commit. Test unstamped and full-SHA browser telemetry across all four projects with independent expected revisions, a wrong-SHA negative test, event counts and redaction. Preserve zero retries, accessibility, security, v1 and unrelated changes. Run npm run check, document evidence and the pending hosted digest check, and commit locally on main. No push, publication, deployment, visibility changes, live alerts, risk acceptance or Step 42.
 ```
 
 ## Hand off to the next chat
