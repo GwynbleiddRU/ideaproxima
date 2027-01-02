@@ -48,11 +48,11 @@ commit only that work. Keep the verdict unchanged until the final review.
 No automatic publication or release. No risk acceptance by Codex.
 
 **Next task · GPT-6.2 Astra at high reasoning effort** under plan 14
-and plans 00 H2 and 03 B. [WEB-03](13-public-web.md#web-03) passed locally. Hosted
+and plans 08 C and 10 B/F. [SEC-L1](03-rate-limiting.md#sec-l1) passed locally. Hosted
 checks and rollout remain gated.
 
 ```text
-Read AGENTS.md, docs/agents/production/launch-remediation.md (execution order and SEC-L1), launch-readiness.md section 3 and plans 00 H2 and 03 B. Within Step 41 do SEC-L1 only. Verify the preceding WEB-03 commit. Reproduce the oversize request accounting gap and charge L1 exactly once on eligible requests before early rejection. Preserve trusted identity, CORS, preflight, exemptions, v1, security checks and unrelated changes. Verify the one-unit budget and concurrent PostgreSQL instances. Run npm run check and npm run test:pg, document evidence and commit locally on main. No push, publication, deployment, visibility changes, live alerts, risk acceptance or Step 42.
+Read AGENTS.md, docs/agents/production/launch-remediation.md (execution order and OBS-04), launch-readiness.md section 5, game-day.md GD-09 and plans 08 C and 10 B/F. Within Step 41 do OBS-04 only. Verify the preceding SEC-L1 commit. Fix AssessmentQueueLate using the maximum fresh age across healthy API and worker observations. Test 60 and 61 seconds, worker loss, duplicates, drain, missing telemetry, firing and clearing with promtool and an isolated stack. Reconcile the threshold, dashboard and rehearsal. Keep human receipt under OBS-02. Preserve v1, security checks and unrelated changes. Run npm run check, document evidence and commit locally on main. No push, publication, deployment, visibility changes, live alerts, risk acceptance or Step 42.
 ```
 
 ## Hand off to the next chat

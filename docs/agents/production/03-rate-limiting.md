@@ -201,8 +201,9 @@ At step 10, 38 of the 68 endpoints mutate; three are public (`register`, `login`
 ### Enforcement order
 
 ```text
-security headers → request id, logging → web app files → CORS → body limit
+request id, logging → security headers → probes and static files
 → L1  net.requests            (memory; network key; before any database work)
+→ CORS → body limit
 → session resolution          (token-shape check from plan 00)
 → L2  endpoint policies       (shared store; account key, or network key when anonymous)
 → routes
@@ -459,3 +460,68 @@ and 2,000 measured calls per outcome.
 **Next numbered step** is 13 (plan 04, phase A), `prompts/api/04-accounts-and-trust-prompt.md`.
 Decision 7 belongs to the owner: immediate sign-in is the documented default. The new account pages
 require mock-up approval before implementation. T1 remains conditional on a documented post-launch trigger.
+
+### SEC-L1
+
+**Step 41 · 2027-01-02 UTC · 00 H2 and 03 B.** Verified WEB-03 at
+`0f8e77be5d14704e0871a91a5196c4a7a19188ec` against the telemetry assertions
+and both CI revision inputs. Used a clean local copy and
+`npm ci --prefer-offline --ignore-scripts --no-audit --no-fund` to leave the
+unrelated plan 08 formatting edit and local skills untouched.
+Baseline `npm run check` passed (440 tests, six PostgreSQL-only skips, 111 endpoints).
+
+**Reproduction.** Added [HTTP tests](../../../apps/api/test/rate-limit-http.test.ts)
+and ran `npm test -- apps/api/test/rate-limit-http.test.ts` before changing the API.
+Three failed and eight passed. Fresh app per mode, limits on, `MAX_BODY_BYTES=2000`,
+one trusted proxy hop, one `net.requests` unit per 60 seconds. Sent a JSON login
+POST with a 5,000-character synthetic password then two reads of `/v1` from
+the same trusted network. The second read changed the untrusted forwarding
+prefix and used an unlisted origin.
+
+| Fixture                                     | Before        | After         |
+| ------------------------------------------- | ------------- | ------------- |
+| Explicit Content-Length                     | 413, 200, 429 | 413, 429, 429 |
+| Stream without Content-Length               | 413, 200, 429 | 413, 429, 429 |
+| Two units, configured OPTIONS, GET, OPTIONS | 204, 200, 204 | 204, 200, 429 |
+
+**Correction.** [createApp](../../../apps/api/src/app.ts) supplies configuration
+to the existing trusted network resolver and runs the API limiter once before
+CORS and body handling. Admitted preflight keeps its empty 204. Denials apply
+the same origin allow-list and preserve the 429 envelope, retry and budget
+headers. Unlisted origins receive no allow-origin. CORS off keeps OPTIONS at
+404 within budget. Missing and malformed addresses share the unknown bucket
+when no socket peer is available. A valid edge address gets its own budget.
+
+In each oversize fixture a fourth request with an unread body returned 429.
+Four L1 calls, zero session resolutions and zero PostgreSQL limiter consumes.
+Probes, unavailable public metrics, static assets and database-backed page
+limits retain their existing paths. No change to v1, limiter stores or quotas.
+
+**Concurrency.** Two API instances on one isolated PostgreSQL 17.12
+database each received five simultaneous searches for the same network.
+Each local L1 admitted one and denied four. The shared `read.search`
+budget admitted one of the two and denied the other. The ten outcomes
+were one 200, eight network 429s and one search 429.
+
+**Checks.** Six focused files passed (42 tests). The first full
+`npm run test:pg` found one old assumption in the [request ID fixture](../../../apps/api/test/observability.test.ts)
+(450 passed, one failed). One unit now ran out after preflight. Assigned
+three units for OPTIONS, oversized POST and GET, preserving the 204, 413,
+200 and final 429 assertions. The repeat passed all 451 tests in 58 files,
+zero skips and all 111 endpoints exercised and contract-checked.
+
+Final `npm run check` passed with 445 tests in 58 files, six PostgreSQL-only
+skips, all 111 endpoints exercised and contract-checked and both builds.
+Enumerating `ENDPOINTS` confirmed 111/111 limits arrays. Frozen v1 unchanged.
+
+**Registration check.** A single Playwright invocation sharing the short
+registration budget across engines passed Chromium but failed Firefox and
+WebKit. Both traces showed the setup POST already throttled with five seconds
+to wait, followed by 201 on form submission. On the same rebuilt API, ran
+`npx playwright test -c audit/playwright.config.ts rate-limits.spec.ts --project=<engine> --retries=0`
+with separate ports and fresh servers per project as in the audit runner.
+Chromium, Firefox and WebKit each passed the 429, form preservation and 201
+journey. The phone project excludes this spec. Browser checks are unchanged.
+
+Repeat with verified ingress on the authorized candidate. No production
+actions or risk acceptance. Next local work is OBS-04 within Step 41.

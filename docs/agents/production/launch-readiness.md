@@ -5,9 +5,10 @@ The [owner register](launch-owner-decisions.md) records Q01–82. The
 [local patch](10-deployment-and-operations.md#dep-01) cleared all eight
 dependency advisories. [Q76 automation](10-deployment-and-operations.md#dep-01-item-3)
 was exercised privately. [Firefox navigation](13-public-web.md#web-02)
-and [revision telemetry](13-public-web.md#web-03) passed locally.
+and [revision telemetry](13-public-web.md#web-03) passed locally,
+as did [early request accounting](03-rate-limiting.md#sec-l1).
 Hosted release evidence is pending. Continue
-with [SEC-L1](launch-remediation.md#sec-l1) under the [remediation
+with [OBS-04](launch-remediation.md#obs-04) under the [remediation
 sequence](launch-remediation.md#execution-order). Use the historical
 candidate review below as the evidence inventory. The [cost ledger](launch-infrastructure.md#cost-ledger)
 rules out the compared public combinations at current limits. Require
@@ -183,6 +184,12 @@ Use [createHarness](../../../apps/api/test/harness.ts) on fresh in-memory PGlite
 **Waiting.** Phone proof-of-work timings (03 C), the Step 18 Russian 418 px header at 375 px (05 C2/06 C), target-region reachability, sustained inference sizing and representative recovery need measurements. ORCID needs verified S256 support. The following sections carry the unresolved provider, language, security and policy work. No step after 41 was executed.
 
 ## 3. Security
+
+**2027-01-02 · SEC-L1 local retest.** The [one-unit fixture](03-rate-limiting.md#sec-l1)
+now returns 413, 429, 429 with and without Content-Length. Preflight also
+spends one unit before CORS can finish. All 111 endpoint declarations
+remain intact. Verify deployed ingress and repeat against the exact
+candidate when authorized. The December findings below remain historical.
 
 **Fail · 10 D with 00, 03 B and 04 A–D.** The [OWASP ASVS 5.0.0 English CSV](https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/docs_en/OWASP_Application_Security_Verification_Standard_5.0.0_en.csv) has 70 rows with `L=1`. Each is mapped below. Rows apply unless explicitly marked outside scope. A failure includes insufficient proof. This is a candidate review, with no certification claim.
 

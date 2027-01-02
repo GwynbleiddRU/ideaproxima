@@ -7,8 +7,8 @@ below supplement the historical review. Completed numbered steps stay closed.
 ## Execution order
 
 **2027-01-02.** Planning baseline complete through Q82.
-Step 41 stays **In progress** and **Not ready**. Next is **SEC-L1,
-early rejection accounting**. DEP-01, REC-02 and WEB-01–03 have local evidence.
+Step 41 stays **In progress** and **Not ready**. Next is **OBS-04,
+lost worker signal**. DEP-01, REC-02, WEB-01–03 and SEC-L1 have local evidence.
 No live access, new choice or launch review is needed to start.
 This queue supersedes the older repeat-review handoffs.
 
@@ -154,6 +154,12 @@ with a wrong-SHA negative test. Never derive the expected revision from
 the beacon itself. Keep both modes in CI and retest the published digest.
 
 ### SEC-L1
+
+**Local pass · 2027-01-02 UTC.** At `0f8e77b` both oversize fixtures
+reproduced 413, 200, 429. After the fix both returned 413, 429, 429.
+[Plan 03 B](03-rate-limiting.md#sec-l1) records preflight, trusted identity,
+exemptions, limits and PostgreSQL concurrency. Confirm ingress and
+repeat on the authorized candidate. Next local task is [OBS-04](#obs-04).
 
 **Early rejection accounting · 00 H2, 03 B · high, 1–2 days.** Reproduce
 [413 then 200 then 429](launch-readiness.md#3-security) on a fresh synthetic

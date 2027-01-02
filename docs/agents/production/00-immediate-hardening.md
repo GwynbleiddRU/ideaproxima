@@ -56,11 +56,9 @@ addresses; two addresses in one /64 share a key; garbage input.
    `RATE_LIMIT_REQUESTS_PER_MINUTE`, default `600`, `0` disables. It reuses the existing `rateLimit()`.
 2. In the session middleware, look a token up only if it matches `/^[A-Za-z0-9_-]{43}$/` (what
    `newSessionToken()` produces). Anything else is an anonymous request with no query.
-3. New middleware order in `createApp()`: security headers → logging → web app files → CORS → body limit →
-   **network limiter** → session resolution → auth and write limiters → routes. Update the comment that
-   documents the order. Today `c.set("config", …)` happens inside the session middleware, and
-   `clientAddress()` reads it: move that assignment into an earlier middleware so the network limiter can
-   resolve the address.
+3. API order in `createApp()` after [SEC-L1](03-rate-limiting.md#sec-l1) · request ID and logging →
+   security headers → probes and static files → **trusted network limiter** → CORS → body limit →
+   session resolution → auth and write limiters → routes. Set `config` before `clientAddress()` reads it.
 4. The test harness disables the new limit by default, like the other two, and so does the browser audit's
    server (`audit/server.ts`), which sets the limit variables to `0`.
 
@@ -171,3 +169,10 @@ moderation notice and accessibility in both themes.
 **Handoff.** No owner decision is pending for this step. The next eligible row is step 2, plan 01 phase A,
 using `prompts/api/01-operational-foundations-prompt.md`. Keep the network limiter ahead of session lookup
 when adding request logs and metrics.
+
+### SEC-L1
+
+Step 41 · 2027-01-02 UTC. H2 originally left preflight and size rejection ahead of the
+network budget. [Plan 03 B](03-rate-limiting.md#sec-l1) records the correction, the
+one-unit regression and the checks for early exits before session and shared-store work.
+Step 1 remains complete.

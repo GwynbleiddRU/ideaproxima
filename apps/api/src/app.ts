@@ -54,8 +54,9 @@ export interface AppDeps {
  * standalone Node server (src/main.ts), inside a frontend framework's route handler, or in tests via
  * `app.request()` without opening a port.
  *
- * Middleware order matters: request identity → observability → security headers → web app files → CORS → body size limit → network
- * limit → anonymous documents → session and locale resolution → auth and write limits → API routes.
+ * Middleware order matters: request identity → observability → security headers → probes and static files
+ * → API network limit → CORS → body size limit → network-limited anonymous documents
+ * → session and locale resolution → auth and write limits → API routes.
  * Versioning: only changes compatible with the frozen clients stay in v1.
  */
 export function createApp(deps: AppDeps) {
@@ -94,10 +95,8 @@ export function createApp(deps: AppDeps) {
   if (web) app.use("*", web.assets);
   if (deprecations) app.use("/v1/*", deprecations);
   app.use("/v1/*", apiCache);
-  if (http.corsOrigins.length) {
-    app.use(
-      "*",
-      cors({
+  const corsPolicy = http.corsOrigins.length
+    ? cors({
         origin: http.corsOrigins,
         credentials: true,
         allowHeaders: ["Content-Type", "Authorization", "X-Request-Id"],
@@ -109,9 +108,22 @@ export function createApp(deps: AppDeps) {
           "Deprecation",
           "Sunset",
         ],
-      }),
-    );
-  }
+      })
+    : undefined;
+
+  app.use("/v1/*", async (c, next) => {
+    c.set("config", config);
+    c.set("challengeProvider", challengeProvider);
+    if (!limiter) return next();
+    try {
+      await limiter.networkLimit(c, next);
+    } catch (error) {
+      // Apply the same origin policy to early denials. Ignore the preflight 204 so the 429 survives.
+      if (corsPolicy) await corsPolicy(c, async () => {});
+      throw error;
+    }
+  });
+  if (corsPolicy) app.use("*", corsPolicy);
   app.use(
     "*",
     bodyLimit({
@@ -121,12 +133,6 @@ export function createApp(deps: AppDeps) {
     }),
   );
 
-  app.use("/v1/*", async (c, next) => {
-    c.set("config", config);
-    c.set("challengeProvider", challengeProvider);
-    await next();
-  });
-  if (limiter) app.use("/v1/*", limiter.networkLimit);
   if (web) {
     for (const layer of [pageCache, limiter?.networkLimit, web.pages]) {
       if (layer)

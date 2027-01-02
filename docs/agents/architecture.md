@@ -215,7 +215,9 @@ _Revisit if:_ lock contention on very hot ideas becomes measurable. Move metric 
 
 ### ADR-17 Abuse protection in the API process
 
-The API charges `net.requests` in bounded process memory before session lookup. Network keys come from the
+Each `/v1` request, including OPTIONS, goes through `net.requests` once in bounded process memory
+before CORS can finish preflight, the body limit can reject input or a session can be looked up.
+An exhausted budget returns 429 with the configured CORS policy. Network keys come from the
 socket peer or a configured trusted proxy, with IPv6 grouped by prefix. Only correctly shaped tokens reach
 the database. After session resolution the endpoint catalogue selects the applicable GCRA policies and the
 actor's trust tier supplies the quotas. Trust gates rate limits and pre-moderation only.

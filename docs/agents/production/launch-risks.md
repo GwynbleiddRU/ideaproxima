@@ -18,7 +18,7 @@ repair deadline. Mandatory gates remain binding.
 | BUILD-R1  | Previously published images expose frontend source. A clean hosted candidate and real rollback are missing. | Resolve WEB-R1 and verify the replacement under CI-01 and REL-01.            |
 | READ-R1   | Browse and search exceeded budgets. 178 burst requests failed and results diverged from committed votes.    | Fix and repeat GD-01–04. Monitor ledger growth. No silent retries of writes. |
 | LIVE-R1   | One lost API stopped all reads. Shared resources can starve the judge, while worker loss hides queue age.   | HA-01, CAP-01 and OBS-01–04 must pass. Q15 changes the target only.          |
-| SEC-R1    | Early rejects missed accounting. ASVS control failures and evidence gaps remain.                            | SEC-L1, SEC-A–E and DEP-01 before launch. Preserve every passing control.    |
+| SEC-R1    | SEC-L1 passed locally. ASVS control failures and evidence gaps remain.                                      | Repeat SEC-L1 on the candidate. Keep SEC-A–E and DEP-01 gates.               |
 | CLIENT-R1 | Firefox and telemetry need hosted candidate proof. Real devices and regional access remain unverified.      | WEB-02–04, CI-01, EDGE-01, I18N-01 and DOC-01.                               |
 
 Keep SEC-13 and API-2 deferred under their original post-launch triggers.

@@ -206,7 +206,8 @@ it("includes IDs on early exits and uses documented codes for Hono exceptions", 
     CORS_ORIGINS: "https://frontend.example.test",
     MAX_BODY_BYTES: "32",
     RATE_LIMIT_OVERRIDES: JSON.stringify({
-      "net.requests": { anonymous: [{ limit: 1, periodSeconds: 60 }] },
+      // Preflight, the oversized POST and the index read each spend one unit.
+      "net.requests": { anonymous: [{ limit: 3, periodSeconds: 60 }] },
     }),
   });
   app.get("/exception/:status", (c) => {
