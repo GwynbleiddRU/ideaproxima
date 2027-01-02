@@ -7,8 +7,8 @@ below supplement the historical review. Completed numbered steps stay closed.
 ## Execution order
 
 **2027-01-02.** Planning baseline complete through Q82.
-Step 41 stays **In progress** and **Not ready**. Next is **OBS-04,
-lost worker signal**. DEP-01, REC-02, WEB-01–03 and SEC-L1 have local evidence.
+Step 41 stays **In progress** and **Not ready**. Next is **DOC-01,
+guide accuracy**. DEP-01, REC-02, WEB-01–03, SEC-L1 and OBS-04 have local evidence.
 No live access, new choice or launch review is needed to start.
 This queue supersedes the older repeat-review handoffs.
 
@@ -174,6 +174,12 @@ oversize request, with the next eligible read denied. Assert no double
 charge and retain all 111 existing endpoint declarations.
 
 ### OBS-04
+
+**Local pass · 2027-01-02 UTC.** [Plan 10 B/F](10-deployment-and-operations.md#obs-04)
+records the boundary, fresh maximum, separate missing signal and firing
+and clearing with the worker stopped. Repeat on the authorized candidate.
+Verify both tickets with a person under [OBS-02](#obs-02).
+Next local task is [DOC-01](#doc-01).
 
 **Lost worker signal · GD-09 · 08 C, 10 B/F · medium, 1–2 days.**
 The [110.995-second backlog](launch-readiness.md#5-operations) was
@@ -1703,12 +1709,16 @@ human delivery evidence. Preserve the current classification during planning.
   DatabaseDiskHigh, DomainExpiry, MonitoringInputUnavailable and CertificateExpiry.
   Assign each to a monitored queue with human review and escalation if conditions worsen.
 
-**Acceptance.** Exercise every rule firing and clearing. Capture redacted timestamps,
-rule, dashboard, recipient role and human acknowledgement for 21 of 21. Separately
+**Acceptance.** Refresh the historical inventory before the drill. The local
+rules now have 25 origin and two external alerts, including the five
+[dependency alerts](10-deployment-and-operations.md#dep-01-item-3) and
+the new `AssessmentQueueTelemetryMissing` ticket. Test that ticket and
+`AssessmentQueueLate` separately. Exercise every rule firing and clearing. Capture redacted timestamps,
+rule, dashboard, recipient role and human acknowledgement for the full candidate inventory. Separately
 test day and night routes, timely and missed acknowledgements, lost primary
 channel and an origin outage. Verify external probes and certificate checks remain
-independent. Include [OBS-01](#obs-01) and retest AssessmentQueueLate after GD-09
-is fixed. Rehearse [REC-01](#rec-01) overnight with a measured allowance for owner
+independent. Include [OBS-01](#obs-01) and repeat [GD-09](#obs-04)
+on the authorized candidate. Rehearse [REC-01](#rec-01) overnight with a measured allowance for owner
 approval. Log any missed deadline. Never treat a webhook response as human approval.
 
 **Q28 and Q32 · Overnight drill.** Verify a critical alert reaches the owner at

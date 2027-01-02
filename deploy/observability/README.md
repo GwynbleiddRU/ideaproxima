@@ -79,6 +79,23 @@ isolated fixture. It expects a healthy home page, a failing health endpoint and 
 acknowledged by the private test inbox. Run `node deploy/observability/verify-origin.mjs <local-image>`
 to verify real application and database metrics in the production layout with inference stand-ins.
 
+Both commands use the [origin rules](../alerts/origin.yml) and the dashboard's
+`ipx:assessment_queue_age_seconds` series. In production, scrape and evaluate every
+30 seconds. Match queue age to a successful scrape of the same job and instance
+at the same timestamp, less than two intervals old. Take the maximum across API
+and worker. The ticket fires above 60 seconds and clears at or below 60 seconds
+on the next evaluation. Zero means a successful read with no overdue work.
+A gap means unknown. Check the separate missing telemetry ticket before treating
+a cleared delay as recovery. Neither rule has a hold or delayed clear.
+
+[Promtool](../alerts/assessment.test.yml) checks the production cadence, including
+silent and failed targets. The one-second fixture replays both sides of the
+threshold, duplicate observations, worker loss, drain, complete loss and recovery.
+The origin command stops the worker and simulates backlog and drain in disposable
+PostgreSQL at production cadence. Both check firing and clearing in Prometheus.
+[OBS-02](../../docs/agents/production/launch-remediation.md#obs-02) still requires
+authorized human receipt for both tickets.
+
 To rehearse the remaining alerts, replace the indicated inputs in a disposable Prometheus fixture and
 allow each hold to elapse. For synthetic rates, expose counters that increase on each scrape. Keep normal
 labels and set the prior-window samples before raising a rate that has a historical baseline.
@@ -92,7 +109,9 @@ labels and set the prior-window samples before raising a rate that has a histori
 | `JobBacklog` and `DeadLetterJob`                                         | Set worker queue age to 301 seconds or dead-letter count to 1                                                                         |
 | `MailAttemptFailures`                                                    | Make at least 6% of mail attempts retry or fail for 30 minutes. Reclaimed and superseded attempts are excluded                        |
 | `BrowserReleaseRegression`                                               | Record a previous release at one report per minute, switch the release pair, then emit three reports a minute for the current release |
-| `CriticalCaseOverdue` and `AssessmentQueueLate`                          | Use an undecided critical case aged 14,401 seconds and an overdue moderation job aged 61 seconds                                      |
+| `CriticalCaseOverdue`                                                    | Use an undecided critical case aged 14,401 seconds                                                                                    |
+| `AssessmentQueueLate`                                                    | Stop the worker. Feed API observations of 60, 61 and 0 seconds. Expect clear, firing and clear                                        |
+| `AssessmentQueueTelemetryMissing`                                        | Lose all healthy queue observations. Restore one with a zero age to clear                                                             |
 | `ModerationBreakerTripped` and `ModerationOverturns`                     | Set one breaker cause to 1 and record six overturned outcomes among 50 reviewed confirmations since reset                             |
 | `AbuseSpike`                                                             | Raise denied `net.requests` or successful registrations above five times the prior weekly mean. The mean excludes the current hour    |
 | `DatabaseConnectionsHigh`, `DatabaseReplicationLate`, `DatabaseDiskHigh` | Set connection ratio to 0.81, replica lag to 31 seconds or disk used ratio to 0.76                                                    |

@@ -200,9 +200,18 @@ GROUP BY f.language ORDER BY f.language;
 
 **Alert definitions for step 34.** The private scrape publishes queue age and breaker state. Confirmation cases link to the original decision through `moderation_cases.confirmation_of`. Plan 10 owns deployment of the alert rules.
 
+For assessments, use `ipx:assessment_queue_age_seconds` in the
+[operations dashboard](../../deploy/dashboards/operations.json). Each successful API
+or worker scrape reads the shared queue. The maximum uses only the latest healthy
+scrape per instance, less than 60 seconds old. An empty queue reports zero.
+If none qualify, `AssessmentQueueTelemetryMissing` replaces any delay ticket.
+Check private targets and database access before declaring recovery. Both tickets
+update every 30 seconds with no hold. Notification grouping is separate.
+See the [isolated rehearsal](../../deploy/observability/README.md#rehearse-alerts).
+
 | Alert                      | Condition and recovery                                                                                                                                                                                                                                    | Operator response                                                                                                                         |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Assessment queue delayed   | `max(jobs_oldest_pending_seconds{queue="moderation"}) > 60` for five minutes. Clear after the oldest due job stays below 60 seconds for five minutes.                                                                                                     | Check worker queue membership, private model health, retries and available CPU or memory. Verify a new private assessment after recovery. |
+| Assessment queue delayed   | `AssessmentQueueLate` fires above 60 seconds at the next evaluation. A fresh maximum of 60 seconds or less clears it.                                                                                                                                     | Check worker queue membership, private model health, retries and available CPU or memory. Verify a new private assessment after recovery. |
 | Moderation breaker tripped | Page on the transition to breaker-imposed flag mode, including the trip time and cause. Keep firing until the operator verifies recovery and resets the breaker.                                                                                          | Keep flag-only review, inspect recent actions and follow the false-positive procedure.                                                    |
 | Automated hides overturned | Per language, over the last 50 independently reviewed automatic hides, alert when more than 10% were overturned. Show numerator, denominator and interval. Fewer than 50 reviews gives insufficient evidence. Recover at or below 10% with a full window. | Inspect cases and model versions. Keep human review while the owner evaluates the affected language and reason.                           |
 

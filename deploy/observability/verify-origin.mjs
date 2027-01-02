@@ -7,6 +7,7 @@ import { join } from "node:path";
 import process from "node:process";
 import { setTimeout as delay } from "node:timers/promises";
 import { docker } from "../release.mjs";
+import { verifyAssessment } from "./verify-assessment.mjs";
 
 const image = process.argv[2];
 assert.ok(image, "Pass the locally built candidate image");
@@ -37,6 +38,9 @@ Object.assign(process.env, {
   METRICS_INPUT_DIR: directory,
   ALERT_WEBHOOK_FILE: join(directory, "webhook"),
 });
+delete process.env.SENTRY_DSN;
+delete process.env.CACHE_PURGE_URL;
+delete process.env.CACHE_PURGE_TOKEN;
 const compose = (...args) =>
   docker(
     "compose",
@@ -140,6 +144,18 @@ try {
     assert.ok(Date.now() < deadline, JSON.stringify(results));
     await delay(3000);
   }
+
+  // Only the disposable PostgreSQL fixture is modified. Keep the worker stopped
+  // through both evaluations so recovery cannot hide a worker-only rule.
+  const fixture = (sql) =>
+    compose("exec", "-T", "postgres", "psql", "-X", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-c", sql);
+  await verifyAssessment(compose, "prometheus", 1, (age) => age === 0);
+  compose("stop", "worker");
+  fixture(`insert into jobs (id, queue, kind, run_at)
+    values (gen_random_uuid(), 'moderation', 'assessment.fixture', now() - interval '61 seconds')`);
+  await verifyAssessment(compose, "prometheus", 0, (age) => age >= 61, "AssessmentQueueLate");
+  fixture("update jobs set state = 'done', finished_at = now() where jobs.kind = 'assessment.fixture'");
+  await verifyAssessment(compose, "prometheus", 0, (age) => age === 0);
 } finally {
   try {
     compose("down", "-v", "--remove-orphans");

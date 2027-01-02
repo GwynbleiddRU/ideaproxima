@@ -295,6 +295,7 @@ it("serves metrics only on the internal listener and bounds public labels", asyn
     expect(metrics).toContain("password_hash_queue_depth 0");
     expect(metrics).toContain("nodejs_eventloop_lag_seconds");
     expect(metrics).toContain("moderation_oldest_critical_seconds 0");
+    expect(metrics).toMatch(/^jobs_oldest_pending_seconds\{queue="moderation"\} 0$/m);
     expect(metrics).toMatch(/^moderation_overturn_ratio nan$/im);
     expect(metrics).toContain('moderation_breaker_tripped{cause="overturns"} 0');
     expect(metrics).not.toMatch(/private-metric-|\/metrics"/);

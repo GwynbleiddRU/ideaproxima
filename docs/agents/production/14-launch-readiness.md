@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/14-launch-readiness-prompt.md`.
 
-| Status     | Step 41 in progress · [Not ready](launch-readiness.md) · SEC-L1 local checks 2027-01-02 |
+| Status     | Step 41 in progress · [Not ready](launch-readiness.md) · OBS-04 local checks 2027-01-02 |
 | ---------- | --------------------------------------------------------------------------------------- |
 | Depends on | Every step before it in the [sequence](README.md#sequence-and-status) (steps 1–40)      |
 | Unblocks   | The owner's launch decision                                                             |
@@ -13,7 +13,7 @@ Part of the [production-readiness program](README.md). Prompt for the implementi
 
 **Current scope.** The [execution order](launch-remediation.md#execution-order)
 supersedes earlier instructions below to resume a full review. Work one
-correction at a time under Step 41. Next is OBS-04.
+correction at a time under Step 41. Next is DOC-01.
 Use the original checklist for FINAL-01 once blockers have new evidence.
 
 A written, evidence-backed answer to one question: **can the platform be opened to the public now?** The
@@ -359,3 +359,11 @@ correction and two-instance PostgreSQL results. Repeat the checks on
 the authorized candidate and verify the actual proxy chain separately.
 Security review remains open. Continue with [OBS-04](launch-remediation.md#obs-04)
 within Step 41. No launch or risk acceptance.
+
+### Step 41 · OBS-04 · 2027-01-02 UTC
+
+[Plan 10 B/F](10-deployment-and-operations.md#obs-04) records the local
+GD-09 correction, loss of all inputs and worker-absent recovery.
+Require a repeat on the authorized candidate and human receipt under
+[OBS-02](launch-remediation.md#obs-02). Continue with
+[DOC-01](launch-remediation.md#doc-01) only. Step 41 remains open.

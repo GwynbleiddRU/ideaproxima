@@ -4,6 +4,13 @@ import { createServer } from "node:http";
 let received;
 let isolated = false;
 createServer(async (request, response) => {
+  if (["/api-a", "/api-b", "/worker"].includes(request.url)) {
+    const age = JSON.parse(readFileSync("/targets/ages.json", "utf8"))[request.url];
+    if (age === null) return response.writeHead(503).end();
+    response.writeHead(200, { "Content-Type": "text/plain; version=0.0.4" });
+    response.end(`jobs_oldest_pending_seconds{queue="moderation"} ${age}\n`);
+    return;
+  }
   if (request.url === "/metrics") {
     response.writeHead(200, { "Content-Type": "text/plain; version=0.0.4" });
     response.end(readFileSync("/targets/dependencies.prom"));

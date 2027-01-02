@@ -1,0 +1,95 @@
+rule_files: [origin.yml]
+evaluation_interval: 30s
+tests:
+  - name: Worker loss, duplicate APIs, strict threshold, drain and total outage
+    interval: 30s
+    input_series:
+      - series: 'up{job="worker",instance="w"}'
+        values: "1 0 0 0 0 0 0"
+      - series: 'jobs_oldest_pending_seconds{job="worker",instance="w",queue="moderation"}'
+        values: "0 120 stale _ _ _ _"
+      - series: 'up{job="api",instance="a"}'
+        values: "1 1 1 1 1 0 1"
+      - series: 'jobs_oldest_pending_seconds{job="api",instance="a",queue="moderation"}'
+        values: "0 60 61 110.995 0 stale 0"
+      - series: 'up{job="api",instance="b"}'
+        values: "1 1 1 1 1 0 0"
+      - series: 'jobs_oldest_pending_seconds{job="api",instance="b",queue="moderation"}'
+        values: "0 59 59 89 0 stale _"
+      - series: 'jobs_oldest_pending_seconds{job="api",instance="a",queue="mail"}'
+        values: "999+0x6"
+    promql_expr_test:
+      - expr: ipx:assessment_queue_age_seconds
+        eval_time: 90s
+        exp_samples:
+          - labels: ipx:assessment_queue_age_seconds
+            value: 110.995
+    alert_rule_test:
+      - alertname: AssessmentQueueLate
+        eval_time: 30s
+        exp_alerts: []
+      - alertname: AssessmentQueueLate
+        eval_time: 60s
+        exp_alerts: &late
+          - exp_labels: { severity: ticket }
+            exp_annotations: { summary: "A moderation assessment is overdue by more than 60 seconds" }
+      - alertname: AssessmentQueueLate
+        eval_time: 90s
+        exp_alerts: *late
+      - alertname: AssessmentQueueLate
+        eval_time: 120s
+        exp_alerts: []
+      - alertname: AssessmentQueueTelemetryMissing
+        eval_time: 120s
+        exp_alerts: []
+      - alertname: AssessmentQueueTelemetryMissing
+        eval_time: 150s
+        exp_alerts: &missing
+          - exp_labels: { severity: ticket }
+            exp_annotations: { summary: "No fresh assessment queue age from a healthy API or worker scrape" }
+      - alertname: AssessmentQueueTelemetryMissing
+        eval_time: 180s
+        exp_alerts: []
+
+  - name: Worker maximum, API loss, mismatched scrape and stale inputs without stale markers
+    interval: 30s
+    input_series:
+      - series: 'up{job="worker",instance="shared"}'
+        values: "1 1 1 1 _ _"
+      - series: 'jobs_oldest_pending_seconds{job="worker",instance="shared",queue="moderation"}'
+        values: "61 65 _ 75 _ _"
+      - series: 'up{job="api",instance="shared"}'
+        values: "1 0 0 0 0 0"
+      - series: 'jobs_oldest_pending_seconds{job="api",instance="shared",queue="moderation"}'
+        values: "60 stale 99 _ _ _"
+    alert_rule_test:
+      - alertname: AssessmentQueueLate
+        eval_time: 0s
+        exp_alerts: *late
+      - alertname: AssessmentQueueLate
+        eval_time: 30s
+        exp_alerts: *late
+      - alertname: AssessmentQueueLate
+        eval_time: 60s
+        exp_alerts: []
+      - alertname: AssessmentQueueTelemetryMissing
+        eval_time: 60s
+        exp_alerts: *missing
+      - alertname: AssessmentQueueLate
+        eval_time: 120s
+        exp_alerts: *late
+      - alertname: AssessmentQueueLate
+        eval_time: 150s
+        exp_alerts: []
+      - alertname: AssessmentQueueTelemetryMissing
+        eval_time: 150s
+        exp_alerts: *missing
+
+  - name: No targets discovered
+    alert_rule_test:
+      - alertname: AssessmentQueueTelemetryMissing
+        eval_time: 0s
+        exp_alerts: *missing
+      - alertname: AssessmentQueueLate
+        eval_time: 0s
+        exp_alerts: []

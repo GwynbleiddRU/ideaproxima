@@ -41,6 +41,8 @@ export async function collectQueueDepth(db: Database) {
   pending.reset();
   oldest.reset();
   failed.reset();
+  // Only a successful query can report a drained assessment queue. Rows below override this zero.
+  oldest.set({ queue: "moderation" }, 0);
   for (const row of rows) {
     pending.set({ queue: row.queue }, row.pending);
     oldest.set({ queue: row.queue }, row.oldest);

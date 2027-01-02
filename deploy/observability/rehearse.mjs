@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import console from "node:console";
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import process from "node:process";
 import { setTimeout as delay } from "node:timers/promises";
 import { docker } from "../release.mjs";
+import { verifyAssessment } from "./verify-assessment.mjs";
 import { assess, initialState, metrics, recordScan, review } from "../dependencies/policy.mjs";
 
 const config = resolve("deploy");
@@ -64,11 +65,18 @@ try {
       "test",
       "rules",
       "/deploy/alerts/dependencies.test.yml",
+      "/deploy/alerts/assessment.test.yml",
     ),
   );
   const drill = initialState();
   const input = join(directory, "dependencies.prom");
   writeFileSync(input, metrics(drill, Date.now()));
+  function setAges(first, second, worker) {
+    const next = join(directory, "ages.tmp");
+    writeFileSync(next, JSON.stringify({ "/api-a": first, "/api-b": second, "/worker": worker }));
+    renameSync(next, join(directory, "ages.json"));
+  }
+  setAges(59, 60, 60);
   compose("up", "-d");
   for (const service of ["prometheus", "policy-test", "alertmanager", "blackbox", "fixture"]) {
     const id = compose("ps", "-q", service);
@@ -147,6 +155,22 @@ try {
     throw new Error("Missing Q32 fixture page");
   }
   await checkOwnerPage();
+  // Only DependencyEmergency can leave this Prometheus for the private inbox.
+  await verifyAssessment(compose, "policy-test", 1, (age) => age === 60);
+  setAges(0, 0, 61);
+  await verifyAssessment(compose, "policy-test", 1, (age) => age === 61, "AssessmentQueueLate");
+  setAges(60, 59, null);
+  await verifyAssessment(compose, "policy-test", 0, (age) => age === 60);
+  setAges(61, 61, null);
+  await verifyAssessment(compose, "policy-test", 0, (age) => age === 61, "AssessmentQueueLate");
+  setAges(89, 110.995, null);
+  await verifyAssessment(compose, "policy-test", 0, (age) => age === 110.995, "AssessmentQueueLate");
+  setAges(0, 0, null);
+  await verifyAssessment(compose, "policy-test", 0, (age) => age === 0);
+  setAges(null, null, null);
+  await verifyAssessment(compose, "policy-test", 0, null, "AssessmentQueueTelemetryMissing");
+  setAges(0, null, null);
+  await verifyAssessment(compose, "policy-test", 0, (age) => age === 0);
   const query = encodeURIComponent('probe_success{job="public"}');
   const result = JSON.parse(fromPrometheus(`http://localhost:9090/api/v1/query?query=${query}`));
   assert.deepEqual(

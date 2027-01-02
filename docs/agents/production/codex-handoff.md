@@ -47,12 +47,12 @@ and exact successor here or in the queue, update the owning plan and
 commit only that work. Keep the verdict unchanged until the final review.
 No automatic publication or release. No risk acceptance by Codex.
 
-**Next task · GPT-6.2 Astra at high reasoning effort** under plan 14
-and plans 08 C and 10 B/F. [SEC-L1](03-rate-limiting.md#sec-l1) passed locally. Hosted
-checks and rollout remain gated.
+**Next task · GPT-6.2 Sol at medium reasoning effort** under plan 14
+and plans 10 B and 13 B. [OBS-04](10-deployment-and-operations.md#obs-04)
+passed locally. Hosted checks, human receipt and rollout remain gated.
 
 ```text
-Read AGENTS.md, docs/agents/production/launch-remediation.md (execution order and OBS-04), launch-readiness.md section 5, game-day.md GD-09 and plans 08 C and 10 B/F. Within Step 41 do OBS-04 only. Verify the preceding SEC-L1 commit. Fix AssessmentQueueLate using the maximum fresh age across healthy API and worker observations. Test 60 and 61 seconds, worker loss, duplicates, drain, missing telemetry, firing and clearing with promtool and an isolated stack. Reconcile the threshold, dashboard and rehearsal. Keep human receipt under OBS-02. Preserve v1, security checks and unrelated changes. Run npm run check, document evidence and commit locally on main. No push, publication, deployment, visibility changes, live alerts, risk acceptance or Step 42.
+Proceed with DOC-01 only within Step 41. Read AGENTS.md, docs/agents/production/launch-remediation.md (execution order and DOC-01), launch-readiness.md section 12 and plans 10 B, 13 B and 14. Verify the preceding OBS-04 commit. Reconcile CLAUDE.md, root README and developer testing guidance with the code and queue alerts. Check commands, owner placeholders and operating procedures. Repeat the cross-plan audit. Preserve v1, generated files, security checks and unrelated changes. Run npm run check, document evidence and commit locally on main. No push, publication, deployment, visibility changes, live alerts, risk acceptance or Step 42.
 ```
 
 ## Hand off to the next chat

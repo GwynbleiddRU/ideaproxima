@@ -245,7 +245,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "jobs_oldest_pending_seconds{job=\"worker\"}"
+          "expr": "jobs_oldest_pending_seconds{job=\"worker\",queue!=\"moderation\"}"
+        },
+        {
+          "refId": "B",
+          "expr": "ipx:assessment_queue_age_seconds",
+          "legendFormat": "Moderation (ticket above 60 s)"
         }
       ]
     },

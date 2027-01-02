@@ -127,9 +127,9 @@ screen latency had median 748 ms (323–1,561) and judge 3,344.5 ms (1,151–7,9
 17:04:26 during an assessment. A further idea returned 201 while the worker was down and
 200 anonymously. Seven moderation jobs waited. One running lease expired at 17:05:23.
 At 17:06:34 the API scrape reported 110.995 s for the oldest due assessment. The worker
-was unreachable. `AssessmentQueueLate` had no series because its rule selects only the worker.
+was unreachable. `AssessmentQueueLate` had no series because its rule selected only the worker.
 The [operations guide](../../developer/operations.md#private-screening-and-human-review) also
-describes a five-minute hold and clear period for this rule that the deployed rule lacks.
+described a five-minute hold and clear period that the rule lacked.
 Restarted the worker at 17:07:32. The queue alert fired only after the worker returned.
 By 17:08:14 the expired job had succeeded on its second claim. Nine other jobs for the
 two new ideas finished on their first claim. Across the three ideas there were 54 shadow
@@ -211,4 +211,4 @@ No issues were published externally.
 | GD-06 | Plans 08 and 10, sizing       | Judge reached its memory limit. Most growth comments reused inference     | Repeat with distinct texts and monitor peak memory, queue age and throughput on the chosen host                                              |
 | GD-07 | Plan 10, recovery             | No growth-size or managed-provider recovery proof                         | Verify representative recovery within 300 s loss and four hours through readmission, independent storage and three consecutive weekly passes |
 | GD-08 | Plan 10, monitoring           | Only the private test receiver was exercised                              | Name on-call, verify the external probes, dashboards and every rule reaching a person before launch                                          |
-| GD-09 | Plans 08 and 10, queue alerts | The sole worker's loss removes the input for the assessment backlog alert | Align the documented and configured timing, then verify firing and clearing with the worker absent and queue age available from the API      |
+| GD-09 | Plans 08 and 10, queue alerts | The sole worker's loss removed the input for the assessment backlog alert | [Fired and cleared locally](10-deployment-and-operations.md#obs-04) without worker. Repeat on candidate with GD-08 human receipt             |

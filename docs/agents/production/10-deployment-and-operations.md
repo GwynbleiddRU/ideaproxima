@@ -781,3 +781,44 @@ deployment receipt for the actual candidate. Verify real owner delivery,
 acknowledgement and 30-minute backup escalation under
 [OBS-03](launch-remediation.md#obs-03). No live notification or release.
 Continue locally with [WEB-02](launch-remediation.md#web-02).
+
+### OBS-04
+
+**2027-01-02 UTC · Step 41 · 08 C and 10 B/F.** Verified local
+`main` at `d8f8aa3`, including SEC-L1 ordering and one-unit tests,
+Step 40's frozen snapshot and the original [GD-09](game-day.md#open-issues).
+The old rule missed 61 and 110.995 seconds with no worker sample in
+[promtool](../../../deploy/alerts/assessment.test.yml). It also accepted a
+120-second worker observation with `up=0`. The API already read the same
+database. A successful empty query used to omit the series.
+
+The [collector](../../../apps/api/src/modules/jobs/metrics.ts) emits zero
+after a successful read of an empty moderation queue. No new query.
+The [origin rules](../../../deploy/alerts/origin.yml) take one maximum
+across API and worker ages from the same scrape as `up=1`, matched on
+job and instance. Expire samples at two production scrape intervals
+(60 seconds), before Prometheus's normal lookback could reuse them.
+The recording rule precedes both tickets in the same 30-second group.
+[Dashboard panel 8](../../../deploy/dashboards/operations.json) reads the
+same result. The [runbook](../../developer/operations.md#private-screening-and-human-review)
+and [rehearsal](../../../deploy/observability/README.md#rehearse-alerts)
+now distinguish missing data from drain. No five-minute hold or clear delay.
+
+| Local verification                                                          | Result                                                                                                                                                                                                                                                                                                                                                          |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `node deploy/observability/rehearse.mjs`                                    | Promtool 3.5.0 checked 33 origin rules (eight recording) and two external rules. Dependency and assessment suites passed, including missing targets, mismatched and stale samples. Isolated uptime and Q32 inbox checks still passed.                                                                                                                           |
+| Synthetic Prometheus                                                        | 60 s clear, 61 s firing from worker alone above threshold. With worker down, 60 clear, two API values of 61 produced one ticket, 89 and 110.995 produced one at 110.995. Zero cleared. Losing all targets fired only `AssessmentQueueTelemetryMissing` of the pair. One healthy zero cleared it.                                                                |
+| `node deploy/observability/verify-origin.mjs ipx-smoke-obs04:d8f8aa3-local` | Local image ID `sha256:23ea92c5e5bffc91267bb6cd1e52f0cc5e76f652f476629b1638ec9a80ac56a1`, PostgreSQL 17, seven healthy targets, private ports and public metrics 404. Stopped the worker and inserted a synthetic due job. API age 84.994265 s fired one delay ticket. Marking that fixture done returned zero and cleared both tickets with worker still down. |
+
+Baseline and corrected `npm run check` passed in a clean local clone,
+excluding the unrelated plan 08 edit and untracked skills. Both passed
+445 tests in 58 files with six PostgreSQL-only skips. All 111 endpoints
+were exercised and contract-checked. The final build checked 167 frontend
+files. No change to v1, application SQL, CI gates or production routing.
+
+The initial origin run supplied a blank optional DSN and failed at migration.
+The rehearsal now unsets external reporting and purge settings and passed.
+These observations verify Prometheus state. Repeat on the authorized
+candidate and prove human receipt under [OBS-02](launch-remediation.md#obs-02).
+No live alerts or risk acceptance. Continue with [DOC-01](launch-remediation.md#doc-01)
+within Step 41.

@@ -121,12 +121,30 @@ groups:
           severity: page
         annotations:
           summary: A critical moderation case has been undecided for over four hours
+      # Evaluate both alerts immediately after their input in this group. Match the
+      # same successful scrape and expire silent targets after two 30s intervals.
+      - record: ipx:assessment_queue_age_seconds
+        expr: |
+          max(
+            (jobs_oldest_pending_seconds{job=~"api|worker",queue="moderation"} >= 0)
+            and on (job, instance) (up{job=~"api|worker"} == 1)
+            and on (job, instance) (
+              timestamp(jobs_oldest_pending_seconds{job=~"api|worker",queue="moderation"})
+              == on (job, instance) (timestamp(up{job=~"api|worker"}) > time() - 60)
+            )
+          )
       - alert: AssessmentQueueLate
-        expr: jobs_oldest_pending_seconds{job="worker",queue="moderation"} > 60
+        expr: ipx:assessment_queue_age_seconds > 60
         labels:
           severity: ticket
         annotations:
           summary: A moderation assessment is overdue by more than 60 seconds
+      - alert: AssessmentQueueTelemetryMissing
+        expr: absent(ipx:assessment_queue_age_seconds)
+        labels:
+          severity: ticket
+        annotations:
+          summary: No fresh assessment queue age from a healthy API or worker scrape
       - alert: ModerationBreakerTripped
         expr: max by (cause) (moderation_breaker_tripped{job="worker"}) == 1
         labels:
