@@ -1,22 +1,42 @@
-import { expect, test } from "@playwright/test";
+import { TelemetryRequest } from "@ideaproxima/contracts";
+import { expect, test, type Page } from "@playwright/test";
 import { IDEA, signIn, openDocument } from "./helpers";
 
-type BeaconWindow = Window & { auditBeacons?: Blob[] };
+// The harness supplies the checkout or candidate SHA independently of the bundle.
+const expectedRelease = process.env.AUDIT_EXPECTED_RELEASE ?? "unknown";
+if (!/^(?:unknown|[0-9a-f]{40})$/.test(expectedRelease))
+  throw new Error("AUDIT_EXPECTED_RELEASE must be unknown or a full commit SHA");
+
+type CapturedBeacon = { url: string; body: Blob | null };
+type BeaconWindow = Window & { auditBeacons?: CapturedBeacon[] };
 
 function trackBeacons(random: number) {
   Math.random = () => random;
-  const beacons: Blob[] = [];
+  const beacons: CapturedBeacon[] = [];
   (window as BeaconWindow).auditBeacons = beacons;
   const nativeBeacon = navigator.sendBeacon.bind(navigator);
   navigator.sendBeacon = (url, body) => {
-    if (url === "/v1/telemetry" && body instanceof Blob) beacons.push(body);
+    beacons.push({ url: String(url), body: body instanceof Blob ? body : null });
     return nativeBeacon(url, body);
   };
 }
 
-async function beaconBodies() {
-  const { auditBeacons = [] } = window as BeaconWindow;
-  return Promise.all(auditBeacons.map(async (body) => JSON.parse(await body.text())));
+async function singleReport(page: Page) {
+  const beacons = await page.evaluate(async () =>
+    Promise.all(
+      ((window as BeaconWindow).auditBeacons ?? []).map(async ({ url, body }) => ({
+        url,
+        text: await body?.text(),
+      })),
+    ),
+  );
+  expect(beacons).toHaveLength(1);
+  const { url, text } = beacons[0]!;
+  expect(url).toBe("/v1/telemetry");
+  expect(text).toBeDefined();
+  expect(text).not.toContain(IDEA.slug);
+  expect(text).not.toMatch(/private|example\.test|https?:\/\//i);
+  return TelemetryRequest.parse(JSON.parse(text!));
 }
 
 test("the public footer links to all policy and help documents", async ({ page }) => {
@@ -87,7 +107,7 @@ test("terms, privacy and the report dialog point to the public documents", async
   );
 });
 
-test("a real browser beacon omits the thrown message and URL and sends only once", async ({ page }) => {
+test("error beacon redacts message and URL and sends once", { tag: "@telemetry" }, async ({ page }) => {
   await page.addInitScript(trackBeacons, 0.9);
   await openDocument(page, `/ideas/${IDEA.slug}?private=private-query`);
   await expect(page.getByRole("heading", { name: IDEA.title, level: 1 })).toBeVisible();
@@ -105,21 +125,18 @@ test("a real browser beacon omits the thrown message and URL and sends only once
   });
   expect((await received).status()).toBe(200);
   await secondError;
-  const reports = await page.evaluate(beaconBodies);
-  expect(reports).toEqual([
-    {
-      kind: "error",
-      route: "/ideas/$idea",
-      release: "unknown",
-      message: "Uncaught error",
-      asset: null,
-      column: 0,
-      line: 0,
-    },
-  ]);
+  expect(await singleReport(page)).toEqual({
+    kind: "error",
+    route: "/ideas/$idea",
+    release: expectedRelease,
+    message: "Uncaught error",
+    asset: null,
+    column: 0,
+    line: 0,
+  });
 });
 
-test("sampled vitals keep the initial route pattern through client navigation", async ({ page }) => {
+test("sampled vitals keep the initial route after navigation", { tag: "@telemetry" }, async ({ page }) => {
   await page.addInitScript(trackBeacons, 0.01);
   await openDocument(page, `/ideas/${IDEA.slug}?private=private-query`);
   await page.waitForLoadState("networkidle");
@@ -131,15 +148,14 @@ test("sampled vitals keep the initial route pattern through client navigation", 
     dispatchEvent(new Event("pagehide"));
   });
   expect((await received).status()).toBe(200);
-  const body = await page.evaluate(beaconBodies);
-  expect(body).toHaveLength(1);
-  expect(body[0]).toMatchObject({
+  const body = await singleReport(page);
+  expect(body).toMatchObject({
     kind: "vitals",
     route: "/ideas/$idea",
-    release: "unknown",
+    release: expectedRelease,
     ttfb: expect.any(Number),
   });
-  expect(Object.keys(body[0]).sort()).toEqual([
+  expect(Object.keys(body).sort()).toEqual([
     "cls",
     "connection",
     "inp",

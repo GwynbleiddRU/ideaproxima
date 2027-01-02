@@ -3,17 +3,17 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/14-launch-readiness-prompt.md`.
 
-| Status     | Step 41 in progress · [Not ready](launch-readiness.md) · WEB-02 local browser pass 2027-01-01 |
-| ---------- | --------------------------------------------------------------------------------------------- |
-| Depends on | Every step before it in the [sequence](README.md#sequence-and-status) (steps 1–40)            |
-| Unblocks   | The owner's launch decision                                                                   |
-| Size       | 1 session (step 41) · 1–2 engineer-days                                                       |
+| Status     | Step 41 in progress · [Not ready](launch-readiness.md) · WEB-03 local checks 2027-01-02 |
+| ---------- | --------------------------------------------------------------------------------------- |
+| Depends on | Every step before it in the [sequence](README.md#sequence-and-status) (steps 1–40)      |
+| Unblocks   | The owner's launch decision                                                             |
+| Size       | 1 session (step 41) · 1–2 engineer-days                                                 |
 
 ## Outcome
 
 **Current scope.** The [execution order](launch-remediation.md#execution-order)
 supersedes earlier instructions below to resume a full review. Work one
-correction at a time under Step 41. Next is WEB-03.
+correction at a time under Step 41. Next is SEC-L1.
 Use the original checklist for FINAL-01 once blockers have new evidence.
 
 A written, evidence-backed answer to one question: **can the platform be opened to the public now?** The
@@ -342,3 +342,12 @@ navigation commit event, native load checks and three consecutive
 targeted passes. The four-project local run passed with zero retries.
 Repeat on hosted CI when authorized. Continue within Step 41 with
 [WEB-03](launch-remediation.md#web-03) only. No launch or Step 42.
+
+### Step 41 · WEB-03 · 2027-01-02 UTC
+
+[Plan 13 B](13-public-web.md#web-03) records both local revision modes,
+the wrong-SHA control and the historical digest comparison. Confirm
+the updated workflow and retest the exact published candidate under
+[CI-01](launch-remediation.md#ci-01) after explicit authorization.
+Continue locally with [SEC-L1](launch-remediation.md#sec-l1) only.
+Step 41 remains open. Step 42 requires launch.

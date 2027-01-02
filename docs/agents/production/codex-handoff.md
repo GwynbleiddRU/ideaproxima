@@ -48,11 +48,11 @@ commit only that work. Keep the verdict unchanged until the final review.
 No automatic publication or release. No risk acceptance by Codex.
 
 **Next task · GPT-6.2 Astra at high reasoning effort** under plan 14
-and 13 B. [WEB-02](13-public-web.md#web-02) passed locally. Hosted
+and plans 00 H2 and 03 B. [WEB-03](13-public-web.md#web-03) passed locally. Hosted
 checks and rollout remain gated.
 
 ```text
-Read AGENTS.md, docs/agents/production/launch-remediation.md (execution order and WEB-03), launch-readiness.md section 13 and plan 13 B. Within Step 41 do WEB-03 only. Verify the preceding WEB-02 commit. Test unstamped and full-SHA browser telemetry across all four projects with independent expected revisions, a wrong-SHA negative test, event counts and redaction. Preserve zero retries, accessibility, security, v1 and unrelated changes. Run npm run check, document evidence and the pending hosted digest check, and commit locally on main. No push, publication, deployment, visibility changes, live alerts, risk acceptance or Step 42.
+Read AGENTS.md, docs/agents/production/launch-remediation.md (execution order and SEC-L1), launch-readiness.md section 3 and plans 00 H2 and 03 B. Within Step 41 do SEC-L1 only. Verify the preceding WEB-03 commit. Reproduce the oversize request accounting gap and charge L1 exactly once on eligible requests before early rejection. Preserve trusted identity, CORS, preflight, exemptions, v1, security checks and unrelated changes. Verify the one-unit budget and concurrent PostgreSQL instances. Run npm run check and npm run test:pg, document evidence and commit locally on main. No push, publication, deployment, visibility changes, live alerts, risk acceptance or Step 42.
 ```
 
 ## Hand off to the next chat

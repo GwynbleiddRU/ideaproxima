@@ -26,6 +26,43 @@ registration and the content-policy link in the report dialog, and checks the fa
 It sends error and vitals beacons to the origin and checks the fields that were sent. The performance
 spec forces the vitals sample to include the collector in each first-visit transfer budget.
 
+### Telemetry revisions
+
+The two `@telemetry` tests exercise native delivery to the isolated API. Two throws must produce
+one error. Two page hides after client navigation must produce one vitals report for the initial
+route. Each test checks the destination, HTTP 200, raw redaction, strict payload and exact release.
+The runner expects `unknown` by default. Supply `AUDIT_EXPECTED_RELEASE` from the checkout or
+the release record independently of the web bundle. Never infer it from a beacon or a served file.
+
+Run these commands from a clean checkout with no Vite revision override. CI runs the full
+unstamped suite in each project, then rebuilds the web app with the checkout SHA and checks
+both beacons against the workflow SHA. For a focused local run across the same four projects use
+
+```bash
+npm run build
+AUDIT_EXPECTED_RELEASE=unknown node audit/run-e2e.mjs --grep @telemetry
+expected=$(git rev-parse HEAD)
+VITE_APP_COMMIT="$expected" npm run build -w @ideaproxima/web
+AUDIT_EXPECTED_RELEASE="$expected" node audit/run-e2e.mjs --grep @telemetry
+```
+
+**Negative test.** Keep that stamped build. Change only the last expected digit. Require exit 1
+with eight release mismatches, two per project. A startup error or any other failure invalidates
+the test. Run separately so the expected failures cannot mask a failed positive check.
+
+```bash
+wrong="${expected%?}0"
+if [ "$wrong" = "$expected" ]; then wrong="${expected%?}1"; fi
+AUDIT_EXPECTED_RELEASE="$wrong" node audit/run-e2e.mjs --grep @telemetry
+```
+
+For an authorized image retest, verify the immutable digest against the release record first.
+Set `AUDIT_WEB_ROOT` to the absolute path of the extracted web distribution and
+`AUDIT_EXPECTED_RELEASE` to the independently recorded full commit. Run the same filtered
+command with the matching API fixture. Skip rebuilding the extracted web assets.
+
+### Browser coverage
+
 | Spec                        | What it proves                                                                                                                                                                                                                                                                                                                    |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `e2e/browse.spec.ts`        | Reading works without an account: home (lens tabs, domains), lenses and filters, topics with real counts, every view of an idea, claim evidence on demand, search, not-found pages, the sign-in detour for contributions, and the API still answering under `/v1`. No console errors.                                             |

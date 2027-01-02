@@ -398,3 +398,89 @@ No SQL, locking, schema or contract changes.
 The [next local brief](launch-remediation.md#web-03) covers revision
 telemetry. Hosted CI must repeat WEB-02 on the authorized candidate.
 Step 41 remains open and the launch verdict stays **Not ready**.
+
+### WEB-03
+
+**Step 41 · Plan 13 B · 2027-01-02 UTC.** Verified WEB-02 at
+`fa13ccc9297a1ffd8fcd36016d20f0fa96cfa8f2` on main. Checked the first
+Firefox navigation helper, zero retries and all seven saved pass receipts
+(three selections and four projects). The v1 baseline still matches
+Step 40. Clean local copies kept the unrelated plan 08 edit separate.
+Used Node 24.16, npm 11.19 and Playwright 1.63 with one worker per
+project, fresh demo fixtures, `CI=1` and `--retries=0`.
+
+**Reproduction.** The [reporter](../../../apps/web/src/lib/browser-telemetry.ts)
+uses the Vite stamp or `unknown` when absent. After the baseline check,
+saved the unstamped web distribution and rebuilt with
+`VITE_APP_COMMIT="$(git rev-parse HEAD)" npm run build -w @ideaproxima/web`.
+Unset the build variable and ran `node audit/run-e2e.mjs policies.spec.ts --grep 'browser beacon|sampled vitals' --retries=0`.
+All eight original assertions expected `unknown` and received the full
+checkout SHA. No change to production reporting was needed.
+
+**Correction.** [CI](../../../.github/workflows/ci.yml) keeps the entire
+unstamped audit and rebuilds the web workspace at the checked-out SHA.
+Each matrix job checks both stamped events against the independent
+workflow SHA in `AUDIT_EXPECTED_RELEASE`. The [spec](../../../audit/e2e/policies.spec.ts)
+defaults to `unknown` and accepts only that literal or 40 lowercase hex
+digits. Test discovery rejected `fa13ccc` and selected eight tests with
+the default. No expected value comes from browser or image output.
+
+The tests count all native beacon attempts on each page. Two throws
+must produce one error and two page hides one sampled vitals report
+in the separate navigation case. Both require the exact destination
+`/v1/telemetry`, HTTP 200, the strict v1 schema, initial route pattern
+`/ideas/$idea` and exact release. The raw body must omit the slug,
+private query, thrown text, email and absolute URLs. The error keeps
+only the controlled category and empty diagnostics. The vitals check
+requires numeric TTFB and the entire field list.
+
+**Evidence.** Follow the [local commands](../../../audit/README.md#telemetry-revisions).
+Used `node audit/run-e2e.mjs --grep @telemetry --retries=0` for the
+stamped selections. Each positive cell counts error + vitals.
+
+| Web assets and independent expectation |   Chromium |    Firefox |     WebKit | Phone WebKit |
+| -------------------------------------- | ---------: | ---------: | ---------: | -----------: |
+| Unstamped, `unknown`                   |      1 + 1 |      1 + 1 |      1 + 1 |        1 + 1 |
+| Full checkout SHA                      |      1 + 1 |      1 + 1 |      1 + 1 |        1 + 1 |
+| Same build, wrong last digit           | 2 rejected | 2 rejected | 2 rejected |   2 rejected |
+| Published run 41 web assets            |      1 + 1 |      1 + 1 |      1 + 1 |        1 + 1 |
+
+With `AUDIT_EXPECTED_RELEASE=unknown` and `AUDIT_WEB_ROOT` pointing to
+the saved unstamped build, `node audit/run-e2e.mjs --workers=1 --retries=0`
+passed 375 tests. Chromium passed 105 (5.3 min), Firefox 101 (6.6 min),
+desktop WebKit 101 (8.9 min) and phone WebKit 68 (4.3 min). Each skipped
+only the optional pseudo-locale build. Zero failures or retries. All
+192 primary accessibility scans and four performance budgets passed.
+With both overrides unset, a separate focused run against the final
+`npm run check` build passed 8/8.
+
+The stamped selection passed 8/8. Without rebuilding, changed only
+the expected revision from ending `a8f2` to `a8f3`. Exit 1, all eight
+diffs showed that exact release mismatch. Each of the eight failure
+traces recorded one telemetry POST to the exact endpoint with HTTP 200.
+There were no startup errors, skips or retries. The negative control
+runs separately from acceptance.
+
+**Historical digest.** Copied the web distribution from the cached
+[run 41](10-deployment-and-operations.md#web-01) digest
+`sha256:f8b7082de9368bc8bee84c1132a4db6ef4c8389e0e8ba7e8159403641dcd68ef`
+without starting the image. Excluded 73 maps from the fixture and
+verified all 167 remaining files byte for byte. Set `AUDIT_WEB_ROOT`
+to this copy and used the current isolated API. Git resolved the
+recorded run revision to `f9d920f687f5c626c00344b62aa6dff9491b5100`.
+All eight passed. The old image remains unsafe for rollback.
+
+**Repository checks.** Installed with
+`npm ci --prefer-offline --ignore-scripts --no-audit --no-fund`.
+Baseline and final `npm run check` passed. Each ran 440 tests in 58
+files with six PostgreSQL-only skips and exercised and contract-checked
+all 111 endpoints. The final check resolved 2,017 links in 72 Markdown
+files, built both workspaces and checked 167 frontend files. Compared
+the parsed workflow to the baseline. Only the browser job changed.
+No application, security gate, SQL or v1 changes.
+
+**Outstanding.** [CI-01](launch-remediation.md#ci-01) requires separate
+authorization to push and publish. Verify the hosted matrix and repeat
+the telemetry checks against the exact replacement digest with its
+independently recorded candidate SHA. Continue locally with
+[SEC-L1](launch-remediation.md#sec-l1). Launch stays **Not ready**.

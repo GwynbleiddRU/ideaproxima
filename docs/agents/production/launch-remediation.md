@@ -6,9 +6,9 @@ below supplement the historical review. Completed numbered steps stay closed.
 
 ## Execution order
 
-**2027-01-01.** Planning baseline complete through Q82.
-Step 41 stays **In progress** and **Not ready**. Next is **WEB-03,
-revision telemetry**. DEP-01, REC-02, WEB-01 and WEB-02 have local evidence.
+**2027-01-02.** Planning baseline complete through Q82.
+Step 41 stays **In progress** and **Not ready**. Next is **SEC-L1,
+early rejection accounting**. DEP-01, REC-02 and WEB-01–03 have local evidence.
 No live access, new choice or launch review is needed to start.
 This queue supersedes the older repeat-review handoffs.
 
@@ -137,6 +137,12 @@ passes and a complete four-project run with zero unexpected failures
 or retries. Report optional skips, counts and timings. Repeat on CI.
 
 ### WEB-03
+
+**Local pass · 2027-01-02 UTC.** [Plan 13 B](13-public-web.md#web-03)
+records both revision modes, eight expected wrong-SHA failures and
+the cached run 41 digest comparison. Keep hosted checks and the
+exact replacement digest open under [CI-01](#ci-01). Next local
+task is [SEC-L1](#sec-l1).
 
 **Revision telemetry · WEB-3/4 · 13 B · medium, 0.5–1 day.** The
 [image diagnostic](launch-readiness.md#13-final-run) failed eight checks.

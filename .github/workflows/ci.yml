@@ -101,7 +101,17 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.engine }}
       - run: npm run build
-      - run: npx playwright test -c audit/playwright.config.ts --project=${{ matrix.project }}
+      - name: Full browser audit (unstamped)
+        run: npx playwright test -c audit/playwright.config.ts --project=${{ matrix.project }}
+        env:
+          AUDIT_EXPECTED_RELEASE: unknown
+      - name: Stamp the web build with the checked-out revision
+        run: VITE_APP_COMMIT="$(git rev-parse HEAD)" npm run build -w @ideaproxima/web
+      - name: Verify telemetry against the workflow revision
+        run: npx playwright test -c audit/playwright.config.ts --project=${{ matrix.project }} --grep @telemetry
+        env:
+          AUDIT_EXPECTED_RELEASE: ${{ github.sha }}
+          AUDIT_PROJECT: stamped
       - if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

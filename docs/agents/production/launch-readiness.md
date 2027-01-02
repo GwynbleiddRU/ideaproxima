@@ -1,12 +1,13 @@
 # Launch readiness · Step 41 · 2026-12-27
 
-**2027-01-01 · Step 41A planning complete · Step 41 in progress · Not ready.**
+**2027-01-02 · Step 41A planning complete · Step 41 in progress · Not ready.**
 The [owner register](launch-owner-decisions.md) records Q01–82. The
 [local patch](10-deployment-and-operations.md#dep-01) cleared all eight
 dependency advisories. [Q76 automation](10-deployment-and-operations.md#dep-01-item-3)
 was exercised privately. [Firefox navigation](13-public-web.md#web-02)
-passed locally. Hosted release evidence is pending. Continue
-with [WEB-03](launch-remediation.md#web-03) under the [remediation
+and [revision telemetry](13-public-web.md#web-03) passed locally.
+Hosted release evidence is pending. Continue
+with [SEC-L1](launch-remediation.md#sec-l1) under the [remediation
 sequence](launch-remediation.md#execution-order). Use the historical
 candidate review below as the evidence inventory. The [cost ledger](launch-infrastructure.md#cost-ledger)
 rules out the compared public combinations at current limits. Require
@@ -344,8 +345,8 @@ Of 70 requirements, 39 pass, 15 lack a control or sufficient proof, four await e
 
 **2027-01-01 · WEB-02 local retest.** The [browser evidence](13-public-web.md#web-02)
 records 39 targeted passes and 375 full-suite passes with four optional
-skips and zero retries. Hosted verification, stamped telemetry and
-device evidence remain open. The results below describe the December
+skips and zero retries. See [section 13](#13-final-run) for the later telemetry checks.
+Hosted verification and device evidence remain open. The results below describe the December
 candidate.
 
 - **Pass.** `pages`, `visibility` and `public-web.spec.ts` exercise entity previews, missing and hidden states, sitemap boundaries, XML parsing and visibility. Plain HTTP GET of `/ideas/water-cleaning-nanorobots` on the isolated audit server returned 200, title “Water-cleaning nanorobots · ideaproxima”, Open Graph title “Water-cleaning nanorobots” and description “Autonomous nanoscale machines capable of detecting and removing specific contaminants from water.”
@@ -401,6 +402,13 @@ Rechecked all 20 rows of the [decision register](README.md#decisions-for-the-own
 | 13–14         | Preview and telemetry procedures exist. Policy markers, browser coverage wording and this open review need follow-up.       |
 
 ## 13. Final run
+
+**2027-01-02 · WEB-03 local retest.** The [revision checks](13-public-web.md#web-03)
+covered unstamped and full-SHA builds plus a deliberately wrong expected SHA across
+all four projects. The published run 41 web assets also passed the
+telemetry tests locally. Retest the authorized replacement by digest
+after a green hosted run. The table and diagnostics below retain the
+original December findings.
 
 | Check                               | Status  | Candidate evidence                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ----------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
