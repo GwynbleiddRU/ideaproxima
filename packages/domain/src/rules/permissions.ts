@@ -8,13 +8,14 @@ import type { TrustTier } from "./rate-limits";
  *
  * Principles:
  *  - Reading is public (the archive is a public good). Hidden content is visible to moderators only.
- *  - Any member may contribute knowledge and express signals; contribution is how reputation is earned.
- *  - Editing an idea's *narrative* is gated by stewardship, but anyone may *propose* a revision.
+ *  - Public writes require verified email, independently of role, account age and trust tier.
+ *  - Any verified member may propose a revision. Publishing it requires stewardship or staff authority.
  *  - Nobody can edit or delete recorded facts (evaluations, evidence, transitions); they can only be
  *    superseded, withdrawn, or hidden by moderation — and all of that is itself recorded.
  */
 export const ACTIONS = [
   "account.manage", // private settings and security history of the actor's own account
+  "profile.publish", // public fields and identifiers, including ORCID
   "idea.propose",
   "idea.revise", // publish a revision directly
   "idea.revision.propose", // propose a revision for stewards to decide
@@ -43,6 +44,7 @@ export interface Actor {
   id: string;
   role: PersonRole;
   trust: TrustTier;
+  emailVerified: boolean;
   /** Deactivated accounts keep their history but cannot act. */
   active: boolean;
   /** Set by the session resolver when a privileged action needs a fresh second factor. */
@@ -65,6 +67,7 @@ const isModerator = (a: Actor) => a.role === "moderator" || a.role === "admin";
 
 const POLICY: Record<Action, (a: Actor, ctx: PermissionContext) => boolean> = {
   "account.manage": () => true,
+  "profile.publish": () => true,
   "idea.propose": () => true,
   "idea.revise": (a, c) => !!c.isSteward || isModerator(a),
   "idea.revision.propose": () => true,
@@ -95,8 +98,18 @@ function needsStaffFactor(actor: Actor, action: Action, ctx: PermissionContext) 
   return actor.staffFactorMissing && isModerator(actor) && !POLICY[action]({ ...actor, role: "member" }, ctx);
 }
 
+// New actions require verification by default. Keep private account and case access
+// subject to the same role, ownership, independence and second-factor checks as before.
+const privateActions = new Set<Action>([
+  "account.manage",
+  "content.report",
+  "moderation.review",
+  "moderation.appeal",
+]);
+
 export function can(actor: Actor | null, action: Action, ctx: PermissionContext = {}): boolean {
   if (!actor || !actor.active) return false;
+  if (!actor.emailVerified && !privateActions.has(action)) return false;
   return POLICY[action](actor, ctx) && !needsStaffFactor(actor, action, ctx);
 }
 

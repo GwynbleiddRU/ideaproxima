@@ -15,7 +15,7 @@ const login = (email: string, password = "correct horse battery") =>
   h.call("POST", "/auth/login", { body: { email, password } });
 
 it("resolves trust from the session account age and verification setting", async () => {
-  const user = await h.user("tier-member");
+  const user = await h.user("tier-member", "member", { verified: false });
   const tier = async (requireVerifiedEmail = false) =>
     (await resolveSession(h.db, user.token, requireVerifiedEmail))?.actor.trust;
   expect(await tier()).toBe("new");

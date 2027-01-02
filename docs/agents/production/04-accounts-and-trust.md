@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/04-accounts-and-trust-prompt.md`.
 
-| Status     | All four phases are done. Phase A finished 2026-11-26, phase B 2026-11-27, phase C 2026-12-13 under decision 13, and phase D 2026-12-14.                                                                                                                 |
+| Status     | All four phases are done. Phase A finished 2026-11-26, phase B 2026-11-27, phase C 2026-12-13 under decision 13, and phase D 2026-12-14. Step 41 [REG-01](#reg-01) backend checked locally 2027-01-02.                                                   |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Depends on | [02](02-background-jobs.md) (e-mail is sent by jobs), [03](03-rate-limiting.md) (`auth.recovery`, trust tiers), [05](05-localization.md) A (translator, error reasons); phase D also [07](07-moderation-core.md) (the actions that need a second factor) |
 | Unblocks   | `TRUST_REQUIRE_VERIFIED_EMAIL`; notices in [07](07-moderation-core.md); the launch                                                                                                                                                                       |
@@ -246,7 +246,7 @@ implemented. Phase B adds `MINIMUM_AGE` beside the terms mechanism.
 
 1. The owner confirmed `REGISTRATION_MODE=immediate` on 2026-11-26, including the duplicate-address disclosure. `verified-first` is also supported.
    On 2026-12-29 the owner required [verified email before any contribution](launch-owner-decisions.md#interview-position)
-   at launch. [REG-01](launch-remediation.md#reg-01) tracks the missing permission check.
+   at launch. [REG-01](launch-remediation.md#reg-01) tracks the local checks and outstanding release proof.
    The owner also selected verified-first account creation for launch on that date.
    The earlier immediate sign-in choice is superseded for launch. SEC-2 awaits proof.
 2. The terms, the privacy notice and the contribution licence (and with it `LEGAL_TERMS_VERSION`).
@@ -342,3 +342,75 @@ The original baseline passed typecheck and lint and stopped at Prettier on the e
 | Browser             | `npm run test:e2e` passed all 93 checks, including second-factor sign-in, a federated moderator's twelve-hour re-verification, a one-time archive download, deletion cancellation and accessibility in both colour schemes.                                                                                                                                                                                                                                                                    |
 
 Step 28 (plan 09, phase A) is the next eligible step. It has no owner gate. Its reference dataset, k6 scenarios and baseline measurements belong to the next session.
+
+### REG-01
+
+**Step 41 · 2027-01-02 UTC · Backend only.** Verified DOC-01 at
+`b120940dff3e13dec1955e6b26450452e7396e16` on local main against
+the worker configuration and guide. The clean baseline passed
+`npm run check` with 445 tests, six PostgreSQL-only skips and 111
+endpoints. Adding the mailbox regression alone reproduced an unverified
+`PATCH /v1/me` bio change with HTTP 200 instead of 403.
+
+**Rule.** The [session resolver](../../../apps/api/src/modules/identity/service.ts)
+uses the existing account join to populate `Actor.emailVerified`.
+The [shared policy](../../../packages/domain/src/rules/permissions.ts)
+requires it for every action except private account management, reports,
+appeals and staff review. Staff decisions, role changes and topic edits
+publish to the archive or ledger. Claiming a case already requires
+eligibility to decide it. Role, ownership, independence, active status,
+MFA and rate checks still apply. The trust switch affects tiers only.
+Denials use the existing v1 `forbidden` envelope and `action_forbidden`
+for otherwise eligible writers. No migration, backfill, new switch or
+change to registration mode.
+
+**Coverage.** Traced ideas, resources, identity, federation and catalogue
+routes to their services. Profile publication covers name, bio, affiliation,
+capacities, public languages and new ORCID links. Private locale and reading
+languages can be saved alone. A denied mixed edit saves neither part.
+[Private linking](../../../apps/api/test/federation.test.ts) cannot
+verify a local mailbox. Simulated verified Google signup and browser-bound
+Yandex mailbox confirmation both enabled edits. ORCID stays disabled live.
+
+- The [domain matrix](../../../packages/domain/test/rules.test.ts) checks all 23 actions.
+  The [HTTP matrix](../../../apps/api/test/verified-contributions.test.ts)
+  replays 34 writes for each role, four staff writes for each privileged role
+  and three admin writes. The same historical accounts, role, age and session
+  gave 113 denials and 113 successes per driver. With the trust switch off,
+  worker processing stopped and shadow enqueue enabled, denied batches changed
+  no public-schema row versions, including facts, preferences, activity, jobs,
+  search and metrics. Separate checks cover anonymous reads, private reports,
+  appeals, security history, recovery, export and deletion.
+- [Two APIs](../../../apps/api/test/session-cache.test.ts) warmed both cookie
+  and bearer sessions on each PostgreSQL listener. Mail confirmation evicted
+  all four entries through migration 0030. Concurrent edits returned 403/403,
+  then 200/200 without sign-in, then 403/403 after a synthetic verification
+  removal on the second connection. Writes continue to bypass the read cache.
+- New demo accounts and harness contributors use verified fixtures. Existing
+  accounts are untouched. The shared audit server confirms test mail in memory
+  on loopback. Account mail journeys retain separate servers and manual confirmation.
+
+**Corrections during verification.** The initial success replay reused a source
+already attached to the claim (409). It now submits a distinct inline source.
+Type checking caught a synchronous response possibility in the two-API test.
+A fixture verification notification could interrupt the original revocation
+test's cache fill. Kept its read-only users unverified and preserved its time
+limits and disconnect checks. Three consecutive PostgreSQL runs of
+`apps/api/test/session-cache.test.ts` passed all four cases each.
+
+**Verification environment.** Clean local clone plus only this change, Node 24.16,
+npm 11.19, PostgreSQL 17.12 in a disposable loopback container. The unrelated
+plan 08 spacing edit still fails formatting in the original working tree.
+The frozen v1 snapshot, generated files and security and browser gates remain unchanged.
+
+| Local run                           | Result                                                                                                                                                                                          |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run check`                     | 454 passed in 59 files, seven PostgreSQL-only skips. All 111 endpoints checked, 2,125 links resolved. Types, lint, formatting, locales, both builds and 167 frontend distribution files passed. |
+| `npm run test:pg -- --maxWorkers=4` | 461 passed in 59 files, no skips. All 111 endpoints exercised and contract-checked.                                                                                                             |
+| `npm run test:e2e`                  | 375 passed, zero retries. Chromium 105, Firefox 101, WebKit 101, phone WebKit 68. Four optional pseudo-locale skips. All 192 primary accessibility scans and four performance budgets passed.   |
+
+**Remaining gates.** Review browser feedback after owner preview. Prove effective
+launch settings and rejected and successful writes with redacted evidence on the
+authorized isolated candidate. Keep public writes closed on rollback to an older
+build. Preserve all verification records and history. Continue locally with
+[REG-02](launch-remediation.md#reg-02). Step 41 remains **Not ready**.

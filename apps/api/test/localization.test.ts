@@ -10,6 +10,8 @@ import type {
   VocabularyResponse,
 } from "@ideaproxima/contracts";
 import { ensureBaseTopics } from "../src/db/reference-data";
+import { eq } from "drizzle-orm";
+import { accounts } from "../src/db/schema";
 import { createHarness, type Harness } from "./harness";
 
 let h: Harness;
@@ -75,6 +77,10 @@ it("persists, overrides and clears account preferences without changing the publ
   });
   expect(created.body.preferences.locale).toBe("ru");
   const token = created.body.token;
+  await h.db
+    .update(accounts)
+    .set({ emailVerifiedAt: new Date() })
+    .where(eq(accounts.personId, created.body.person.id));
   const me = await h.call<MeResponse>("GET", "/me", { token });
   expect(me.body.preferences.locale).toBe("ru");
   expect(me.headers.get("cache-control")).toBe("private, no-store");

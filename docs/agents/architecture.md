@@ -149,7 +149,13 @@ use an HttpOnly SameSite=Lax cookie; other clients send `Authorization: Bearer`.
 SameSite cookies are the CSRF defence.
 
 On 2026-12-29 the owner superseded the 2026-11-26 immediate sign-in choice for launch.
-Public reading stays anonymous. Verify email before creating an account or allowing contributions.
+Public reading stays anonymous. The [permission policy](../../packages/domain/src/rules/permissions.ts)
+requires verified email for public contributions by all roles, including existing accounts.
+The session actor carries the account's verification flag independently of the trust tier.
+Only ordinary reads use cached member sessions. Writes reload the account, and a committed
+change to verification invalidates all its active sessions' cache entries.
+Private preferences, reports and appeals retain their own rules. A mixed profile request
+requires public edit permission before either part is saved.
 The application still defaults to immediate sign-in, which can reveal a registered address (409).
 [Launch remediation](production/launch-remediation.md) tracks enforcement and deployment of verified-first
 registration with a common 202 response. Mailbox recovery always gives the same acknowledgement. Account

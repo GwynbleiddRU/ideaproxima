@@ -511,7 +511,10 @@ it("protects current revisions, preserves sibling fields and rolls both projecti
   await expect(
     inTransaction(h.ctx, async (tx) => {
       await moderateSubject(
-        { ...tx, actor: { id: moderator.id, role: "moderator", active: true, trust: "staff" } },
+        {
+          ...tx,
+          actor: { id: moderator.id, role: "moderator", active: true, emailVerified: true, trust: "staff" },
+        },
         { target: { kind: "source", id: examples.source.id }, action: "hide", reason: "Rollback fixture" },
       );
       throw new Error("rollback");

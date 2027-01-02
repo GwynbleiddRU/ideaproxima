@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { IDEA, signIn, watchErrors, openDocument } from "./helpers";
+import { IDEA, signIn, watchErrors, openDocument, waitForVerifiedEmail } from "./helpers";
 
 test("a failed stance shows the server request ID in the error toast", async ({ page }) => {
   await signIn(page);
@@ -37,6 +37,7 @@ test("a newcomer joins, proposes an idea and develops it", async ({ page }) => {
     await page.getByLabel("I am at least 16 years old.").check();
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(page.getByRole("button", { name: "Your account" })).toBeVisible();
+    await waitForVerifiedEmail(page);
   });
 
   await test.step("propose an idea", async () => {

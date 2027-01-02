@@ -47,13 +47,13 @@ and exact successor here or in the queue, update the owning plan and
 commit only that work. Keep the verdict unchanged until the final review.
 No automatic publication or release. No risk acceptance by Codex.
 
-**Next task · GPT-6.2 Astra at high reasoning effort** under plan 04 A/B/C.
-[DOC-01](14-launch-readiness.md#doc-01) passed locally. Continue with the
-[REG-01 backend](launch-remediation.md#reg-01). The interface preview
+**Next task · GPT-6.2 Astra at high reasoning effort** under plans 04 A/C and 10 A.
+[REG-01](04-accounts-and-trust.md#reg-01) passed locally. Continue with
+[REG-02](launch-remediation.md#reg-02). The interface preview
 and authorized staging evidence are separate gates.
 
 ```text
-Proceed with REG-01 only within Step 41. Read AGENTS.md, docs/agents/production/launch-remediation.md (execution order and REG-01), Q12, plans 04 A/B/C and 07, and ADR-31. Verify the preceding DOC-01 commit. Enforce verified email for public contributions through shared permissions, including existing accounts, all roles, profile edits and cached sessions. Preserve anonymous reads, private account flows, reporting and appeals, v1, security checks and unrelated changes. Test the action matrix, denied side effects and multi-instance invalidation. Run npm run check and npm run test:pg, document evidence and commit locally on main. Leave UI changes and staging gated. No REG-02, push, publication, deployment, visibility changes, live alerts, risk acceptance or Step 42.
+Proceed with REG-02 only within Step 41. Read AGENTS.md, docs/agents/production/launch-remediation.md (execution order and REG-02), Q13, plans 04 A/C and 10 A, and ADR-31. Verify the preceding REG-01 commit. Configure verified-first production signup and test uniform responses, pre-confirmation state, mail failure and retry, replay, expiry, concurrency, federation and anonymous reads. Preserve development defaults, existing accounts, Q12, v1, security checks and unrelated changes. Run npm run check, npm run test:pg, the browser suite and isolated local Compose smoke. Document evidence and commit locally on main. Keep UI changes, staging and live provider tests gated. No push, publication, deployment, visibility changes, live alerts, risk acceptance or Step 42.
 ```
 
 ## Hand off to the next chat

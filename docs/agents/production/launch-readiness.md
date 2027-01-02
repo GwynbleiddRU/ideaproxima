@@ -8,8 +8,9 @@ was exercised privately. [Firefox navigation](13-public-web.md#web-02)
 and [revision telemetry](13-public-web.md#web-03) passed locally,
 as did [early request accounting](03-rate-limiting.md#sec-l1) and
 [assessment queue alerts](10-deployment-and-operations.md#obs-04).
-The [guide audit](#12-documentation) passed locally. Hosted release evidence is pending. Continue
-with [REG-01](launch-remediation.md#reg-01) under the [remediation
+The [guide audit](#12-documentation) and [verified contribution checks](04-accounts-and-trust.md#reg-01)
+passed locally. UI review and staging proof remain open. Continue
+with [REG-02](launch-remediation.md#reg-02) under the [remediation
 sequence](launch-remediation.md#execution-order). Use the historical
 candidate review below as the evidence inventory. The [cost ledger](launch-infrastructure.md#cost-ledger)
 rules out the compared public combinations at current limits. Require

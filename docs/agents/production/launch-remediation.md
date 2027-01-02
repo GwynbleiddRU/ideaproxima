@@ -7,8 +7,8 @@ below supplement the historical review. Completed numbered steps stay closed.
 ## Execution order
 
 **2027-01-02.** Planning baseline complete through Q82.
-Step 41 stays **In progress** and **Not ready**. Next is **[REG-01](#reg-01),
-verified contributions**. Wave 1 has local evidence through DOC-01.
+Step 41 stays **In progress** and **Not ready**. Next is **[REG-02](#reg-02),
+verified-first signup**. Local evidence covers wave 1 and the REG-01 backend.
 No live access, new choice or launch review is needed to start.
 This queue supersedes the older repeat-review handoffs.
 
@@ -515,6 +515,15 @@ artifacts and clear caches under authorized incident procedures.
 or registry change without separate authorization.
 
 ## REG-01
+
+**Local backend · 2027-01-02 UTC.** At `b120940dff3e13dec1955e6b26450452e7396e16`
+an unverified bio edit returned 200. With this correction all 113 paired
+requests returned 403 before verification and succeeded afterwards. The
+[plan 04 record](04-accounts-and-trust.md#reg-01) covers the fixtures, failures,
+commands, two-instance invalidation and checks. No change to signup mode.
+Keep interface feedback behind owner preview. Authorized isolated staging
+must still prove effective settings and both access outcomes on the exact
+candidate. [REG-02](#reg-02) is next locally. SEC-2 stays open.
 
 **Require verified email for contributions.** Mandatory before launch under Q12,
 2026-12-29. Plan 04 A/B and the domain permission policy, with 04 C for federation.

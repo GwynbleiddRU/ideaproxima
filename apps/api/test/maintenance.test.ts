@@ -30,7 +30,13 @@ it("commits or rolls back the stance, its activity and its coalesced refresh tog
   await drainJobs(h.ctx);
   const ctx = {
     ...h.ctx,
-    actor: { id: person.id, role: "member" as const, active: true, trust: "new" as const },
+    actor: {
+      id: person.id,
+      role: "member" as const,
+      active: true,
+      emailVerified: true,
+      trust: "new" as const,
+    },
   };
   const pending = () =>
     h.db

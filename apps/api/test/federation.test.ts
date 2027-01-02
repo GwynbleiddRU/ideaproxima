@@ -61,12 +61,29 @@ describe.each(FederationProvider.options)("%s federation", (provider) => {
     expect(
       (await complete(fake.authorize(wrong.url, user(provider)), wrong.cookie)).headers.get("location"),
     ).toContain("retry");
+    if (provider === "orcid") {
+      const denied = await begin(provider, "/", token);
+      expect(
+        (await complete(fake.authorize(denied.url, user(provider)), denied.cookie, token)).headers.get(
+          "location",
+        ),
+      ).toContain("retry");
+      expect((await h.call("GET", "/people/" + handle)).body.person.orcid).toBeNull();
+      await h.db
+        .update(accounts)
+        .set({ emailVerifiedAt: new Date() })
+        .where(eq(accounts.personId, person.id));
+    }
     const link = await begin(provider, "/", token);
     expect(
       (await complete(fake.authorize(link.url, user(provider)), link.cookie, token)).headers.get("location"),
     ).toBe("/account");
     const options = await h.call("GET", "/auth/oauth", { token });
     expect(options.body.linked).toEqual([provider]);
+    // Private linking does not verify the local mailbox, even with a matching provider claim.
+    expect((await h.call("PATCH", "/me", { token, body: { bio: "Linked contributor" } })).status).toBe(
+      provider === "orcid" ? 200 : 403,
+    );
     const signin = await begin(provider, "/ideas?tab=mine");
     const callback = fake.authorize(signin.url, { ...user(provider), email: "changed@example.test" });
     const signed = await complete(callback, signin.cookie);
@@ -211,6 +228,14 @@ it("creates a passwordless member after consent and rejects replay and deactivat
     ).toBe(400);
   const created = await h.call("POST", "/auth/oauth/register", { headers, body: registration });
   expect(created.status).toBe(200);
+  expect(
+    (
+      await h.call("PATCH", "/me", {
+        headers: { cookie: cookie(created.headers, "ip_session") },
+        body: { bio: "Provider verified" },
+      })
+    ).status,
+  ).toBe(200);
   const [account] = await h.db.select().from(accounts).where(eq(accounts.email, identity.email));
   expect(account).toMatchObject({
     passwordHash: null,
@@ -285,4 +310,14 @@ it("binds a manually verified mailbox to the registration browser before creatin
   expect(
     await h.db.select().from(accountIdentities).where(eq(accountIdentities.subject, "502")),
   ).toHaveLength(1);
+  const login = await begin("yandex");
+  const signed = await complete(fake.authorize(login.url, { subject: "502" }), login.cookie);
+  expect(
+    (
+      await h.call("PATCH", "/me", {
+        headers: { cookie: cookie(signed.headers, "ip_session") },
+        body: { bio: "Mailbox verified" },
+      })
+    ).status,
+  ).toBe(200);
 });

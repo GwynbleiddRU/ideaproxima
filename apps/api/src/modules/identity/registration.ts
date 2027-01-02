@@ -74,7 +74,7 @@ export async function createAccount(
   });
   const actorCtx: Ctx = {
     ...tx,
-    actor: { id: person!.id, role: person!.role, active: true, trust: "new" },
+    actor: { id: person!.id, role: person!.role, active: true, trust: "new", emailVerified: verified },
   };
   await recordActivity(actorCtx, {
     action: "person.registered",

@@ -16,7 +16,7 @@ import { uniformWeights, type StanceKind } from "@ideaproxima/domain";
 import { loadConfig } from "../src/config";
 import { openDatabase, type Database } from "../src/db/client";
 import { ensureBaseTopics } from "../src/db/reference-data";
-import { people } from "../src/db/schema";
+import { accounts, people } from "../src/db/schema";
 import * as graph from "../src/modules/graph/service";
 import * as identity from "../src/modules/identity/service";
 import { getIdeaDetail } from "../src/modules/ideas/queries";
@@ -99,7 +99,14 @@ async function seedDemo(db: Database) {
       1,
       { minimumAge: 0, termsVersion: null },
     );
-    as[p.handle] = { ...base, actor: { id: auth.person.id, role: "member", active: true, trust: "new" } };
+    // Only the fictional account just created for this demo has a synthetic mailbox.
+    await db
+      .update(accounts)
+      .set({ emailVerifiedAt: new Date() })
+      .where(eq(accounts.personId, auth.person.id));
+    const session = await identity.resolveSession(db, auth.token);
+    if (!session) throw new Error("Missing demo session");
+    as[p.handle] = { ...base, actor: session.actor };
     await identity.updateProfile(as[p.handle], { bio: p.bio, capacities: [...p.capacities] });
   }
 

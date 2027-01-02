@@ -157,6 +157,7 @@ export async function resolveSession(
       id: row.id,
       role: row.role,
       active: true,
+      emailVerified: !!row.emailVerifiedAt,
       staffFactorMissing:
         requireStaffFactor && (!row.mfaAt || row.mfaAt.getTime() <= Date.now() - 12 * 3600_000),
       trust: trustTier(row, new Date(), requireVerifiedEmail),
@@ -399,25 +400,27 @@ export async function getMe(
 }
 
 export async function updateProfile(ctx: Ctx, input: UpdateProfileRequest): Promise<PersonDto> {
-  if (!ctx.actor) throw new DomainError("unauthenticated", "sign_in_required");
+  authorize(ctx.actor, "account.manage");
   const actorId = ctx.actor.id;
   const locale = typeof input.locale === "string" ? requireLocale(input.locale) : input.locale;
+  const changes: Partial<typeof people.$inferInsert> = {};
+  if (input.displayName !== undefined) changes.displayName = input.displayName;
+  if (input.languages !== undefined) changes.languages = input.languages;
+  if (input.bio !== undefined) changes.bio = input.bio;
+  if (input.affiliation !== undefined) changes.affiliation = input.affiliation;
+  if (input.capacities !== undefined) changes.capacities = [...new Set(input.capacities)];
+  const fields = Object.keys(changes);
+  if (fields.length) authorize(ctx.actor, "profile.publish");
   return inTransaction(ctx, async (tx) => {
-    const changes: Partial<typeof people.$inferInsert> = {};
-    if (input.displayName !== undefined) changes.displayName = input.displayName;
-    if (input.languages !== undefined) changes.languages = input.languages;
-    if (input.bio !== undefined) changes.bio = input.bio;
-    if (input.affiliation !== undefined) changes.affiliation = input.affiliation;
-    if (input.capacities !== undefined) changes.capacities = [...new Set(input.capacities)];
-    const [person] = Object.keys(changes).length
+    const [person] = fields.length
       ? await tx.db.update(people).set(changes).where(eq(people.id, actorId)).returning()
       : await tx.db.select().from(people).where(eq(people.id, actorId));
     if (changes.displayName !== undefined) await indexSubject(tx, { kind: "person", id: actorId });
-    if (Object.keys(changes).length) {
+    if (fields.length) {
       await recordActivity(tx, {
         action: "person.profile_updated",
         subject: { kind: "person", id: actorId },
-        payload: { fields: Object.keys(changes) },
+        payload: { fields },
       });
     }
     if (locale !== undefined || input.contentLanguages !== undefined) {

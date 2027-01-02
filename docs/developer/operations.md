@@ -409,8 +409,11 @@ Decision 13 keeps ORCID disabled until its S256 enforcement is verified, includi
 
 Launch requires `REGISTRATION_MODE=verified-first`. The current production Compose file
 does not pass the setting to the API. [REG-02](../agents/production/launch-remediation.md#reg-02)
-tracks that gap. Verify the effective flow before opening registration. The trust tier setting
-alone cannot enforce [read-only access for unverified members](../agents/production/launch-remediation.md#reg-01).
+tracks that gap. Verify the effective flow before opening registration.
+[Public edits require verified email](../agents/production/launch-remediation.md#reg-01)
+in both signup modes, independent of the trust tier setting. Include existing staff in
+verification checks before rollout. If reverting to an older build without this guard,
+keep public writes closed and preserve verification records and contribution history.
 
 Configure the same public origin, SMTP connection and private `RATE_LIMIT_KEY_SECRET` on the app and workers.
 Include `mail` in the queues processed by at least one worker. SMTP receives a stable Message-ID for each job.

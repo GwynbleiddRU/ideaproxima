@@ -82,7 +82,10 @@ describe.each(["immediate", "verified-first"])("%s registration and account mail
     expect(mail.at(-1)?.subject).toBe("تحقّق من عنوان بريدك الإلكتروني");
     expect(mail.at(-1)?.text).toContain("48 ساعة");
     let verification = link("verify-email");
+    const contribute = (token: string) =>
+      h.call("PATCH", "/me", { token, body: { bio: "Confirmed contributor" } });
     if (mode === "immediate") {
+      expect((await contribute(reg.body.token)).status).toBe(403);
       expect(
         (await h.call("POST", "/auth/verify-email/resend", { token: reg.body.token, body: {} })).status,
       ).toBe(202);
@@ -109,6 +112,7 @@ describe.each(["immediate", "verified-first"])("%s registration and account mail
     const session = await login();
     const second = await login();
     expect((await h.call("GET", "/me", { token: session })).body.emailVerified).toBe(true);
+    expect((await contribute(mode === "immediate" ? reg.body.token : session)).status).toBe(200);
     const duplicate = await h.call("POST", "/auth/register", { body: input });
     if (mode === "verified-first") {
       expect([duplicate.status, duplicate.body]).toEqual([reg.status, reg.body]);

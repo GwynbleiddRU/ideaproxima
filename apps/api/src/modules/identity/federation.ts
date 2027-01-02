@@ -162,6 +162,7 @@ export async function resolveIdentity(
         .for("share");
       if (!active) throw new DomainError("unauthenticated", "sign_in_required");
       if (linked?.id !== active.id) {
+        if (identity.provider === "orcid") authorize(ctx.actor, "profile.publish");
         const [added] = await tx.db
           .insert(accountIdentities)
           .values({ personId: active.id, provider: identity.provider, subject: identity.subject })

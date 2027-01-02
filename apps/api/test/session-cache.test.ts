@@ -8,6 +8,7 @@ import { accounts, people } from "../src/db/schema";
 import { hashToken } from "../src/modules/identity/crypto";
 import { resolveSession } from "../src/modules/identity/service";
 import { SessionCache } from "../src/modules/identity/session-cache";
+import { drainJobs } from "../src/modules/jobs/runner";
 import { createHarness, type Harness } from "./harness";
 
 let h: Harness;
@@ -40,12 +41,98 @@ it("discards a lookup spanning invalidation and checks both expiry and listener 
   expect(expiring).toHaveBeenCalledTimes(2);
 });
 
+async function testDatabaseUrl() {
+  const [database] = await queryRows<{ name: string }>(h.db, sql`select current_database() as name`);
+  const url = new URL(process.env.TEST_DATABASE_URL!);
+  url.pathname = "/" + database!.name;
+  return url;
+}
+
+it.runIf(process.env.TEST_DATABASE_URL)(
+  "invalidates cached cookie and bearer sessions on both APIs after mailbox confirmation",
+  async () => {
+    const user = await h.user("cache-mail", "member", { verified: false });
+    const email = user.handle + "@example.test";
+    const login = await h.call("POST", "/auth/login", { body: { email, password: "correct horse battery" } });
+    const bearer: string = login.body.token;
+    expect(bearer).not.toBe(user.token);
+    let proof = "";
+    await drainJobs(
+      {
+        ...h.ctx,
+        mail: {
+          baseUrl: "https://archive.example",
+          key: "cache-fixture",
+          sender: {
+            async send(message) {
+              if (message.to === email) proof = message.text.split("#")[1]!.trim();
+            },
+          },
+        },
+      },
+      undefined,
+      ["mail"],
+    );
+    expect(proof).toHaveLength(43);
+    const second = await openDatabase((await testDatabaseUrl()).href);
+    try {
+      const cache = await second.sessionCache();
+      const app = createApp({
+        db: second.db,
+        sessionCache: cache,
+        config: loadConfig({ NODE_ENV: "test", RATE_LIMITS: "off" }),
+      });
+      const cookie = { cookie: "ip_session=" + user.token };
+      const auth = { authorization: "Bearer " + bearer };
+      const cached = async () =>
+        Promise.all(
+          [h.sessionCache, cache].flatMap((instance) =>
+            [user.token, bearer].map(
+              async (token) => (await instance.read(hashToken(token), async () => null))?.actor.emailVerified,
+            ),
+          ),
+        );
+      const warm = async (verified: boolean) => {
+        for (const headers of [cookie, auth]) {
+          expect((await h.call("GET", "/ideas", { headers })).status).toBe(200);
+          expect((await app.request("/v1/ideas", { headers })).status).toBe(200);
+        }
+        expect(await cached()).toEqual(Array(4).fill(verified));
+      };
+      const write = async () => {
+        const responses = await Promise.all([
+          h.call("PATCH", "/me", { headers: cookie, body: { bio: "Cookie writer" } }),
+          app.request("/v1/me", {
+            method: "PATCH",
+            headers: { ...auth, "content-type": "application/json" },
+            body: JSON.stringify({ affiliation: "Bearer writer" }),
+          }),
+        ]);
+        return responses.map((response) => response.status);
+      };
+      await warm(false);
+      expect(await write()).toEqual([403, 403]);
+      expect((await h.call("POST", "/auth/verify-email", { body: { token: proof } })).status).toBe(200);
+      expect(await write()).toEqual([200, 200]);
+      const invalidated = () =>
+        expect.poll(cached, { interval: 10, timeout: 950 }).toEqual(Array(4).fill(undefined));
+      await invalidated();
+      await warm(true);
+      // Simulate a correction from another connection. Cached reads must never grant writes.
+      await second.db.update(accounts).set({ emailVerifiedAt: null }).where(eq(accounts.personId, user.id));
+      expect(await write()).toEqual([403, 403]);
+      await invalidated();
+      await warm(false);
+    } finally {
+      await second.close();
+    }
+  },
+);
+
 it.runIf(process.env.TEST_DATABASE_URL)(
   "rejects revoked sessions on two APIs with live and disconnected PostgreSQL listeners",
   async () => {
-    const [database] = await queryRows<{ name: string }>(h.db, sql`select current_database() as name`);
-    const url = new URL(process.env.TEST_DATABASE_URL!);
-    url.pathname = "/" + database!.name;
+    const url = await testDatabaseUrl();
     const second = await openDatabase(url.href);
     const processes = () =>
       queryRows<{ pid: number }>(
@@ -66,8 +153,10 @@ it.runIf(process.env.TEST_DATABASE_URL)(
       (await app.request("/v1" + path, { headers: { authorization: "Bearer " + token } })).status;
     const both = async (token: string) =>
       Promise.all([h.call("GET", path, { token }).then((r) => r.status), status(token)]);
-    const live = await h.user("cache-connected");
-    const lost = await h.user("cache-disconnected");
+    // These are read-only sessions. Keep registration's original state so a fixture
+    // verification NOTIFY cannot invalidate the very first lookup under test.
+    const live = await h.user("cache-connected", "member", { verified: false });
+    const lost = await h.user("cache-disconnected", "member", { verified: false });
     const warm = async (token: string) => {
       expect(await both(token)).toEqual([200, 200]);
       const miss = vi.fn(async () => null);

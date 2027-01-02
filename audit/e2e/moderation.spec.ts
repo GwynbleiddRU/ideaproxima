@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { DEMO, IDEA, signIn, openDocument } from "./helpers";
+import { DEMO, IDEA, signIn, openDocument, waitForVerifiedEmail } from "./helpers";
 
 test("account decisions restrict, lift the restriction and hide contributions", async ({
   page: staff,
@@ -22,6 +22,7 @@ test("account decisions restrict, lift the restriction and hide contributions", 
       },
     });
     expect(signup.ok()).toBe(true);
+    await waitForVerifiedEmail(member);
     const comment = await member.request.post(`/v1/ideas/${IDEA.slug}/comments`, {
       data: { kind: "comment", body: "A contribution in the account action audit." },
     });

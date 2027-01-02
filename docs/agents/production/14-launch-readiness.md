@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/14-launch-readiness-prompt.md`.
 
-| Status     | Step 41 in progress · [Not ready](launch-readiness.md) · DOC-01 local checks 2027-01-02 |
+| Status     | Step 41 in progress · [Not ready](launch-readiness.md) · REG-01 local checks 2027-01-02 |
 | ---------- | --------------------------------------------------------------------------------------- |
 | Depends on | Every step before it in the [sequence](README.md#sequence-and-status) (steps 1–40)      |
 | Unblocks   | The owner's launch decision                                                             |
@@ -13,7 +13,7 @@ Part of the [production-readiness program](README.md). Prompt for the implementi
 
 **Current scope.** The [execution order](launch-remediation.md#execution-order)
 supersedes earlier instructions below to resume a full review. Work one
-correction at a time under Step 41. Next is REG-01.
+correction at a time under Step 41. Next is REG-02.
 Use the original checklist for FINAL-01 once blockers have new evidence.
 
 A written, evidence-backed answer to one question: **can the platform be opened to the public now?** The
@@ -406,3 +406,11 @@ Seven public owner placeholders remain. [I18N-02](launch-remediation.md#i18n-02)
 requires 48/48 current versions approved and served, currently 0/48.
 Repeat DOC-01 in wave 6. Continue with [REG-01](launch-remediation.md#reg-01)
 only. Step 41 remains **Not ready**. No release, live alerts or risk acceptance.
+
+### Step 41 · REG-01 · 2027-01-02 UTC
+
+Verified DOC-01 at `b120940`. [Plan 04](04-accounts-and-trust.md#reg-01)
+records local Q12 enforcement, private access, all-role write tests and
+two-instance confirmation. UI feedback and redacted staging proof remain
+gated. SEC-2 and the 0/48 policy approval gap remain open. Continue with
+[REG-02](launch-remediation.md#reg-02) only. No risk accepted or launch authorized.

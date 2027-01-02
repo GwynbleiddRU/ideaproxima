@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DomainError } from "../src";
 import {
   ACTIONS,
+  authorize,
   assertInitiativeTransition,
   assertStageTransition,
   can,
@@ -202,10 +203,46 @@ describe("ratings", () => {
 });
 
 describe("permissions", () => {
-  const member: Actor = { id: "m", role: "member", active: true, trust: "new" };
-  const moderator: Actor = { id: "mod", role: "moderator", active: true, trust: "staff" };
-  const admin: Actor = { id: "adm", role: "admin", active: true, trust: "staff" };
-  const deactivated: Actor = { id: "x", role: "admin", active: false, trust: "staff" };
+  const member: Actor = { id: "m", role: "member", active: true, trust: "new", emailVerified: true };
+  const moderator: Actor = { ...member, id: "mod", role: "moderator", trust: "staff" };
+  const admin: Actor = { ...moderator, id: "adm", role: "admin" };
+  const deactivated: Actor = { ...admin, active: false };
+
+  it.each([member, moderator, admin])(
+    "checks every action before and after verification for $role",
+    (actor) => {
+      const unverified = { ...actor, emailVerified: false };
+      const privateRights = ["account.manage", "content.report", "moderation.appeal"];
+      if (actor.role !== "member") privateRights.push("moderation.review");
+      const contexts = [{ targetRole: "member" as const }, { isCreator: true, isSteward: true }];
+      const allowed = (who: Actor) =>
+        ACTIONS.filter((action) => contexts.some((ctx) => can(who, action, ctx)));
+      expect(allowed(unverified).sort()).toEqual(privateRights.sort());
+      const staffOnly = [
+        "moderation.review",
+        "moderation.decide",
+        "person.restrict",
+        "content.moderate",
+        "expertise.verify",
+        "person.moderate",
+      ];
+      const adminOnly = ["topic.manage", "role.assign"];
+      const excluded =
+        actor.role === "member" ? [...staffOnly, ...adminOnly] : actor.role === "moderator" ? adminOnly : [];
+      expect(allowed(actor)).toEqual(ACTIONS.filter((action) => !excluded.includes(action)));
+      for (const action of ACTIONS) {
+        for (const ctx of contexts) {
+          const verified = can(actor, action, ctx);
+          expect(can(unverified, action, ctx), action).toBe(verified && privateRights.includes(action));
+          for (const who of [actor, unverified]) {
+            const check = () => authorize(who, action, ctx);
+            if (can(who, action, ctx)) expect(check).not.toThrow();
+            else expect(check).toThrow();
+          }
+        }
+      }
+    },
+  );
 
   it("denies everything to anonymous and deactivated actors", () => {
     for (const action of ACTIONS) {
@@ -214,7 +251,7 @@ describe("permissions", () => {
     }
   });
 
-  it("lets every member contribute and signal", () => {
+  it("lets verified members contribute and signal even at the new tier", () => {
     expect(can(member, "idea.propose")).toBe(true);
     expect(can(member, "knowledge.contribute")).toBe(true);
     expect(can(member, "signal.express")).toBe(true);

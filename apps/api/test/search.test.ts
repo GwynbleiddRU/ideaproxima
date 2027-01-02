@@ -159,7 +159,13 @@ it("rebuilds every subject after revisions, profile edits, holds, restoration an
   const initial = await snapshot();
   const reviewer = {
     ...h.ctx,
-    actor: { id: mod.id, role: "moderator" as const, trust: "staff" as const, active: true },
+    actor: {
+      id: mod.id,
+      role: "moderator" as const,
+      trust: "staff" as const,
+      active: true,
+      emailVerified: true,
+    },
   };
   const change = (ctx: typeof h.ctx, target: (typeof subjects)[number], action: "hide" | "restore") =>
     moderate(ctx, { target, action, reason: "Index visibility fixture" });

@@ -534,14 +534,19 @@ beforeAll(async () => {
 afterAll(() => h.close());
 
 it("does the thing", async () => {
-  const alice = await h.user("alice"); // registers; returns { token, id, handle }
+  const alice = await h.user("alice"); // verified fixture with { token, id, handle }
   const idea = await h.idea(alice.token, { title: "An idea title" });
   const res = await h.call("PUT", `/ideas/${idea.id}/stances/important`, { token: alice.token });
   expect(res.status).toBe(200); // the body was already contract-checked
 });
 ```
 
-`h.user(handle, "moderator" | "admin")` creates privileged users. `createHarness({ RATE_LIMITS: "on", RATE_LIMIT_OVERRIDES: … })` overrides
+`h.user(handle, "moderator" | "admin")` creates privileged users. Use
+`h.user(handle, "member", { verified: false })` for the unverified state or follow the
+[mail test](../../apps/api/test/account-mail.test.ts) to exercise actual confirmation.
+The shared browser audit server consumes verification links locally. The account mail
+journeys use separate servers and verify explicitly in the browser.
+`createHarness({ RATE_LIMITS: "on", RATE_LIMIT_OVERRIDES: … })` overrides
 configuration. `h.db` gives direct database access for asserting on facts and triggers.
 
 **Browser audit.** Install all three engines with `npx playwright install chromium firefox webkit`.

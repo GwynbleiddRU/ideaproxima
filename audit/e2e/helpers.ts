@@ -7,6 +7,10 @@ export const DEMO = {
 };
 export const IDEA = { slug: "water-cleaning-nanorobots", title: "Water-cleaning nanorobots" };
 
+export async function waitForVerifiedEmail(page: Page) {
+  await expect.poll(async () => (await (await page.request.get("/v1/me")).json()).emailVerified).toBe(true);
+}
+
 /** Keep the initial Firefox origin transition separate from the page under test. */
 export async function openDocument(page: Page, path: string) {
   if (page.url() === "about:blank" && page.context().browser()?.browserType().name() === "firefox") {

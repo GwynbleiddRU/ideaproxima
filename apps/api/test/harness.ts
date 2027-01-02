@@ -16,7 +16,7 @@ import type { FederationClients } from "../src/modules/identity/federation";
 import { loadConfig, type AppConfig } from "../src/config";
 import type { Database } from "../src/db/client";
 import { ensureBaseTopics } from "../src/db/reference-data";
-import { people } from "../src/db/schema";
+import { accounts, people } from "../src/db/schema";
 import type { Ctx } from "../src/modules/shared/context";
 import { openTestDatabase } from "./database";
 
@@ -36,7 +36,12 @@ export interface Harness {
     path: string,
     opts?: { body?: unknown; token?: string; headers?: Record<string, string> },
   ): Promise<{ status: number; headers: Headers; body: T }>;
-  user(handle: string, role?: PersonRole): Promise<{ token: string; id: string; handle: string }>;
+  /** Contributor fixtures are verified unless a test needs the immediate-signup state. */
+  user(
+    handle: string,
+    role?: PersonRole,
+    options?: { verified?: boolean },
+  ): Promise<{ token: string; id: string; handle: string }>;
   idea(
     token: string,
     overrides?: Partial<{
@@ -154,7 +159,7 @@ export async function createHarness(
     },
     driver: testDb.driver,
     call,
-    async user(handle, role = "member") {
+    async user(handle, role = "member", { verified = true } = {}) {
       const res = await call<AuthResponse>("POST", "/auth/register", {
         body: {
           confirmAge: true,
@@ -165,6 +170,11 @@ export async function createHarness(
         },
       });
       if (res.status !== 201) throw new Error(`register failed: ${JSON.stringify(res.body)}`);
+      if (verified)
+        await database.db
+          .update(accounts)
+          .set({ emailVerifiedAt: new Date() })
+          .where(eq(accounts.personId, res.body.person.id));
       if (role !== "member")
         await database.db.update(people).set({ role }).where(eq(people.id, res.body.person.id));
       return { token: res.body.token, id: res.body.person.id, handle };

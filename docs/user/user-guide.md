@@ -68,8 +68,10 @@ Topic, profile, claim and source links also have a short public preview. The ful
 JavaScript. A preview always shows what a signed-out reader can see. A hidden idea or one awaiting a
 publication check appears unavailable.
 
-Reading never needs an account. Anything that contributes (a stance, a rating, a claim, a comment) asks you to sign in
-first and brings you back to where you were.
+Reading never needs an account. To add an idea, vote, comment or edit your public profile,
+sign in and verify your email. This also applies if you joined before verification was required.
+You can still change private preferences, report content, appeal a decision and manage your
+account while waiting for the email.
 
 A measure with fewer than three evaluations reads **"too early" with dots** (●○○ = one of the three it needs)
 instead of a bar: there is nothing wrong with the idea, it simply has not been judged enough yet — which is where an

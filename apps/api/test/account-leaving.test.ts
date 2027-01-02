@@ -63,7 +63,7 @@ it("matches the RFC 6238 SHA-1 vectors truncated to six digits", () => {
   expect(totp(seed, Math.floor(1111111109 / 30))).toBe("081804");
 });
 it("requires a fresh factor for every action granted only by staff authority", () => {
-  const staff: Actor = { id: "staff", role: "admin", active: true, trust: "staff" };
+  const staff: Actor = { id: "staff", role: "admin", active: true, emailVerified: true, trust: "staff" };
   const member: Actor = { ...staff, role: "member" };
   const context = { targetRole: "member" as const };
   const staffOnly = ACTIONS.filter((action) => can(staff, action, context) && !can(member, action, context));

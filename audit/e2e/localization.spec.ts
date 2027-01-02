@@ -1,7 +1,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { ClaimDetailDto, IdeaClaimDto, IdeaDetail } from "@ideaproxima/contracts";
-import { DEMO, IDEA, settle, signIn, watchErrors, openDocument } from "./helpers";
+import { DEMO, IDEA, settle, signIn, watchErrors, openDocument, waitForVerifiedEmail } from "./helpers";
 import { UI_DRAFTS } from "../../apps/web/src/locales/drafts";
 import { englishMessages, type MessageId } from "../../apps/web/src/locales/messages";
 
@@ -145,6 +145,7 @@ test("publishes at the weighted minimum, filters by saved languages and copies a
     },
   });
   expect(registered.ok()).toBe(true);
+  await waitForVerifiedEmail(page);
   await page.setViewportSize({ width: 375, height: 850 });
   await openDocument(page, "/new");
   await page.getByLabel("What possibility do you want humanity to remember?").fill("雨水池");
@@ -379,6 +380,7 @@ test("the Arabic fixture renders dialogs, mutation toasts and error feedback", a
     },
   });
   expect(user.ok()).toBeTruthy();
+  await waitForVerifiedEmail(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await openDocument(page, "/account");
   await expect(page.getByRole("heading", { name: "حسابك", exact: true })).toBeVisible();

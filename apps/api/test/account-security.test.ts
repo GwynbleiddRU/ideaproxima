@@ -96,7 +96,7 @@ it("keeps the winning current session when two browsers revoke the others togeth
 });
 
 it("rebuilds establishment from age, knowledge contributions and current moderation dispositions", async () => {
-  const user = await h.user("trust-author");
+  const user = await h.user("trust-author", "member", { verified: false });
   const mod = await h.user("trust-mod", "moderator");
   const me = async () => (await h.call("GET", "/me", { token: user.token })).body;
   expect(await me()).toMatchObject({ trustTier: "new", trustNextStep: "verify_email" });
