@@ -14,7 +14,7 @@ plans, `00` to `14`. Each has a prompt in `prompts/api/` with the same number an
 **Current instruction · Step 41 in progress.** The owner authorized
 the Step 41A planning checkpoint and [focused corrections](launch-remediation.md#execution-order).
 Within row 41 use its next task instead of another unchanged review.
-Continue with [DOC-01](launch-remediation.md#doc-01) after local OBS-04 checks.
+Continue with [REG-01](launch-remediation.md#reg-01) after the [local guide audit](launch-readiness.md#12-documentation).
 Use [the handoff](codex-handoff.md#step-41-remediation) for each session.
 Keep Steps 1–40 complete and post-launch work gated.
 
@@ -104,7 +104,7 @@ What is missing is everything around it. The [audit](api-audit.md) records 58 fi
 | Languages        | Localised API and interface, recorded content languages and Unicode idea URLs. Extension-free multilingual search covers five subject kinds.                                                                                                   |
 | Scale            | Ranked reads use immutable generations. Resource lists are bounded. Anonymous GETs declare shared freshness and validators. Member reads use a notification-invalidated session cache. The CDN adapter belongs to Step 36.                     |
 | Operations       | Private metrics, probes, drain, database deadlines and a dedicated worker. Local rehearsals cover release, rollback, alert delivery, encrypted dumps and PITR with erasure replay.                                                             |
-| Public web       | Five entity types have anonymous previews, real status codes and visible-only sitemaps. Policy and help pages, private browser telemetry and the Chromium, Firefox and WebKit audits are in place.                                             |
+| Public web       | Five entity types have anonymous previews, real status codes and visible-only sitemaps. Policy and help pages, private browser telemetry and the Chromium, Firefox, WebKit and phone WebKit audits are in place.                               |
 
 ## Target state
 
@@ -217,7 +217,7 @@ Updated by whoever finishes a step: `Not started`, `In progress`, `Waiting for t
 | 38   | 05   | D     | Glossaries, drafts in eleven languages, `i18n:check`, pseudo-locale, audits in `de`, `ar`, `ja`            | Decision 3 confirmed  | Done 2026-12-26 |
 | 39   | 10   | F     | Game day on the production layout                                                                          | —                     | Done 2026-12-26 |
 | 40   | 12   | A     | Contract freeze: checklist, baseline, compatibility test, deprecation mechanism                            | Decision 14 approved  | Done 2026-12-27 |
-| 41   | 14   | —     | OBS-04 local checks · [DOC-01 next](launch-remediation.md#doc-01) · [Not ready](launch-readiness.md)       | The launch decision   | In progress     |
+| 41   | 14   | —     | DOC-01 local checks · [REG-01 next](launch-remediation.md#reg-01) · [Not ready](launch-readiness.md)       | The launch decision   | In progress     |
 |      |      |       | **Launch** (the owner's decision, on the report of step 41)                                                |                       |                 |
 | 42   | 12   | B     | Idempotency keys                                                                                           | —                     | Not started     |
 | 43   | 12   | C     | API keys, the generated typed client                                                                       | Decision 20           | Not started     |

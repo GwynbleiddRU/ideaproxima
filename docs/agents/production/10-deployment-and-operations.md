@@ -822,3 +822,15 @@ These observations verify Prometheus state. Repeat on the authorized
 candidate and prove human receipt under [OBS-02](launch-remediation.md#obs-02).
 No live alerts or risk acceptance. Continue with [DOC-01](launch-remediation.md#doc-01)
 within Step 41.
+
+### DOC-01
+
+**Step 41 · 10 B · 2027-01-02 UTC.** Rechecked [OBS-04](#obs-04) at `cc3591e`.
+The [runbook](../../developer/runbooks/moderation-model.md) now uses panel 8's
+fresh maximum during worker loss. `JobBacklog` still checks worker observations
+above 300 seconds. It cannot replace either assessment ticket. Offline promtool
+3.5.0 passed both assessment and dependency fixtures. The [operator guide](../../developer/operations.md#background-jobs)
+also distinguishes the global 50-confirmation window from manual language review
+and names both supervised processes outside Compose. See [check results](14-launch-readiness.md#doc-01).
+Human receipt remains under [OBS-02](launch-remediation.md#obs-02). Continue with REG-01
+within Step 41.

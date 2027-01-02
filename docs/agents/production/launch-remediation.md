@@ -7,8 +7,8 @@ below supplement the historical review. Completed numbered steps stay closed.
 ## Execution order
 
 **2027-01-02.** Planning baseline complete through Q82.
-Step 41 stays **In progress** and **Not ready**. Next is **DOC-01,
-guide accuracy**. DEP-01, REC-02, WEB-01–03, SEC-L1 and OBS-04 have local evidence.
+Step 41 stays **In progress** and **Not ready**. Next is **[REG-01](#reg-01),
+verified contributions**. Wave 1 has local evidence through DOC-01.
 No live access, new choice or launch review is needed to start.
 This queue supersedes the older repeat-review handoffs.
 
@@ -193,6 +193,13 @@ separate alert. Require firing and clearing with the worker absent and
 a human receipt under OBS-02.
 
 ### DOC-01
+
+**Local pass · 2027-01-02 UTC.** At `cc3591e` plus the guide changes,
+[section 12](launch-readiness.md#12-documentation) records the cross-plan audit
+and [plan 14](14-launch-readiness.md#doc-01) records commands and results.
+Seven owner markers and 0/48 approvals remain under LEG-01 and I18N-02.
+Repeat DOC-01 on the final candidate in wave 6. Next local work is
+[REG-01](#reg-01) within Step 41.
 
 **Guide accuracy · 10 B, 13 B, 14 §12 · low, 0.5 day.** Recheck
 [known discrepancies](launch-readiness.md#12-documentation). Reconcile

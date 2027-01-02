@@ -484,3 +484,13 @@ authorization to push and publish. Verify the hosted matrix and repeat
 the telemetry checks against the exact replacement digest with its
 independently recorded candidate SHA. Continue locally with
 [SEC-L1](launch-remediation.md#sec-l1). Launch stays **Not ready**.
+
+### DOC-01
+
+**Step 41 · 13 B · 2027-01-02 UTC.** Compared the [testing guide](../../developer/developer-guide.md#testing)
+with the runner, Playwright project filters and both CI telemetry passes at `cc3591e`.
+Phone WebKit covers four spec files. Budgets and the separate screenshot set use
+Chromium. [Plan 14](14-launch-readiness.md#doc-01) records discovery and command checks.
+No browser rerun or hosted evidence. The policy import has no approval filter.
+Keep translated drafts outside it until approved. [I18N-02](launch-remediation.md#i18n-02)
+remains at 0/48. Continue locally with REG-01.

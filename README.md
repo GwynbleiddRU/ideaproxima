@@ -17,21 +17,21 @@ The product concept is in [concept.txt](concept.txt).
 
 `http://localhost:3000` is the application: the web interface, with the API under `/v1` on the same origin.
 
-**For development** (Node.js ≥ 22.18; no database server needed, the API runs [PGlite](https://pglite.dev),
-PostgreSQL compiled to WASM, in-process):
+**For development** (Node.js ≥ 22.19 and npm). The API runs [PGlite](https://pglite.dev),
+PostgreSQL compiled to WASM, in-process. Jobs run inline by default.
 
 ```bash
-npm install
+npm ci
 npm run db:seed:demo   # migrations + base topics + an illustrative, clearly-labelled demo dataset
 npm run dev            # → http://localhost:3000, with hot reload for the web app and the API
 ```
 
-**With Docker only** (nothing else to install). PostgreSQL 17, then the migrations, then the app and worker from the production
+**With Docker Compose for local testing.** PostgreSQL 17 starts first. After migration, the API and dedicated worker use the same
 image. Before the first start, set `SECRETS_KEY` in the local Compose `.env` file to a securely generated, base64-encoded 32-byte key. Reuse it across restarts.
 
 ```bash
 docker compose --profile demo up --build   # → http://localhost:3000, with the demo dataset
-docker compose up --build                  # the same, without demo data
+docker compose up --build                  # alternative that skips demo seeding, retaining any existing data
 ```
 
 Demo login: `demo-mira@demo.ideaproxima.invalid` / `demo-password-123`. Other ways to run it (production build
@@ -54,12 +54,13 @@ For the production reference, see the [release guide](deploy/README.md) and [edg
 ```
 packages/domain      pure domain: vocabulary, invariants, permission policy, baseline metrics (no I/O)
 packages/contracts   the API contract: request/response schemas, endpoint catalogue, OpenAPI builder
+packages/i18n        twelve product locales, language negotiation and catalogues with English fallback
 apps/api             the API: Hono HTTP layer → domain services → Drizzle → PostgreSQL / PGlite; serves the web app
 apps/web             the web app: React + TypeScript + SCSS modules, Vite, TanStack Router and Query
 audit/               browser audit with Playwright: e2e flows, axe accessibility, performance budgets, screenshots
 scripts/             dev runner, test runner (with contract coverage), docs generator and link checker
 docs/user/           documentation for users
-docs/developer/      documentation for developers and operators (api-reference.md and api/ are generated)
+docs/developer/      documentation for developers and operators (generated reference, changelog and OpenAPI)
 docs/agents/         documentation for AI agents: decision records, domain reasoning, open questions, roadmap
 Dockerfile           the application image shared by API, worker and operator commands
 deploy/              one-host production reference and isolated release rehearsal
@@ -69,18 +70,23 @@ prompts/             task briefs for agent work
 
 ## Commands
 
-| Command                                                           | What it does                                                                            |
-| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `npm run dev`                                                     | web app (Vite, :3000) + API (:3001, proxied at /v1), both reloading on change           |
-| `npm run check`                                                   | typecheck + lint + format + doc links + unit/integration tests + build: done means this |
-| `npm run test:e2e`                                                | build, then the browser audit: end-to-end flows, accessibility, performance budgets     |
-| `npm run audit:screenshots`                                       | build, then screenshots of every page (desktop/mobile × light/dark)                     |
-| `npm test` / `npm run test:pg`                                    | all tests on PGlite / on PostgreSQL (with contract and endpoint-coverage checks)        |
-| `npm run build` / `npm start`                                     | production build / run it (one process on :3000)                                        |
-| `docker compose up --build`                                       | the whole stack in containers (`--profile demo` adds demo data)                         |
-| `npm run db:generate` / `db:migrate` / `db:seed` / `db:seed:demo` | migrations and seed data                                                                |
-| `npm run docs:api`                                                | regenerate the API reference and OpenAPI document                                       |
-| `npm run admin:set-role -- <handle> admin`                        | appoint the first admin of a new database                                               |
+Use [the testing guide](docs/developer/developer-guide.md#testing) for browser setup and PostgreSQL tests.
+`npm start` starts only the API. With `JOBS_MODE=worker`, also start the [dedicated worker](docs/developer/operations.md#background-jobs)
+against the same PostgreSQL database. `JOBS_MODE=off` leaves processing to explicit drains.
+
+| Command                                      | What it does                                                                     |
+| -------------------------------------------- | -------------------------------------------------------------------------------- |
+| `npm run dev`                                | web app (Vite, :3000) + API (:3001, proxied at /v1), both reloading on change    |
+| `npm run check`                              | check types, lint, formatting, doc links, locales, tests and builds              |
+| `npm run test:e2e`                           | build and audit Chromium, Firefox, WebKit and phone WebKit                       |
+| `npm run audit:screenshots`                  | build, then Chromium screenshots (desktop/mobile × light/dark)                   |
+| `npm test` / `npm run test:pg`               | all tests on PGlite / on PostgreSQL (with contract and endpoint-coverage checks) |
+| `npm run build` / `npm start`                | build the app / start the API serving the web app on :3000                       |
+| `docker compose up --build`                  | the whole stack in containers (`--profile demo` adds demo data)                  |
+| `npm run db:generate` / `npm run db:migrate` | generate / apply migrations                                                      |
+| `npm run db:seed` / `npm run db:seed:demo`   | migrate and seed base topics / include fictional demo data                       |
+| `npm run docs:api`                           | regenerate the API reference, changelog and OpenAPI                              |
+| `npm run admin:set-role -- <handle> admin`   | appoint the first admin of a new database                                        |
 
 ## Status
 
@@ -90,4 +96,4 @@ covers dashboards, alerts and independent uptime probes. The [recovery guide](de
 describes encrypted backups, erasure replay and restore drills. Production rollout remains an owner decision.
 The [operator runbooks](docs/developer/operations.md#runbooks) cover incident response and data expiry.
 The [game-day report](docs/agents/production/game-day.md) records the local failure drills and missed growth budgets.
-See the [roadmap](docs/agents/roadmap.md) for the remaining launch work.
+See the [launch review](docs/agents/production/launch-readiness.md) for current blockers and the [roadmap](docs/agents/roadmap.md) for longer-term work.

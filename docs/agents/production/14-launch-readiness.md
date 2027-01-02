@@ -3,7 +3,7 @@
 Part of the [production-readiness program](README.md). Prompt for the implementing agent:
 `prompts/api/14-launch-readiness-prompt.md`.
 
-| Status     | Step 41 in progress · [Not ready](launch-readiness.md) · OBS-04 local checks 2027-01-02 |
+| Status     | Step 41 in progress · [Not ready](launch-readiness.md) · DOC-01 local checks 2027-01-02 |
 | ---------- | --------------------------------------------------------------------------------------- |
 | Depends on | Every step before it in the [sequence](README.md#sequence-and-status) (steps 1–40)      |
 | Unblocks   | The owner's launch decision                                                             |
@@ -13,7 +13,7 @@ Part of the [production-readiness program](README.md). Prompt for the implementi
 
 **Current scope.** The [execution order](launch-remediation.md#execution-order)
 supersedes earlier instructions below to resume a full review. Work one
-correction at a time under Step 41. Next is DOC-01.
+correction at a time under Step 41. Next is REG-01.
 Use the original checklist for FINAL-01 once blockers have new evidence.
 
 A written, evidence-backed answer to one question: **can the platform be opened to the public now?** The
@@ -367,3 +367,42 @@ GD-09 correction, loss of all inputs and worker-absent recovery.
 Require a repeat on the authorized candidate and human receipt under
 [OBS-02](launch-remediation.md#obs-02). Continue with
 [DOC-01](launch-remediation.md#doc-01) only. Step 41 remains open.
+
+### DOC-01
+
+**Step 41 · 2027-01-02 UTC.** Started on local main at
+`cc3591e9cd237ec464d51f228c8077c8eca7f12c`. Verified [OBS-04](10-deployment-and-operations.md#obs-04)
+from the collector, rules, dashboard and fixtures. Matched Step 40 at `9ebc048`
+and the unchanged [v1 hashes](launch-readiness.md#10-contract). Reviewed the
+[plan documentation lists](launch-readiness.md#12-documentation) against the checkout.
+Counted 40 completed steps, 58 distinct audit IDs, 70 ASVS IDs, nine game-day
+issues, 20 inherited decisions and Q01–82. Counts check coverage only.
+
+Aligned both root agent guides, README, architecture, developer guide, operations
+and moderation incident procedure. Corrected the Node floor, job modes, locale
+status, generated outputs, Compose port conflict, [browser matrix](13-public-web.md#doc-01)
+and [assessment alerts](10-deployment-and-operations.md#doc-01).
+
+| Local check                                       | Result                                                                                                                                                                                                                                            |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Command inventory                                 | Across 17 Markdown files (root guides, developer and operations guides, runbooks, audit, deployment and observability READMEs), all 28 distinct npm script names exist in the root manifest and all 14 referenced Node paths resolve after build. |
+| Disposable PGlite with jobs off                   | `npm run db:seed:demo` seeded six people and seven ideas. `node dist/jobs.js list --state failed` from `apps/api` returned an empty list. `npm test -- apps/api/test/ideas.test.ts` passed 14 tests.                                              |
+| `docker compose --profile demo config --services` | PostgreSQL, migration, API, worker and demo seed. No stack started.                                                                                                                                                                               |
+| `node audit/run-e2e.mjs --list`                   | 106 Chromium, 102 Firefox, 102 WebKit and 69 phone entries including optional tests. `npx playwright test -c audit/playwright.config.ts --project=screenshots --list` listed 81 separately. Discovery only.                                       |
+| `promtool test rules`                             | Network disabled, cached Prometheus v3.5.0, read-only `deploy/alerts`. Both `assessment.test.yml` and `dependencies.test.yml` passed. No delivery test.                                                                                           |
+
+Used a clean local clone with `npm ci --prefer-offline --ignore-scripts --no-audit --no-fund`
+to preserve the existing plan 08 spacing edit and untracked skills. Baseline
+`npm run check` passed with 2,056 links in 72 Markdown files, 445 tests
+in 58 files, six PostgreSQL-only skips and all 111 endpoints exercised
+and contract-checked. Both builds passed, including 167 frontend files.
+The corrected `npm run check` passed the same tests, endpoint and build
+checks, including all twelve catalogues, with 2,110 links in 72 Markdown
+files. A separate Prettier check confirmed the existing plan 08 edit
+still fails formatting in the original working tree. No change to v1,
+generated files, application code, CI or security checks.
+
+Seven public owner placeholders remain. [I18N-02](launch-remediation.md#i18n-02)
+requires 48/48 current versions approved and served, currently 0/48.
+Repeat DOC-01 in wave 6. Continue with [REG-01](launch-remediation.md#reg-01)
+only. Step 41 remains **Not ready**. No release, live alerts or risk acceptance.

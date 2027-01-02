@@ -8,8 +8,8 @@ was exercised privately. [Firefox navigation](13-public-web.md#web-02)
 and [revision telemetry](13-public-web.md#web-03) passed locally,
 as did [early request accounting](03-rate-limiting.md#sec-l1) and
 [assessment queue alerts](10-deployment-and-operations.md#obs-04).
-Hosted release evidence is pending. Continue
-with [DOC-01](launch-remediation.md#doc-01) under the [remediation
+The [guide audit](#12-documentation) passed locally. Hosted release evidence is pending. Continue
+with [REG-01](launch-remediation.md#reg-01) under the [remediation
 sequence](launch-remediation.md#execution-order). Use the historical
 candidate review below as the evidence inventory. The [cost ledger](launch-infrastructure.md#cost-ledger)
 rules out the compared public combinations at current limits. Require
@@ -401,18 +401,35 @@ Rechecked all 20 rows of the [decision register](README.md#decisions-for-the-own
 
 ## 12. Documentation
 
-**Pass for links.** At `d35a742`, `npm run docs:check` verified 1,021 links in 66 Markdown files. Reviewed the agent entry points, root guides, [operations](../../developer/operations.md), [developer guide](../../developer/developer-guide.md), [user guide](../../user/user-guide.md), phase handoffs and [deployment guide](../../../deploy/README.md).
+**DOC-01 · Local guide checks passed · 2027-01-02 UTC.** The review at
+`d35a742` passed links but found stale setup, worker, generated-file and browser guidance.
+Rechecked [all fifteen plans](README.md#the-plans) against `cc3591e` plus these edits.
+[Plan 14](14-launch-readiness.md#doc-01) records the commands and counts.
+Repeat this comparison on the final candidate before FINAL-01.
 
-**Fail for accuracy · 14 review, 10 B and 13 B.** `AGENTS.md` and the agent guide describe the worker, locales and freeze. `CLAUDE.md` still says one process, omits i18n and the generated changelog, and shares the root README's old Node 22.18 minimum versus 22.19. The developer testing table describes only Chromium. The GD-09 timing drift was corrected locally under [OBS-04](launch-remediation.md#obs-04). No product or documentation fixes were bundled with this review.
+| Plan | Documentation spot-check against the checkout                                                                                                                                                           |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 00   | [Proxy configuration](../../developer/operations.md#configuration) and `apps/api/.env.example` distinguish trusted hops and the legacy alias.                                                           |
+| 01   | [Probes](../../developer/operations.md#monitoring), readiness on drain and separate API and worker database deadlines match lifecycle and config.                                                       |
+| 02   | [Jobs](../../developer/operations.md#background-jobs) match the 60 s lease, schedules, CLI and dedicated Compose worker.                                                                                |
+| 03   | [ADR-17](../architecture.md#adr-17-abuse-protection-in-the-api-process) and the developer request flow place L1 before preflight and body rejection.                                                    |
+| 04   | Registration modes and MFA responses match the identity routes. The [user guide](../../user/user-guide.md) describes the current immediate default. REG-01/02 remain open.                              |
+| 05   | The [locale registry](../../../packages/i18n/src/locales.ts) lists twelve beta locales with English fallback. Catalogue checks do not approve policies.                                                 |
+| 06   | The guides identify the search writer, `search:rebuild` and language filters. `search.reconcile` runs daily.                                                                                            |
+| 07   | [Content policy](../../user/content-policy.md) and reviewer guidance cover appeals and reviewer exclusions. Staffing remains open.                                                                      |
+| 08   | Screening defaults off. The reference stack selects shadow. The [incident procedure](../../developer/runbooks/moderation-model.md) covers worker loss and missing data.                                 |
+| 09   | The developer endpoint recipe requires cache declarations. [Edge rules](../../../deploy/edge.md) restrict launch caching to static assets. Growth budgets remain open.                                  |
+| 10   | [Release](../../../deploy/README.md), [restore](../../../deploy/recovery/README.md) and [monitoring](10-deployment-and-operations.md#doc-01) distinguish rehearsal, owner approval and hosted evidence. |
+| 11   | [Semantic search](11-semantic-search.md) remains post-launch. Current search uses PostgreSQL full text.                                                                                                 |
+| 12   | [ADR-31](../architecture.md#adr-31-the-frozen-v1-contract), immutable snapshot, generated reference, changelog and OpenAPI agree.                                                                       |
+| 13   | [Browser instructions](../../developer/developer-guide.md#testing) match Playwright and CI. [Policy markers](#9-public-web) remain a launch blocker.                                                    |
+| 14   | The sequence, queue and handoff keep Step 41 open. No owner decision or risk disposition changed.                                                                                                       |
 
-| Plans checked | Cross-check                                                                                                                 |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| 00–03         | Proxy, database deadlines, worker leases, schedules and limiter settings in operations and agent architecture.              |
-| 04–06         | Account and language journeys in the user guide, search reconciliation, providers and recovery in operations.               |
-| 07–08         | Policy, reviewer handbook, independent appeal and model limits agree on shadow. Repeat GD-09 on the candidate.              |
-| 09–10         | Growth procedure, cache and edge requirements, release and recovery runbooks exist. Capacity and rollout proof remain open. |
-| 11–12         | Semantic work deferred. ADR-31, compatibility fixtures and release deltas reflect the freeze.                               |
-| 13–14         | Preview and telemetry procedures exist. Policy markers, browser coverage wording and this open review need follow-up.       |
+**Open public-text gate.** The [policy loader](../../../apps/web/src/pages/PolicyPage.tsx)
+imports matching Markdown without checking approvals. Seven `TODO(owner)` markers remain
+(two terms, one privacy, four contact). The four English sources have no translated
+counterparts. [I18N-02](launch-remediation.md#i18n-02) still requires source reconciliation,
+translations, review, owner approval and exact candidate delivery proof for all 48 versions.
 
 ## 13. Final run
 

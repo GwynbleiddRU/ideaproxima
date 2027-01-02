@@ -27,7 +27,7 @@ companion.
   [PGlite](https://pglite.dev), which is real Postgres compiled to WASM, running in-process.
 
 ```bash
-npm install
+npm ci
 npm run db:seed:demo   # migrations + base topics + an illustrative demo dataset (labelled fictional)
 npm run dev            # → http://localhost:3000: the web app, with the API at /v1
 ```
@@ -46,24 +46,24 @@ documented in [operations.md](operations.md#configuration).
 
 ### Ways to run it
 
-| Goal                                    | Command                                                                       | Database                                    |
-| --------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------- |
-| Develop (fastest loop)                  | `npm run dev`                                                                 | PGlite in `apps/api/.data/pglite`           |
-| Try the production build locally        | `npm run build`, then `npm start` (one process on :3000)                      | PGlite in `apps/api/.data/pglite`           |
-| Develop against real PostgreSQL         | `npm run db:up`, set `DATABASE_URL` in `apps/api/.env` (below), `npm run dev` | compose PostgreSQL, host port 5433          |
-| Run the tests on real PostgreSQL        | `npm run db:up`, then `npm run test:pg`                                       | a throwaway database per test file          |
-| Run the whole product as it is deployed | `docker compose up --build` (`--profile demo` adds demo data)                 | compose PostgreSQL (`postgres-data` volume) |
+| Goal                                   | Command                                                                       | Database                                    |
+| -------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------- |
+| Develop (fastest loop)                 | `npm run dev`                                                                 | PGlite in `apps/api/.data/pglite`           |
+| Try the production build locally       | `npm run build`, then `npm start` (API on :3000)                              | PGlite in `apps/api/.data/pglite`           |
+| Develop against real PostgreSQL        | `npm run db:up`, set `DATABASE_URL` in `apps/api/.env` (below), `npm run dev` | compose PostgreSQL, host port 5433          |
+| Run the tests on real PostgreSQL       | `npm run db:up`, then `npm run test:pg`                                       | a throwaway database per test file          |
+| Run the local API and dedicated worker | `docker compose up --build` (`--profile demo` adds demo data)                 | compose PostgreSQL (`postgres-data` volume) |
 
-The full Compose stack uses the production configuration. Set a persistent `SECRETS_KEY` in the root Compose `.env` before starting it. See the [configuration table](operations.md#configuration).
+Local Compose uses the shared image with development credentials and HTTP cookie overrides. Set a persistent `SECRETS_KEY` in the root Compose `.env` before starting it. See the [configuration table](operations.md#configuration).
 
-For the second row: `DATABASE_URL=postgres://ideaproxima:ideaproxima@localhost:5433/ideaproxima`, then
-`npm run db:migrate` once (a real PostgreSQL server is never migrated on startup).
+For host development against Compose PostgreSQL, set `DATABASE_URL=postgres://ideaproxima:ideaproxima@localhost:5433/ideaproxima` in `apps/api/.env`, then run
+`npm run db:migrate` before starting the API. Apply new migrations before restarting.
 
 Code runs on the host during development and in containers for everything else
 ([ADR-19](../agents/architecture.md#adr-19-run-the-stack-in-containers-develop-on-the-host)). Containers mounting
 the source tree make file watching slow on Windows and macOS, and esbuild's binaries differ between the host and
 Linux. `docker compose up` and `npm run dev` both use port 3000: stop one, or move the container with
-`APP_PORT=3001 docker compose up`.
+`APP_PORT=3002 docker compose up` in a POSIX shell. Port 3001 belongs to the development API.
 
 ### Dependency policy
 
@@ -111,13 +111,14 @@ packages/contracts/            the API boundary
 apps/api/                      the HTTP API (also serves the built web app: src/http/web.ts)
   src/app.ts                   createApp(): middleware stack and route mounting
   src/main.ts                  Node server entry point
+  src/worker.ts                dedicated background worker
   src/config.ts                environment configuration
   src/db/schema/               the relational model (start at index.ts)
   src/db/client.ts             opens PGlite or PostgreSQL from a URL
   src/http/                    routes, input validation, error mapping, rate limiting
   src/modules/<area>/          application services, one folder per domain area
   drizzle/                     SQL migrations (0000 generated, 0001 hand-written history guards)
-  scripts/                     migrate, seed, set-role, rebuild-metrics
+  scripts/                     migrations, seeds, role and job operators, erasure and rebuild commands
   test/                        integration tests (real Postgres, real HTTP app)
 apps/web/                      the web app (see "The web app" below)
 audit/                         browser audit: Playwright e2e, axe accessibility, performance budgets, screenshots
@@ -126,8 +127,8 @@ docs/user/                     documentation for users
 docs/developer/                developer docs, generated API reference, changelog and OpenAPI
 docs/agents/                   documentation for AI agents: decisions, domain reasoning, open questions, roadmap
 prompts/                       task briefs for agent work
-Dockerfile                     the production image: web app + API in one process
-docker-compose.yml             the whole stack (PostgreSQL → migrate job → app), or only PostgreSQL
+Dockerfile                     one image for API (serves the web app), worker and operator commands
+docker-compose.yml             local PostgreSQL → migrate job → app and worker, or only PostgreSQL
 deploy/                        one-host reference deployment, local rehearsal and rollback
 .github/workflows/ci.yml       checks, PostgreSQL, browser audit, production stack rehearsal and image publishing
 .github/workflows/release.yml  owner-triggered deployment by image tag
@@ -135,23 +136,26 @@ deploy/                        one-host reference deployment, local rehearsal an
 
 ## Architecture in brief
 
-A **modular monolith**: one API process, one PostgreSQL database. Dependencies point inward:
+The API and worker share a codebase and database. `npm start` starts the API with inline jobs by default.
+For `JOBS_MODE=worker`, run [a separate worker](operations.md#background-jobs) against the same PostgreSQL
+database. Compose does this after migration. With `JOBS_MODE=off`, tests can drain jobs explicitly.
 
 ```
-packages/domain  ←  packages/contracts  ←  apps/api (http → modules → drizzle → Postgres)
+packages/domain  ←  packages/contracts, packages/i18n  ←  apps/api (http → modules → Drizzle → Postgres)
 ```
 
-**Request flow.** Middleware resolves the session (Bearer token or HttpOnly cookie) into an `Actor` and builds a
+**Request flow.** With limits enabled, eligible `/v1` requests spend one network unit before CORS preflight or body rejection.
+For routes that use a session, middleware resolves it (Bearer token or HttpOnly cookie) into an `Actor` and builds a
 `Ctx` (`{ db, actor, weights }`). A thin route validates input with a contract schema and calls one service
-function. The service then, in order:
+function. A typical domain write follows this sequence.
 
-1. opens a transaction (`inTransaction`);
-2. checks permissions (`authorize`);
-3. enforces domain rules from `@ideaproxima/domain`;
-4. writes the fact, and any projection;
-5. appends to the activity ledger (`recordActivity`);
-6. refreshes derived metrics for the affected ideas (`refreshIdeaMetrics`);
-7. returns a DTO.
+1. Check permissions (`authorize`).
+2. Open a transaction (`inTransaction`).
+3. Enforce domain rules from `@ideaproxima/domain`.
+4. Write the fact and any projection.
+5. Append to the activity ledger (`recordActivity`).
+6. Refresh derived metrics when signals change (`refreshIdeaMetrics`).
+7. Return a DTO.
 
 `DomainError` codes are mapped to HTTP statuses in one place (`src/http/errors.ts`).
 
@@ -161,7 +165,7 @@ function. The service then, in order:
 | ----------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | Facts       | revisions, evaluations, stances, evidence, stage transitions, outcomes, the activity ledger | Append-only. Postgres triggers reject UPDATE/DELETE except supersession, withdrawal and moderation markers.          |
 | Projections | `ideas.title/summary/stage/…`, `idea_topics`                                                | Current state for querying, rewritten only by the service that appends the underlying fact, in the same transaction. |
-| Derived     | `idea_metrics`                                                                              | Written only by `modules/metrics`, labelled with an algorithm, disposable (`npm run metrics:rebuild`).               |
+| Derived     | `idea_metrics`, `search_documents`                                                          | Rebuild with `npm run metrics:rebuild` or `npm run search:rebuild` respectively.                                     |
 | Operational | sessions, jobs, schedule slots                                                              | Mutable service state. Keep durable domain history in facts and the ledger.                                          |
 
 **Concurrency.** Writes that check before they insert (idempotent stances, ratings and involvements; "find or
@@ -239,6 +243,8 @@ translation as `<name>.<locale>.md` alongside the English file. When the locale 
 shows the English text with a language note. Link between public documents with their Markdown filenames
 and optional heading anchors. The renderer maps those links to app routes. Keep repository-only links
 out of the displayed documents. Owner-supplied legal and contact text is marked `TODO(owner)` until supplied.
+Keep drafts outside the [import pattern](../../apps/web/src/pages/PolicyPage.tsx). The build has no approval
+check. English fallback and passing interface checks leave the [48 policy approvals](../agents/production/launch-remediation.md#i18n-02) outstanding.
 
 **Browser telemetry.** The web app reports one bounded error per document and samples vitals on 10% of
 page loads. It uses the dependency-free route table for patterns and loads `web-vitals` separately to
@@ -279,9 +285,11 @@ is [`api/openapi.json`](api/openapi.json) and is also served live at `GET /v1/op
 
 - **Base path `/v1`.** JSON in and out. Write requests must send `Content-Type: application/json`; this is also a
   CSRF defence. Request bodies are limited to 1 MiB by default.
-- **Authentication.** `POST /v1/auth/register` and `/auth/login` return `{ person, token, expiresAt }` and set an
+- **Authentication.** Immediate registration (201) and completed password login return a session and set an
   HttpOnly, SameSite=Lax cookie `ip_session`. Browsers rely on the cookie; other clients send
   `Authorization: Bearer <token>`. Sessions are server-side and revocable.
+  Verified-first registration returns 202 with `{ ok: true }` and no session. A login response with
+  `mfaRequired: true` carries a challenge token. Finish the second factor before using the session.
 - **Resources and actions.** Reads are resource-oriented. Writes are named domain operations (propose a revision,
   decide on it, transition a stage, withdraw evidence, retract a relation). There is no generic update of an idea:
   content changes are revisions, and stage changes are transitions.
@@ -362,6 +370,9 @@ so replaying a callback only repeats work that PostgreSQL rolled back.
 
 ## Text and languages
 
+[Locale metadata](../../packages/i18n/src/locales.ts) defines twelve product locales, all currently beta.
+English is the source and fallback. Use `npm run i18n:status` to inspect coverage.
+
 - Add new interface text to the English source in `apps/web/src/locales/messages.ts`. Use an explicit typed ID
   with `useMessage()` or `LocalizedText` for copy with links or emphasis. Note the context and any placeholders
   in the catalogue. Vite compiles ICU messages into lazy locale chunks. The literal-text lint rule applies
@@ -396,27 +407,27 @@ so replaying a callback only repeats work that PostgreSQL rolled back.
 
 ## Everyday commands
 
-| Command                                                 | Purpose                                                                             |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `npm run dev`                                           | Web app on :3000 (Vite, hot reload) + API on :3001 (restarts), `/v1` proxied        |
-| `npm run check`                                         | **Definition of done:** typecheck + lint + format check + doc links + tests + build |
-| `npm test`                                              | All tests on PGlite, with contract and endpoint-coverage checks                     |
-| `npm run test:pg`                                       | All tests on PostgreSQL (`npm run db:up` first)                                     |
-| `npm run test:watch`                                    | Vitest watch mode (no coverage enforcement)                                         |
-| `npm run test:e2e`                                      | Build, then the browser audit: e2e flows, accessibility, performance budgets        |
-| `npm run audit:screenshots`                             | Build, then every page in desktop/mobile × light/dark (`audit/artifacts`)           |
-| `npm test -- apps/api/test/ideas.test.ts`               | A subset                                                                            |
-| `npm run typecheck` / `npm run lint` / `npm run format` | Static checks / auto-format                                                         |
-| `npm run docs:api`                                      | Regenerate the API reference, OpenAPI and changelog                                 |
-| `npm run docs:check`                                    | Verify every relative link and `#anchor` in the Markdown documentation              |
-| `npm run db:generate`                                   | Generate a migration after changing `apps/api/src/db/schema`                        |
-| `npm run db:migrate`                                    | Apply migrations to `DATABASE_URL`                                                  |
-| `npm run db:seed` / `db:seed:demo`                      | Base topics / plus demo data                                                        |
-| `npm run metrics:rebuild`                               | Recompute all derived metrics from facts                                            |
-| `npm run admin:set-role -- <handle> <role>`             | Operator: set a person's role (e.g. appoint the first admin)                        |
-| `npm run db:up`                                         | Start the docker-compose PostgreSQL (port 5433)                                     |
-| `docker compose up --build`                             | The whole stack in containers on port 3000 (`--profile demo` adds demo data)        |
-| `npm run build` / `npm start`                           | Build `apps/web/dist` + `apps/api/dist` / run them: one process on :3000            |
+| Command                                                 | Purpose                                                                      |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `npm run dev`                                           | Web app on :3000 (Vite, hot reload) + API on :3001 (restarts), `/v1` proxied |
+| `npm run check`                                         | Check types, lint, formatting, doc links, locales, tests and builds          |
+| `npm test`                                              | All tests on PGlite, with contract and endpoint-coverage checks              |
+| `npm run test:pg`                                       | All tests on PostgreSQL (`npm run db:up` first)                              |
+| `npm run test:watch`                                    | Vitest watch mode (no coverage enforcement)                                  |
+| `npm run test:e2e`                                      | Build, then the browser audit: e2e flows, accessibility, performance budgets |
+| `npm run audit:screenshots`                             | Build, then Chromium screenshots in desktop/mobile × light/dark              |
+| `npm test -- apps/api/test/ideas.test.ts`               | A subset                                                                     |
+| `npm run typecheck` / `npm run lint` / `npm run format` | Static checks / auto-format                                                  |
+| `npm run docs:api`                                      | Regenerate the API reference, OpenAPI and changelog                          |
+| `npm run docs:check`                                    | Verify every relative link and `#anchor` in the Markdown documentation       |
+| `npm run db:generate`                                   | Generate a migration after changing `apps/api/src/db/schema`                 |
+| `npm run db:migrate`                                    | Apply migrations to `DATABASE_URL`                                           |
+| `npm run db:seed` / `npm run db:seed:demo`              | Base topics / plus demo data                                                 |
+| `npm run metrics:rebuild`                               | Recompute all derived metrics from facts                                     |
+| `npm run admin:set-role -- <handle> <role>`             | Operator: set a person's role (e.g. appoint the first admin)                 |
+| `npm run db:up`                                         | Start the docker-compose PostgreSQL (port 5433)                              |
+| `docker compose up --build`                             | The whole stack in containers on port 3000 (`--profile demo` adds demo data) |
+| `npm run build` / `npm start`                           | Build `apps/web/dist` + `apps/api/dist` / start the API on :3000             |
 
 ## Common changes, step by step
 
@@ -502,7 +513,7 @@ Compute metrics only in `apps/api/src/modules/metrics/service.ts`, under the alg
 | Catalogue and docs    | `apps/api/test/contract.test.ts` | Catalogue ↔ routes identical; OpenAPI references resolve; generated docs are current.                                       |
 | Endpoint coverage     | `scripts/run-tests.ts`           | A full run fails if any catalogued endpoint was never exercised.                                                            |
 | Web unit tests        | `apps/web/test`                  | The web app's pure logic: line diff, Markdown safety and claim anchors, graph layering, URL parsing, error messages.        |
-| Browser audit         | `audit/e2e`                      | Real Chromium against the production build: reading and contribution flows, axe WCAG 2.1 AA in both themes, budgets.        |
+| Browser audit         | `audit/e2e`                      | Built web app in Chromium, Firefox, WebKit and phone WebKit. See the project coverage below.                                |
 
 **Two databases.** By default each test file boots an in-memory PGlite and runs every migration (fast, no
 infrastructure). `npm run test:pg` runs the same suite against PostgreSQL 17 (docker compose): each test file
@@ -533,9 +544,20 @@ it("does the thing", async () => {
 `h.user(handle, "moderator" | "admin")` creates privileged users. `createHarness({ RATE_LIMITS: "on", RATE_LIMIT_OVERRIDES: … })` overrides
 configuration. `h.db` gives direct database access for asserting on facts and triggers.
 
-**The browser audit** (`npm run test:e2e`) is separate from `npm test` because it needs a build and a browser.
-Run it before finishing UI work; [`audit/README.md`](../../audit/README.md) explains the specs and how to write
-one.
+**Browser audit.** Install all three engines with `npx playwright install chromium firefox webkit`.
+After interface changes run `npm run test:e2e` separately from `npm run check`. It builds the app and
+[runs four projects](../../audit/run-e2e.mjs) in parallel with separate ports, one worker per project
+and zero retries. Use free ports so local Playwright cannot reuse a running server.
+
+- Desktop `chromium`, `firefox` and `webkit` exercise reading and contribution flows.
+  Only Chromium runs the first-visit performance budgets.
+- `webkit-phone` emulates an iPhone 13 and runs accessibility, localization, policies and public web specs.
+  All four projects run axe WCAG 2.1 AA checks in both themes.
+- `npm run audit:screenshots` runs the separate Chromium screenshot project for visual review.
+
+[CI](../../.github/workflows/ci.yml) runs one job per project. It checks the unstamped build
+(`unknown`), then rebuilds with the full Git SHA and repeats `@telemetry` with the workflow SHA
+as the independent expectation. See [local telemetry checks](../../audit/README.md#telemetry-revisions).
 
 ## Database and migrations
 
@@ -556,8 +578,8 @@ one.
 - **Every domain write records an activity** in the same transaction. Every write that changes an idea's signals
   calls `refreshIdeaMetrics`.
 - **Never** update or delete recorded facts (the triggers will refuse anyway), write derived values outside
-  `modules/metrics`, or fold popularity into quality.
-- Services throw `DomainError(code, message, details?)`. Routes never build error responses themselves.
+  their owning module (`modules/metrics` or `modules/search`), or fold popularity into quality.
+- Services throw `DomainError(code, reason, params?, details?)`. Routes never build error responses themselves.
 - No repository layer: services use Drizzle directly. Complex reads are explicit SQL (`sql` + `queryRows`).
 - Comments explain _why_. The documents in `docs/agents/` record decisions; update them when you change one.
 
@@ -578,7 +600,7 @@ Add the text column, subject identifier, author and field language to `modules/m
 | PGlite error about its data directory                    | Another process (e.g. a running `npm run dev`) holds `apps/api/.data/pglite`; stop it.                    |
 | Formatting fails on Windows                              | Line endings: the repo enforces LF via `.gitattributes`; run `npm run format`.                            |
 | `npm warn install-scripts` during install                | A new dependency ships an install script. Decide it explicitly ([dependency policy](#dependency-policy)). |
-| `port is already allocated` / `EADDRINUSE :3000`         | `npm run dev` and the compose app both want 3000. Stop one, or `APP_PORT=3001 docker compose up`.         |
+| `port is already allocated` / `EADDRINUSE :3000`         | `npm run dev` and the compose app both want 3000. Stop one, or `APP_PORT=3002 docker compose up`.         |
 | `localhost:3000` refuses to connect during `npm run dev` | Vite listens on 127.0.0.1. Open `http://127.0.0.1:3000` if your system resolves localhost to IPv6 only.   |
 | `npm start` shows an old interface                       | The server reads `apps/web/dist` at startup: `npm run build`, then restart it.                            |
-| Playwright asks for a browser                            | `npx playwright install chromium` (once).                                                                 |
+| Playwright asks for a browser                            | `npx playwright install chromium firefox webkit` after installing or upgrading Playwright.                |

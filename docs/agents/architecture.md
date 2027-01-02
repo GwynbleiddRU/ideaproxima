@@ -2,8 +2,9 @@
 
 ## Shape
 
-A **modular monolith** in an npm-workspaces monorepo. One deployable process (the API, which also serves the built web
-app), one PostgreSQL database, and packages with strict dependency direction:
+A **modular monolith** in an npm-workspaces monorepo. One deployable image serves the built web
+app through the API and supplies the dedicated worker and operator commands. Both processes use the same
+PostgreSQL database. The API can also run jobs inline (the default) or disable automatic processing for tests.
 
 ```
 packages/domain      pure TypeScript. Vocabulary, invariants, permission policy, provisional metrics.
@@ -20,7 +21,7 @@ apps/web             React SPA (Vite, TanStack Router + Query, SCSS modules). Us
 
 Around them: `scripts/` (dev runner, test runner with endpoint-coverage enforcement, API docs generator, doc link
 checker), `audit/` (browser audit: Playwright e2e, axe accessibility, performance budgets, screenshots), `docs/` (`user/`, `developer/`
-and `agents/` documentation; `developer/api-reference.md` and `developer/api/openapi.json` are generated from the
+and `agents/` documentation; `developer/api-reference.md`, `developer/api-changelog.md` and `developer/api/openapi.json` are generated from the
 contract), `prompts/` (task briefs for agents), `docker-compose.yml` (the whole stack, or only PostgreSQL), `Dockerfile` (the product image), `.github/workflows/ci.yml`.
 
 Inside `apps/api`:
@@ -29,7 +30,9 @@ Inside `apps/api`:
 src/http/            routes (thin: parse → call service → return DTO), input validation, error→status mapping
 src/modules/<area>/  application services: authorization, invariants, transactions, ledger writes, DTO assembly
   shared/            context (Ctx), activity ledger, batch ref loaders, pagination, polymorphic target resolution
-  metrics/           the ONLY writer of derived data
+  metrics/           owns idea_metrics
+  search/            owns search_documents
+  jobs/              shared queue, leases, schedules and runner
 src/db/schema/       the relational model; src/db/client.ts opens PGlite or Postgres from a URL
 drizzle/             SQL migrations (0000 generated from schema, 0001 hand-written history guards)
 ```
@@ -44,7 +47,7 @@ revisions, stewardship, lifecycle, lenses), `knowledge` (claims, sources, eviden
 1. Middleware resolves the session (Bearer token or HttpOnly cookie) into an `Actor` and builds a `Ctx`
    (`{ db, actor, weights }`).
 2. The route validates input with a `@ideaproxima/contracts` schema and calls one service function.
-3. The service opens a transaction (`inTransaction`), checks `authorize(...)`, enforces domain rules from
+3. For a domain write, the service checks `authorize(...)`, opens a transaction (`inTransaction`), enforces rules from
    `@ideaproxima/domain`, writes the fact, writes any projection, appends to the activity ledger, refreshes derived
    metrics for affected ideas, and returns a DTO.
 4. Errors are `DomainError`s with stable codes and reasons. `src/http/errors.ts` is the single place that maps codes to HTTP
@@ -252,7 +255,7 @@ model stand-ins. The inner development loop stays on the host (`npm run dev` on
 PGlite, or against the compose PostgreSQL): file watching across Windows and macOS bind mounts is slow and
 unreliable, `node_modules` holds platform-specific binaries (esbuild) that differ between the host and a Linux
 container, and debuggers and editors work best against local processes. A new component gets its own compose
-service when it is a separate process; the web app is not (ADR-20), so the image and service stay single. A dev
+service when it is a separate process; the web app is not (ADR-20), so the web app needs no separate service. A dev
 container can be added if contributors ever need a fully reproducible toolchain; nothing requires one now.
 
 The one-host reference runs Caddy in front of one API. The worker uses the same image with a different
@@ -267,6 +270,8 @@ replaces the client address header at ingress. See the [edge requirements](../..
 CDN admission, shared-cache bypass and the worker's HTTPS purge bridge.
 The [observability overlay](../../deploy/observability/README.md) scrapes private service endpoints and
 routes alerts without publishing monitoring ports. A separate probe and alert router run outside the
+For the shared moderation queue, follow the [assessment alerts](../developer/operations.md#private-screening-and-human-review)
+even during worker loss. A missing observation cannot establish recovery.
 origin provider.
 The [game-day measurements](production/game-day.md) show the availability cost of one API.
 Caddy returns 502 while that instance is down, so origin request counters alone miss the outage.

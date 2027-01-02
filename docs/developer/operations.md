@@ -95,7 +95,7 @@ Invalid settings stop startup with one error listing the affected variables. Boo
 | `MODERATION_SHADOW_CLASSIFIERS`      | empty                                           | Comma-separated worker roles (`rules`, `screen`, `judge`) to run as observation-only on all assessed fields. A listed role is excluded from active decisions.                                                                    |
 | `METRICS_REFRESH_MODE`               | `sync`                                          | Compute signals during the write, or set `async` to enqueue one pending refresh per affected idea.                                                                                                                               |
 | `JOBS_CONCURRENCY`                   | `4`                                             | Maximum active handlers per worker process.                                                                                                                                                                                      |
-| `JOBS_QUEUES`                        | `default,mail`                                  | Comma-separated queue names with optional per-process caps, e.g. `default,moderation=2`.                                                                                                                                         |
+| `JOBS_QUEUES`                        | `default,mail`                                  | Comma-separated queue names with optional per-process caps, e.g. `default,mail,moderation=1`.                                                                                                                                    |
 | `MINIMUM_AGE`                        | `16`                                            | Registration requires confirmation of this age in both modes. Set to 0 to disable the age check.                                                                                                                                 |
 | `LEGAL_TERMS_VERSION`                | Unset                                           | Set an identifier of up to 100 characters only after publishing the terms and privacy notice. Changing it prompts members to review and accept the new version at sign-in.                                                       |
 | `REGISTRATION_MODE`                  | `immediate`                                     | Immediate creates a session at registration. Use `verified-first` to create the account after mailbox confirmation.                                                                                                              |
@@ -155,8 +155,10 @@ data minimization and administrator delivery under [RET-08](../agents/production
 
 The private listener exports `jobs_enqueued_total{kind}`, `jobs_finished_total{kind,outcome}` and
 `job_duration_seconds{kind}` per process. Each scrape also reads `jobs_pending`, `jobs_failed` and
-`jobs_oldest_pending_seconds` by queue from the shared database. Use one instance or the maximum across
-instances for these gauges. Oldest pending age starts when the job becomes due.
+`jobs_oldest_pending_seconds` by queue from the shared database. Age starts at the due time. Never sum
+replicas of these gauges. The general `JobBacklog` ticket uses the maximum worker age per queue
+above 300 seconds. `DeadLetterJob` checks for any failed work on worker scrapes. For moderation,
+use the [separate assessment signal](#private-screening-and-human-review) even if the worker is down.
 
 ### Private screening and human review
 
@@ -198,7 +200,7 @@ LEFT JOIN moderation_decisions d ON d.id = c.decision_id AND NOT d.automated
 GROUP BY f.language ORDER BY f.language;
 ```
 
-**Alert definitions for step 34.** The private scrape publishes queue age and breaker state. Confirmation cases link to the original decision through `moderation_cases.confirmation_of`. Plan 10 owns deployment of the alert rules.
+**[Moderation alerts](../../deploy/alerts/origin.yml).** The private scrape publishes queue age and breaker state. Confirmation cases link to the original decision through `moderation_cases.confirmation_of`. Plan 10 owns deployment of the alert rules.
 
 For assessments, use `ipx:assessment_queue_age_seconds` in the
 [operations dashboard](../../deploy/dashboards/operations.json). Each successful API
@@ -209,11 +211,11 @@ Check private targets and database access before declaring recovery. Both ticket
 update every 30 seconds with no hold. Notification grouping is separate.
 See the [isolated rehearsal](../../deploy/observability/README.md#rehearse-alerts).
 
-| Alert                      | Condition and recovery                                                                                                                                                                                                                                    | Operator response                                                                                                                         |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Assessment queue delayed   | `AssessmentQueueLate` fires above 60 seconds at the next evaluation. A fresh maximum of 60 seconds or less clears it.                                                                                                                                     | Check worker queue membership, private model health, retries and available CPU or memory. Verify a new private assessment after recovery. |
-| Moderation breaker tripped | Page on the transition to breaker-imposed flag mode, including the trip time and cause. Keep firing until the operator verifies recovery and resets the breaker.                                                                                          | Keep flag-only review, inspect recent actions and follow the false-positive procedure.                                                    |
-| Automated hides overturned | Per language, over the last 50 independently reviewed automatic hides, alert when more than 10% were overturned. Show numerator, denominator and interval. Fewer than 50 reviews gives insufficient evidence. Recover at or below 10% with a full window. | Inspect cases and model versions. Keep human review while the owner evaluates the affected language and reason.                           |
+| Alert                      | Condition and recovery                                                                                                                                           | Operator response                                                                                                                         |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Assessment queue delayed   | `AssessmentQueueLate` fires above 60 seconds at the next evaluation. A fresh maximum of 60 seconds or less clears it.                                            | Check worker queue membership, private model health, retries and available CPU or memory. Verify a new private assessment after recovery. |
+| Moderation breaker tripped | Page on the transition to breaker-imposed flag mode, including the trip time and cause. Keep firing until the operator verifies recovery and resets the breaker. | Keep flag-only review, inspect recent actions and follow the false-positive procedure.                                                    |
+| Automated hides overturned | `ModerationOverturns` checks the latest 50 reviewed confirmations since reset across languages. It fires above 10%. A smaller window gives no usable ratio.      | Keep human review. Inspect cases and model versions by language with the owner before changing any cap.                                   |
 
 ## Deploying with Docker
 
@@ -228,15 +230,25 @@ HTTP cookie overrides and host database port out of deployments.
 
 ## Deploying without Docker
 
-Provision the same environment variables as for the container deployment.
+Build before loading production secrets. The build needs development dependencies.
 
 ```bash
-npm ci
-npm run build                                    # → apps/web/dist + apps/api/dist/*.js
-DATABASE_URL=… node apps/api/dist/migrate.js
-DATABASE_URL=… node apps/api/dist/seed.js
-DATABASE_URL=… NODE_ENV=production node apps/api/dist/main.js
+npm ci --include=dev
+npm run build
 ```
+
+For runtime, provision the private settings from the [reference deployment](../../deploy/compose.production.yml),
+including `NODE_ENV=production`, `DATABASE_URL`, `JOBS_MODE=worker` and the required secrets for each role.
+Keep the worker's journal credentials private to that service. Give each service a distinct private
+`INTERNAL_PORT` when sharing a host network. Apply migrations and seed the base topics once per release.
+
+```bash
+node apps/api/dist/migrate.js
+node apps/api/dist/seed.js
+```
+
+Start `node apps/api/dist/main.js` and `node apps/api/dist/worker.js` as separate supervised services.
+Check API readiness and both private metrics listeners.
 
 `apps/api/dist/` must stay next to `apps/api/drizzle/` (migrations are read at runtime) and `apps/web/dist/` (or set
 `WEB_ROOT`).

@@ -11,7 +11,7 @@ evidence, challenge and evaluate them while the platform keeps the full history.
 disagrees with it, the concept wins.
 
 One deployable image and one PostgreSQL database, in an npm-workspaces monorepo. The API runs background jobs
-inline by default or delegates them to a dedicated worker process.
+inline by default. `JOBS_MODE=worker` delegates them to a separate process. `off` disables automatic execution.
 
 ```text
 packages/domain      pure TypeScript: vocabulary, invariants, permission policy. No I/O
@@ -38,11 +38,11 @@ apps/web             React 19 single-page app (Vite, TanStack Router and Query, 
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `npm run dev`                             | Web app on :3000 and API on :3001, `/v1` proxied; data in `apps/api/.data/pglite`                         |
 | `npm run db:seed:demo`                    | Migrations, base topics and the demo dataset (once, for a fresh local database)                           |
-| `npm run check`                           | **Definition of done**: typecheck, lint, format check, doc links, tests, build                            |
+| `npm run check`                           | **Definition of done**: types, lint, formatting, docs, locales, tests and builds                          |
 | `npm test`                                | All tests on PGlite, with contract and endpoint-coverage checks                                           |
 | `npm test -- apps/api/test/ideas.test.ts` | One file (endpoint coverage is only enforced on full runs)                                                |
 | `npm run test:pg`                         | The same suite on PostgreSQL 17 (`npm run db:up` first); needed after SQL, locking or transaction changes |
-| `npm run test:e2e`                        | Build, then the browser audit; needed after interface changes                                             |
+| `npm run test:e2e`                        | After UI changes, build and audit Chromium, Firefox, WebKit and phone WebKit                              |
 | `npm run docs:api`                        | Regenerate the API reference, changelog and OpenAPI after any contract change                             |
 | `npm run db:generate`                     | Generate a migration after editing `apps/api/src/db/schema`                                               |
 | `npm run format`                          | Prettier, which also checks Markdown                                                                      |
